@@ -134,6 +134,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .ver img{width:72px;max-height:128px;object-fit:cover;border-radius:8px;flex:none}
 #spin{position:fixed;right:14px;bottom:112px;width:24px;height:24px;border-radius:50%;border:4px solid #ffffff55;border-top-color:#fff;animation:spin .8s linear infinite;pointer-events:none;z-index:29;filter:drop-shadow(0 0 2px #08263a)}
 #spin[hidden]{display:none}@keyframes spin{to{transform:rotate(360deg)}}
+#w-body .pose{display:flex;gap:6px;align-items:center;margin:0 0 8px}#w-body .pose span{font-weight:700;margin-right:2px}#w-body .pose button{flex:1;min-height:44px;margin:0;border:2px solid #07263a;border-radius:12px;background:#e4eef1;color:#07263a;font-weight:700}#w-body .pose button.on{background:#07263a;color:#fff}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
@@ -271,8 +272,8 @@ function limbPts(l,x,y,a,owner,sway){
  if(l.d=='thorn'){const q=a+aimOf(l.s);let end=null;return l.s.map((_,i)=>{let X=px+cos(q)*TH*(i+1),Y=py+sin(q)*TH*(i+1);if(end)return end;if(owner!=null){const[sx,sy]=side(X,Y,owner,3);if(abs(sx-X)+abs(sy-Y)>.5)return end=[sx,sy]}return[X,Y]})}
  const soft=l.d=='tentacle'||l.d=='whip',blockers=soft&&sway?solidFor(l):[];return l.s.map((h,i)=>{if(sway){tw+=sin(time*(l.d=='paddle'?5:soft?1.6:2.6)-i*.6+l.a*2)*(l.d=='plate'?.015:l.d=='paddle'?.09:soft?.022:isArm(l)?.02+.02*(l.sw||0):.05)}
  /* swimming: front limbs reach ahead like a dive, the rest stream back; further out bends more */
- let bend=0;if(sway&&l.sw>.01){const k=isArm(l)?.9:soft?.95:l.d=='paddle'?.22:0;if(k){const ahead=cos(l.a)>.25,goal=ahead?Math.sign(sin(l.a))*.14:Math.PI-Math.sign(sin(l.a))*.22;bend=norm(goal-h)*k*l.sw*Math.pow((i+1)/l.s.length,.75)*(1-min(1,abs(l.aim||0)));if(isArm(l))bend+=Math.sign(sin(l.a))*.42*l.sw*sin(Math.PI*(i+1)/l.s.length)*(1-min(1,abs(l.aim||0)))}}
- const out_=sway&&l.rest?.08:soft&&sway?l.ext??1:1,q=a+h+(tw+bend+(sway&&(soft||isArm(l))?(l.lag||0)*(i+1)/l.s.length*(soft?1:.6):0))*(soft?out_*out_*.5:1)+(l.aim||0)*min(1,(i+1)/3)*out_+(soft&&sway?crack(l,i):0)+(1-out_)*(i+.5)*(sin(l.a)<0?-.85:.85);const seg=sway&&l.rest?SP*.42:l.d=='paddle'?SP*2/max(2,l.s.length):l.d=='tentacle'||l.d=='whip'?SP*(.34+.66*(sway?l.ext??1:1)):SP;const ox=px,oy=py;px+=cos(q)*seg;py+=sin(q)*seg;if(owner!=null)[px,py]=side(px,py,owner,3);
+ let bend=0;if(sway&&l.sw>.01){const k=isArm(l)?.9:soft?.95:l.d=='paddle'?.22:0;if(k){const P_=poseOf(l);if(P_!='c'){const ahead=P_?P_=='f':cos(l.a)>.25,goal=ahead?Math.sign(sin(l.a))*.14:Math.PI-Math.sign(sin(l.a))*.22;bend=norm(goal-h)*k*l.sw*Math.pow((i+1)/l.s.length,.75)*(1-min(1,abs(l.aim||0)));if(isArm(l))bend+=Math.sign(sin(l.a))*.42*l.sw*sin(Math.PI*(i+1)/l.s.length)*(1-min(1,abs(l.aim||0)))}}}
+ const out_=sway&&l.rest?.08:soft&&sway?l.ext??1:1,q=a+h+(tw+bend+(sway&&(soft||isArm(l))?(l.lag||0)*(i+1)/l.s.length*(soft?1:.6):0))*(soft?out_*out_*.5:1)+(l.aim||0)*min(1,(i+1)/3)*out_+poseOff(l)*min(1,(i+1)/3)+(soft&&sway?crack(l,i):0)+(1-out_)*(i+.5)*(sin(l.a)<0?-.85:.85);const seg=sway&&l.rest?SP*.42:l.d=='paddle'?SP*2/max(2,l.s.length):l.d=='tentacle'||l.d=='whip'?SP*(.34+.66*(sway?l.ext??1:1)):SP;const ox=px,oy=py;px+=cos(q)*seg;py+=sin(q)*seg;if(owner!=null)[px,py]=side(px,py,owner,3);
  if(soft&&sway&&!ws&&!dc&&blockers.length){const blocked=(X,Y)=>hypot(X-x,Y-y)>rad()+4&&blockers.some(b=>hypot(X-b[0],Y-b[1])<9);
   if(blocked(px,py)){const sgn=Math.sign(norm(atan2(oy-y,ox-x)-q))||1;for(let k=1;k<=18;k++){const r=q+sgn*k*.17,X=ox+cos(r)*seg,Y=oy+sin(r)*seg;if(!blocked(X,Y)){px=X;py=Y;break}}}}
  const hit=(x,y)=>earth(x,y+6)||earth(x+5,y)||earth(x-5,y);if(hit(px,py)){let free=null;const d=cos(q)>0?-1:1;for(let k=1;k<27&&!free;k++)for(const t of[d,-d]){const r=q+t*k*.12,X=ox+cos(r)*seg,Y=oy+sin(r)*seg;if(!hit(X,Y)){free=[X,Y];break}}[px,py]=free||[ox,oy]}return[px,py]})}
@@ -287,8 +288,10 @@ function solidFor(l){const out=[],me=S.limbs.indexOf(l);S.limbs.forEach((o,j)=>{
 const LASH=.6;
 function crack(l,i){if(!(l.lash>0))return 0;const t=LASH-l.lash-i*.028;if(t<=0)return 0;const w=l.lashSide||1;
  if(t<.2)return-w*1.1*sin(t/.2*Math.PI/2);if(t<.3)return w*(-1.1+2*(t-.2)/.1);return w*.9*max(0,1-(t-.3)/.25)}
+const POSE={f:.45,c:1.571,r:2.69},poseOf=l=>l.on?'':l.d=='tentacle'||l.d=='whip'?l.pose||'f':isArm(l)?l.pose||'':'';
+const poseOff=l=>{const p=poseOf(l);return p?norm((sin(l.a)<0?-1:1)*POSE[p]-l.s[0]):0},face=l=>l.s[0]+poseOff(l);
 /* how far a soft limb bends toward something; it gives up on things behind it */
-const reach2=(l,b)=>{const d=norm(atan2(b.y-P.y,b.x-P.x)-P.a-l.s[0]);return abs(d)>2.6?0:clamp(d,-2.2,2.2)};
+const reach2=(l,b)=>{const d=norm(atan2(b.y-P.y,b.x-P.x)-P.a-face(l));return abs(d)>2.6?0:clamp(d,-2.2,2.2)};
 /* a spike goes when the limb it sits on goes */
 const orphans=()=>{if(S.limbs.some(l=>l.on&&!hostOf(l)))S.limbs=S.limbs.filter(l=>!l.on||hostOf(l))};
 /* each shooter covers a quarter turn on its own side: front-ish from a front arm, back-ish from a back one */
@@ -306,12 +309,12 @@ function moveLimbs(dt){orphans();
  const orphan=S.limbs.filter(l=>l.on&&!hostOf(l));if(orphan.length){S.limbs=S.limbs.filter(l=>!orphan.includes(l));toast('The spike on your tentacle went with it.')}
  S.limbs.sort((a,b)=>!!a.on-!!b.on);for(const l of S.limbs)if(l.on)l.a=hostOf(l).a;for(const l of S.limbs){let aim=0;
   if(l.d=='tentacle'||l.d=='whip'){const full=max(1,healthy(l)*SP),tip_=S.limbs.some(t=>t.on&&t.on==l.id),hunts=true;let far=0;
-   if(l.d=='tentacle')for(const f of food){const d=dist(P.x,P.y,f.x,f.y)-rad();if(d<full+30&&edible(f)&&abs(norm(atan2(f.y-P.y,f.x-P.x)-P.a-l.s[0]))<2&&(!far||d<far))far=max(1,d)}
+   if(l.d=='tentacle')for(const f of food){const d=dist(P.x,P.y,f.x,f.y)-rad();if(d<full+30&&edible(f)&&abs(norm(atan2(f.y-P.y,f.x-P.x)-P.a-face(l)))<2&&(!far||d<far))far=max(1,d)}
    if(hunts&&crit.some(c=>dist(P.x,P.y,c.x,c.y)-rad()<full+c.R+30))far=full;
-   if(far){l.until=time+.5;l.far=clamp(far/full,.2,1)}const goal=ws||dc?1:(l.until||0)>time?l.far??1:0,e=l.ext??0;l.ext=ws||dc?1:clamp(goal,e-dt*2.4,e+dt*3.2)}if(isArm(l)&&!ws&&healthy(l)>1){const reach=healthy(l)*SP+rad()+50;let b,bd=reach;if(l.ad?.includes('mouth'))for(const f of food){const d=dist(P.x,P.y,f.x,f.y);if(d<bd&&d>rad()*2&&edible(f)){bd=d;b=f}}if(!b&&l.ad?.includes('pincer'))for(const c of crit){const d=dist(P.x,P.y,c.x,c.y)-c.R;if(d<bd){bd=d;b=c}}if(b)aim=clamp(norm(atan2(b.y-P.y,b.x-P.x)-P.a-l.s[0]),-1.6,1.6);const t=aimAt.get(l);if(t&&!t.gone)aim=clamp(norm(atan2(t.y-P.y,t.x-P.x)-P.a-l.s[0]),-.7,.7)}
+   if(far){l.until=time+.5;l.far=clamp(far/full,.2,1)}const goal=ws||dc?1:(l.until||0)>time?l.far??1:0,e=l.ext??0;l.ext=ws||dc?1:clamp(goal,e-dt*2.4,e+dt*3.2)}if(isArm(l)&&!ws&&healthy(l)>1){const reach=healthy(l)*SP+rad()+50;let b,bd=reach;if(l.ad?.includes('mouth'))for(const f of food){const d=dist(P.x,P.y,f.x,f.y);if(d<bd&&d>rad()*2&&edible(f)){bd=d;b=f}}if(!b&&l.ad?.includes('pincer'))for(const c of crit){const d=dist(P.x,P.y,c.x,c.y)-c.R;if(d<bd){bd=d;b=c}}if(b)aim=clamp(norm(atan2(b.y-P.y,b.x-P.x)-P.a-face(l)),-1.6,1.6);const t=aimAt.get(l);if(t&&!t.gone)aim=clamp(norm(atan2(t.y-P.y,t.x-P.x)-P.a-l.s[0]),-.7,.7)}
   if(l.d=='tentacle'&&!ws&&healthy(l)>1){let b,bd=(28+healthy(l)*9)*mult(l)+healthy(l)*SP;for(const f of food){const d=dist(P.x,P.y,f.x,f.y);if(d<bd&&d>rad()*2&&edible(f)){bd=d;b=f}}if(b)aim=reach2(l,b)}
   if(l.d=='tentacle'&&!ws&&healthy(l)>1){let b,bd=healthy(l)*SP+40;for(const c of crit){const d=dist(P.x,P.y,c.x,c.y)-c.R;if(d<bd){bd=d;b=c}}l.lash=max(0,(l.lash||0)-dt);l.cd=max(0,(l.cd||0)-dt);
-   if(b){aim=reach2(l,b);if(aim&&!l.rest&&!resting(l)&&!holds.get(l)?.length&&l.cd<=0&&(l.ext??0)>.6){l.lash=LASH;l.cd=1.3;l.lashSide=Math.sign(norm(atan2(b.y-P.y,b.x-P.x)-P.a-l.s[0]-(l.aim||0)))||(sin(l.a)<0?1:-1);note(520,.08,.04,'square',140)}}}
+   if(b){aim=reach2(l,b);if(aim&&!l.rest&&!resting(l)&&!holds.get(l)?.length&&l.cd<=0&&(l.ext??0)>.6){l.lash=LASH;l.cd=1.3;l.lashSide=Math.sign(norm(atan2(b.y-P.y,b.x-P.x)-P.a-face(l)-(l.aim||0)))||(sin(l.a)<0?1:-1);note(520,.08,.04,'square',140)}}}
   l.sw=ws?0:(l.sw||0)+(clamp((hypot(P.vx,P.vy)-12)/110,0,1)-(l.sw||0))*min(1,dt*3.5);
   if(isArm(l)){l.lag=ws?0:clamp((l.lag||0)+norm((l.pa??P.a)-P.a),-1,1)*Math.exp(-dt*4);l.pa=P.a}
   if(l.d=='tentacle'||l.d=='whip'){l.aim=(l.aim||0)+clamp((aim-(l.aim||0))*min(1,dt*5),-dt*1.8,dt*1.8);
@@ -1004,7 +1007,7 @@ const canAfford=c=>Object.keys(c).every(q=>S.carry[q]+S.pouch[q]>=c[q]);
 function foundNest(){if(!canAfford(NESTCOST))return toast(`A new nest costs ${price(NESTCOST)}, carried with you.`);const n=newNest(P.x);for(const q in NESTCOST){const m=min(S.pouch[q],NESTCOST[q]);S.pouch[q]-=m;S.carry[q]-=NESTCOST[q]-m}S.nests.push(n);P.x=n.x;P.y=n.y;P.in=S.nests.length-1;S.home=P.in;crit=crit.filter(c=>dist(c.x,c.y,n.x,n.y)>hr(n)+200);toast('A new nest, with its own store.');[330,415,494,659].forEach((f,i)=>setTimeout(()=>note(f,.4,.055),i*110));save()}
 function enter(){P={x:S.x,y:S.y,vx:0,vy:0,a:-.2,inv:2,dash:0,dcd:0,swing:0,sid:0,trail:[],in:-1};P.in=nestAt(P.x,P.y);for(let i=0;i<4;i++)P.trail.push({x:P.x,y:P.y});shots=[];food=[];crit=[];bits=[];severed=[];ink=[];parts=[];floats=[];bulges=[];grass=new Map;dead=false;cam={x:P.x,y:P.y};for(let i=0;i<16;i++)addFood(true);moveLimbs(0)}
 const save=()=>{if(!S||!P)return;if(!dead){S.x=P.x;S.y=P.y}S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}};
-const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,ad:l.ad||[],al:l.al||[]}))});
+const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pose:l.pose,ad:l.ad||[],al:l.al||[]}))});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s?.v==7?s:null}catch(e){return null}}
 
 /* ---------- Drawing ---------- */
@@ -1454,7 +1457,8 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
   +(l.k?buy('repair',`Repair ${l.k} hurt ${l.k>1?'sections':'section'}`,'Hurt sections do nothing until repaired.',fixCost(l.k)):'')
   +card('rest',l.rest?'Use this limb again':'Rest this limb',l.rest?'It is tucked in and mending. It does nothing until you use it.':'Tuck it in out of harm. It stops working, rarely gets hit, and heals much faster.',l.rest?'Resting':'Rest',false)
   +spot(l)+picker(l)
-  +'<div class="folds">'+(arm||l.d=='tentacle'?fold('att',arm?`Add ${dots(armSlots(l)-armFree(l),armSlots(l))}`:`Add ${dots(min(2,(l.ad||[]).length+mounted(l).length),2)}`,attachBox(l,buy,link)):'')
+  +((arm||l.d=='tentacle')&&!l.on?`<div class="pose"><span>Points</span>${[['f','Forward'],['c','Centre'],['r','Rear']].map(([k,n])=>`<button data-a="pose:${k}" class="${(poseOf(l)||(cos(l.a)>.5?'f':cos(l.a)<-.5?'r':'c'))==k?'on':''}">${n}</button>`).join('')}</div>`:'')
+   +'<div class="folds">'+(arm||l.d=='tentacle'?fold('att',arm?`Add ${dots(armSlots(l)-armFree(l),armSlots(l))}`:`Add ${dots(min(2,(l.ad||[]).length+mounted(l).length),2)}`,attachBox(l,buy,link)):'')
   +(onArm?fold('on',`On arm (${A.length})`,onArm):'')
   +(arm||M.length||tipOk?fold('spk',`Spikes (${M.length})`,spikes):'')
   +(spike?fold('tips',`Tips (${A.length} of ${addSlots(l)})`,(A.length<addSlots(l)?Object.entries(ADD).filter(([k])=>k!='pincer').map(([k,v])=>buy('ad:'+k,v.n,`${v.d} ${chip(.02)}`,v.c)).join(''):'<p>Full. A longer spike holds more.</p>')+(A.length?`<p>On it: ${A.map(k=>ADD[k].n.toLowerCase()).join(', ')}.</p>`:'')):'')
@@ -1516,6 +1520,7 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='unplan'){unplan(+b.dataset.i);wsUI()}
  else if(a=='reshape'){S.reshape=0;S.shape=S.shape||{f:1,b:1,w:1};wsMode('shape');save()}
  else if(a=='flip'){const l=ws.draft?.l||ws.sel;l.side=-(l.side||1);if((l.at??1)>.95)l.at=.7;l.w=null;moveLimbs(0);save();wsUI()}
+ else if(a=='pose'){l.pose=k;l.aim=0;moveLimbs(0);done()}
  else if(a=='rest'){l.rest=l.rest?0:1;moveLimbs(0);done()}
  else if(a=='adup'){const j=+k;if(l.ad?.[j]&&!(S.plan||[]).some(o=>o.job.t=='adup'&&o.job.id===l.id&&o.job.k===j&&l.id)&&order(`better ${AD_NAME[l.ad[j]].toLowerCase()}`,adCost(l,j),{t:'adup',id:lid(l),k:j}))done()}
  else if(a=='adoff'){l.ad=[];l.al=[];l.aat=[];l.aside=[];done()}
