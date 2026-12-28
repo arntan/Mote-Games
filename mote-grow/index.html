@@ -333,7 +333,8 @@ function flow(l,dt){const n=l.w.length,soft=l.d=='tentacle'||l.d=='whip',busy=l.
   now.push(a);lag.push(g);x+=cos(P.a+a-g)*len;y+=sin(P.a+a-g)*len;return[x,y]});
  l.rel=now;l.sag=lag;l.fa=P.a}
 /* A bite bruises a section first. Biting a bruised section, or a huge bite, takes it for good. */
-function biteLimb(l,i,dmg,who,sever){l.fl=.25;if(l.d=='thorn'){l.wr=l.wr||[];i=max(0,min(i,l.s.length-1));l.wr[i]=(l.wr[i]||0)+dmg/SPIKEDUR;note(120,.08,.05,'square',80);flash(dmg*.4);if(sever||l.wr[i]>=wearMax(l))snapAt(l,i,who);return}if(l.d=='plate'&&star(l))dmg*=.6;const h=healthy(l);
+function biteLimb(l,i,dmg,who,sever){l.fl=.25;if(!['thorn','shell','plate'].includes(l.d)){S.hp-=dmg*.05;if(S.hp<=0)die()}
+ if(l.d=='thorn'){l.wr=l.wr||[];i=max(0,min(i,l.s.length-1));l.wr[i]=(l.wr[i]||0)+dmg/SPIKEDUR;note(120,.08,.05,'square',80);flash(dmg*.4);if(sever||l.wr[i]>=wearMax(l))snapAt(l,i,who);return}if(l.d=='plate'&&star(l))dmg*=.6;const h=healthy(l);
  if(sever&&!l.t&&i<l.s.length)return lose(l,max(0,i),who);
  if(i>=h)return lose(l,i,who);
  l.hp=(l.hp??segHp(l))-dmg;note(120,.08,.05,'square',80);flash(dmg*.6);
@@ -974,7 +975,7 @@ function bankIt(){if(S.haul){const n=S.nests[S.home];n.rocks=(n.rocks||0)+S.haul
 function pairOf(l){return l.pair?S.limbs.filter(q=>q.pair===l.pair):[l]}
 const onTent=l=>!!l&&l.d=='thorn'&&!!l.on&&hostOf(l)?.d=='tentacle',third=(l,c)=>{if(onTent(l))for(const q in c)c[q]=Math.ceil(c[q]/3);return c};
 function dbl(l,c){const n=pairOf(l).length;if(n>1)for(const q in c)c[q]*=n;return third(l,c)}
-const lid=l=>l.id=l.id||'t'+floor(random()*1e9),byId=id=>S.limbs.find(l=>l.id===id),growSecs=c=>round(clamp(8+total({...zero(),...c})/8,10,90)),jobKey=j=>[j.t,j.id||'',j.k||''].join(':'),pending=(t,id,k)=>(S.plan||[]).find(o=>o.key==jobKey({t,id,k}));
+const lid=l=>l.id=l.id||'t'+floor(random()*1e9),byId=id=>S.limbs.find(l=>l.id===id),growSecs=c=>round(clamp(6+total({...zero(),...c})/20,6,40)),jobKey=j=>[j.t,j.id||'',j.k||''].join(':'),pending=(t,id,k)=>(S.plan||[]).find(o=>o.key==jobKey({t,id,k}));
 function order(label,cost,job){const key=jobKey(job);S.plan=S.plan||[];const had=S.plan.find(o=>o.key==key);if(had){if(had.off){delete had.off;save();wsSay(`<b>Resumed.</b> ${had.label} carries on.`)}else wsSay('<b>That is already growing.</b>');return false}
  S.plan.push({key,label,cost:{...zero(),...cost},paid:zero(),nest:S.home,job,T:growSecs(cost)});tip('feed','It grows from what you have eaten. At your nest you eat by yourself.');[330,415,494].forEach((f,i)=>setTimeout(()=>note(f,.4,.05),i*110));return true}
 const progress=o=>{const t=total(o.cost);return t?min(1,total(o.paid)/t):1};
@@ -983,7 +984,7 @@ function stuck(o){if(o.off)return'paused';const st=S.carry,left=['p','f','c'].fi
  const g=left.filter(q=>!S.gut[q]);return g.length?`needs a ${GUT[g[0]].toLowerCase()}`:skipped(left[0])?`you don't eat ${MAT[left[0]]}`:!shares()[left[0]]?`${MAT[left[0]]} is at 0 in your diet`:inside()&&bank()[left[0]]<.5?`this nest is out of ${MAT[left[0]]}`:`eat more ${MAT[left[0]]}`}
 /* spikes still growing are not there yet */
 const bud=()=>{for(const o of S.plan||[])if(o.job.t=='grow'&&o.job.from<=1)for(const id of o.job.ids||[o.job.id]){const l=byId(id);if(l?.d=='thorn'&&!l.bud){l.bud=1;l.s.length=1;l.w=[];l.pw=null}}};
-function growTick(secs){sweepPlans();bud();if(!S.plan?.length)return;while(secs>.0001){const step=min(.5,secs);secs-=step;const o=S.plan.find(o=>!stuck(o));if(!o)return;const st=S.carry;
+function growTick(secs){sweepPlans();bud();if(!S.plan?.length)return;while(secs>.0001){const step=min(.5,secs);secs-=step;const o=S.plan.find(o=>!stuck(o));if(!o)return;o.T=min(o.T,growSecs(o.cost));const st=S.carry;
   for(const q of['p','f','c']){const rem=o.cost[q]-o.paid[q];if(rem>0&&S.gut[q]){const n=min(rem,st[q],o.cost[q]/o.T*step);st[q]-=n;o.paid[q]+=n}}
   const j=o.job,done=['p','f','c'].every(q=>o.cost[q]-o.paid[q]<.01);
   if(j.t=='grow'){const ls=(j.ids||[j.id]).map(byId).filter(Boolean);if(!ls.length){S.plan.splice(S.plan.indexOf(o),1);continue}const want=done?j.to:j.from+floor(progress(o)*(j.to-j.from));for(const l of ls)if(done&&l.bud){delete l.bud;l.w=null}for(const l of ls)while(l.s.length<(!done&&(l.d=='paddle'||l.d=='thorn')?0:want)){l.s.push(l.s[0]??l.a);l.w=null;l.hp=segHp(l)*(l.d=='thorn'?3:1)}}
@@ -1316,8 +1317,8 @@ const draftNew=()=>ws?.draft?.kind=='new'?1:0;
 const limbCost=(d=ws?.d,len=NEWSEG)=>{const c={p:30+18*max(0,used()-draftNew()-2)+6*max(0,len-NEWSEG)};const x=max(0,len-NEWSEG);if(d=='thorn'){const n=30+6*x+2*x*x;return{c:n*5,p:n*3}}return d=='shell'?shellC(c):c},growCost=(...a)=>dbl(a[0],growCost0(...a)),growCost0=(l,from=l.s.length,add=GROWSEG)=>{const c={p:add*(4+from)};if(l.d=='thorn')c.p+=2*(max(0,from+add-NEWSEG)**2-max(0,from-NEWSEG)**2);return l.d=='thorn'?{c:c.p*5,p:c.p*3}:l.d=='shell'?shellC(c):c},hardCost=l=>dbl(l,hardCost0(l)),hardCost0=l=>({c:round((l.d=='thorn'?60:15)*1.6**l.t)}),powCost=l=>dbl(l,powCost0(l)),powCost0=l=>{const k=3*1.55**(l.e||0),c={p:round(30*k),f:round(15*k)};return l.d=='thorn'?{c:round(50*k),p:round(30*k)}:l.d=='shell'?{p:round(20*k),c:round(25*k)}:c},fixCost=k=>({p:k*10}),mouthUp=()=>{const n=round(30*1.6**(S.mouth.t-1));return{p:n,f:n}},teethUp=(k='h')=>({c:round(18*1.7**(tooth(k)-1))}),gutCost=q=>{const lv=S.gut[q];if(!lv){const c={};for(const k of['p','f','c'])if(k!=q&&S.gut[k])c[k]=30;return c}const n=lv?round(40*1.6**(lv-1)):30;return q=='c'?{p:n,f:n}:q=='p'?{p:n,f:ceil(n/2)}:{f:n,p:ceil(n/2)}},M2COST={p:60,f:60},SPIKEDUR=1.4/* every spike takes this much more punishment before it breaks, at any toughness */,wearMax=l=>frail(l)*segHp(l)*3,mendCost=l=>{const w=(l.wr||[]).reduce((a,v)=>a+(v||0),0);return{c:ceil(w/5),p:ceil(w/25)}},condition=l=>max(0,1-max(0,...(l.wr||[]).map(v=>v||0))/wearMax(l));
 const bodyCost=()=>{const m=1.9**bsize();return{p:round(150*m),f:round(200*m),c:round(30*m)}},nestCost=n=>{const m=2**(n.lv||0);return{p:120*m,f:250*m,c:50*m}};
 const local=e=>[cam.x+(e.clientX-W/2)/Z,cam.y+(e.clientY-H/2)/Z];
-function openWork(mode){if(dead||!inside())return;begin();ws={sel:null,mode:mode=='nest'?'nest':'body',draft:null,drag:null,ph:round(min(H*.58,480))};stick=null;keys={};P.vx=P.vy=0;P.a=-Math.PI/2;bankIt();$('#ws').style.setProperty('--ph',ws.ph+'px');document.body.classList.add('working');wsUI()}
-function closeWork(){dropDraft();ws=null;document.body.classList.remove('working');P.a=-.2;hud();save()}
+function openWork(mode){if(dead||!inside())return;begin();ws={sel:null,mode:mode=='nest'?'nest':'body',draft:null,drag:null,ph:round(min(H*.58,480))};stick=null;keys={};P.vx=P.vy=0;P.a=-Math.PI/2;bankIt();$('#ws').style.setProperty('--ph',ws.ph+'px');document.body.classList.add('working');const u=mode!='nest'&&S.ui;if(u){const l=S.limbs[u.ix];Object.assign(ws,{mode:u.m=='limb'&&!l?'list':u.m,sel:u.m=='limb'&&l||null,acc:u.acc,kid:u.kid})}wsUI();if(u)$('#w-body').scrollTop=u.y}
+function closeWork(){dropDraft();if(ws&&ws.mode!='nest'){const m={body:'body',shape:'body',mouth:'mouth',m2:'mouth',gutlist:'gutlist',gut:'gutlist',limb:'limb'}[ws.mode]||'list';S.ui={m,ix:m=='limb'?S.limbs.indexOf(ws.sel):-1,acc:ws.acc,kid:ws.kid,y:$('#w-body').scrollTop}}ws=null;document.body.classList.remove('working');P.a=-.2;hud();save()}
 /* a set is several spikes side by side: on the body they fan out, on an arm they line up */
 const MAXSPIKES=12,setOf=l=>l.set?S.limbs.filter(q=>q.set===l.set):[l];
 function spikeCopy(b,k,len){const o=ceil(k/2)*(k%2?1:-1),n={d:'thorn',a:b.a,set:b.set,t:b.t||0,e:b.e||0,k:0,ad:[],s:Array(len).fill(0)};
