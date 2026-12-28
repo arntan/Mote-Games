@@ -134,7 +134,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .ver img{width:72px;max-height:128px;object-fit:cover;border-radius:8px;flex:none}
 #spin{position:fixed;right:14px;bottom:112px;width:24px;height:24px;border-radius:50%;border:4px solid #ffffff55;border-top-color:#fff;animation:spin .8s linear infinite;pointer-events:none;z-index:29;filter:drop-shadow(0 0 2px #08263a)}
 #spin[hidden]{display:none}@keyframes spin{to{transform:rotate(360deg)}}
-#w-body .pose{display:flex;gap:6px;align-items:center;margin:0 0 8px}#w-body .pose span{font-weight:700;margin-right:2px}#w-body .pose button{flex:1;min-height:44px;margin:0;border:2px solid #07263a;border-radius:12px;background:#e4eef1;color:#07263a;font-weight:700}#w-body .pose button.on{background:#07263a;color:#fff}
+#w-body .hk{display:block;width:100%;text-align:left;background:#fdecee;border-radius:12px;padding:6px 10px;margin:4px 0;min-height:44px;font-size:13px}#w-body .pose{display:flex;gap:6px;align-items:center;margin:0 0 8px}#w-body .pose span{font-weight:700;margin-right:2px}#w-body .pose button{flex:1;min-height:44px;margin:0;border:2px solid #07263a;border-radius:12px;background:#e4eef1;color:#07263a;font-weight:700}#w-body .pose button.on{background:#07263a;color:#fff}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
@@ -1017,9 +1017,10 @@ for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(!holding)
 addEventListener('pointermove',e=>{if(holding&&!holding.b.contains(document.elementFromPoint(e.clientX,e.clientY)))dispatchEvent(new Event('pointercancel'))});
 $('#w-plans').addEventListener('contextmenu',e=>e.preventDefault());
 /* one small repair every few seconds, from what you have eaten */
-function mendTick(secs){P.mend=(P.mend||0)+secs;while(P.mend>=5){P.mend-=5;P.slow=((P.slow||0)+1)%3;const B=S.carry,l=S.limbs.find(l=>l.k>0&&l.rest)||(P.slow?null:S.limbs.find(l=>l.k>0)),th=S.limbs.find(l=>l.d=='thorn'&&(l.wr||[]).some(v=>v>0)),A=S.armor;
+function mendTick(secs){P.mend=(P.mend||0)+secs;while(P.mend>=5){P.mend-=5;P.slow=((P.slow||0)+1)%3;const B=S.carry,l=S.limbs.find(l=>l.k>0&&l.rest)||(P.slow?null:S.limbs.find(l=>l.k>0)),cracked=l=>l.d=='thorn'&&(l.wr||[]).some(v=>v>0),th=S.limbs.find(l=>cracked(l)&&l.rest)||S.limbs.find(cracked),A=S.armor;
+ /* a resting spike gets three patches' worth for the same food */
+ if(th&&S.gut.c&&S.gut.p&&B.c>=2&&B.p>=1){B.c-=2;B.p-=1;let n=th.rest?30:10;for(let i=0;i<th.wr.length&&n>0;i++){const d=min(n,th.wr[i]||0);if(d>0){th.wr[i]-=d;n-=d}}}
  if(l&&S.gut.p&&B.p>=fixCost(1).p){B.p-=fixCost(1).p;l.k--;l.hp=segHp(l)*(l.d=='thorn'?3:1)}
- else if(th&&S.gut.c&&S.gut.p&&B.c>=2&&B.p>=1){B.c-=2;B.p-=1;const i=th.wr.findIndex(v=>v>0);th.wr[i]=max(0,th.wr[i]-10)}
  else if(!S.limbs.some(q=>q.k>0)&&S.gut.p&&B.p>=BRUISE&&(bruiseTurn()?.rest||!P.slow&&bruiseTurn())){const b=bruiseTurn(),full=segHp(b);B.p-=BRUISE;b.hp=min(full,b.hp+full*.25)}
  else if(A?.wear>0&&S.gut[ARM[A.t].q]&&B[ARM[A.t].q]>=1){B[ARM[A.t].q]-=1;A.wear=max(0,A.wear-ARM[A.t].per)}}}
 function homeTick(dt){S.home=P.in;
@@ -1399,7 +1400,6 @@ function healInfo(l){if(bruised(l))return bruiseInfo(l);const spike=l.d=='thorn'
  if(spike){const need='Needs 2 calcium + 1 protein in your belly for each patch.',have=`You have ${c} calcium, ${p} protein.`,g=!S.gut.c?'calcium':!S.gut.p?'protein':'';
   if(g)return{ok:0,short:`needs a ${g} gut`,why:`you have no ${g} gut`,need,have};
   if(B.c<2||B.p<1){const m=B.c<2?'calcium':'protein';return{ok:0,short:`needs ${m}`,why:`not enough ${m}`,need,have}}
-  if(turn&&turn.rest&&S.gut.p&&B.p>=fixCost(1).p)return{ok:0,wait:1,short:'waiting its turn',why:`your resting ${DES[turn.d].n.toLowerCase()} heals first`,need,have};
   return{ok:1,short:'mending',need,have}}
  const need=`Needs ${fixCost(1).p} protein in your belly per section, ${fixCost(l.k).p} in all.`,have=`You have ${p}.`;
  if(!S.gut.p)return{ok:0,short:'needs a protein gut',why:'you have no protein gut',need,have};
@@ -1451,7 +1451,8 @@ function statusText(l){const w=hurtOf(l);let h='';
  else{const i=healInfo(l);h=(w=='bruised'?'<p class="sm">Bruised: another hard bite could take a section.</p>':'')+`<p class="${i.ok?'ok':'bad'}">${i.ok?'✚ Healing'+(i.secs?`, next ${l.k?'section':'patch'} in ${i.secs}s`:''):i.wait?'✚ Waiting: '+i.why:'✚ Not healing: '+i.why}</p>${i.ok||i.wait?'':`<p class="sm">${i.need} ${i.have}</p>`}`+(i.todo?`<p class="sm"><b>To fix:</b> ${i.todo}</p>`:i.ok&&!l.rest?'<p class="sm">Rest this limb to heal 3x faster.</p>':!i.ok&&!i.wait&&!i.todo?'<p class="sm"><b>To fix:</b> eat more protein, or turn fibre into protein.</p>':'')}
  for(const o of plansFor(l)){const g=growInfo(o);h+=`<p class="${g.bad?'bad':''}">▲ ${o.label[0].toUpperCase()+o.label.slice(1)} ${g.pc}%: ${g.t}</p><p class="sm">${g.need}</p>`}
  return h}
-const statusBox=l=>`<div class="stick"><nav class="crumb">${partPath(l)}</nav><div data-st="${S.limbs.indexOf(l)}">${statusText(l)}</div></div>`;
+const hurtKids=l=>mounted(l).filter(t=>hurtOf(t)).map(t=>`<button class="hk" data-a="limb:${S.limbs.indexOf(t)}"><b>${spikeName(t)}${t.rest?' (resting)':''}: ${hurtOf(t)}</b>${hbar(t,S.limbs.indexOf(t))}</button>`).join('');
+const statusBox=l=>`<div class="stick"><nav class="crumb">${partPath(l)}</nav><div data-st="${S.limbs.indexOf(l)}">${statusText(l)}</div>${l.d=='thorn'?hbar(l,S.limbs.indexOf(l)):''}${hurtKids(l)}</div>`;
 const growTag=l=>plansFor(l).map(o=>{const g=growInfo(o);return`<span class="gtag${g.bad?' bad':''}">▲ ${g.pc}% ${g.t}</span>`}).join('');
 const adWait=l=>(S.plan||[]).filter(o=>o.job.t=='ad'&&l.id&&o.job.id===l.id).length;
 const dots=(used,all)=>'<i class="slots">'+'●'.repeat(used)+'○'.repeat(max(0,all-used))+'</i>';
@@ -1514,7 +1515,7 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
    +(lv?`<p>${gutYield(q)>1?'+'+round((gutYield(q)-1)*100)+'%':'Normal'} ${MAT[q]} from food.${q=='c'?' You are born with this one.':` Digests ${gutRate(q).toFixed(1)} a second.`} Burns <u class="cal">${cps(gutBurn(q,lv))} cal/s</u></p>`+buy('gut:'+q,`Upgrade to level ${lv+1}`,`+20% ${MAT[q]} from everything you eat${q=='c'?'':', digests faster'}. ${chip(.035)}`,gutCost(q)):buy('gut:'+q,`Grow a ${GUT[q].toLowerCase()}`,`Lets you use ${MAT[q]}. ${chip(gutCal(1))}`,gutCost(q)))
    +back('tab:gut')+(lv&&others&&q!='c'?link('gdrop','Remove this gut (nothing back)'):'')}
  else if(ws.mode=='list'){const hurtN=S.limbs.reduce((a,l)=>a+l.k,0),full=!slotOpen().length;
-  h=`<p id="w-say"><strong>${used()} of ${maxLimbs()} slots used.</strong> Tap a limb to change it.</p>`+sum('Your limbs',S.limbs.map((l,i)=>l.on&&hostOf(l)?'':row('limb:'+i,`${hurtOf(l)?'<i class="ow">Hurt</i> ':''}${DES[l.d].n}, level ${partLv(l)}`,l.d=='thorn'?'Tap to add pincers and other tips':does(l)+(l.k?`, ${l.k} hurt`:'')+(isArm(l)?'<br>'+slotLine(l):'')+hbar(l,i)+growTag(l),limbCal(l))+kidsOf(l,i,row)).join(''))
+  h=`<p id="w-say"><strong>${used()} of ${maxLimbs()} slots used.</strong> Tap a limb to change it.</p>`+sum('Your limbs',S.limbs.map((l,i)=>l.on&&hostOf(l)?'':row('limb:'+i,`${hurtOf(l)||mounted(l).some(t=>hurtOf(t))?'<i class="ow">Hurt</i> ':''}${DES[l.d].n}, level ${partLv(l)}`,l.d=='thorn'?'Tap to add pincers and other tips':does(l)+(l.k?`, ${l.k} hurt`:'')+(isArm(l)?'<br>'+slotLine(l):'')+hbar(l,i)+growTag(l),limbCal(l))+kidsOf(l,i,row)).join(''))
   +(hurtN?buy('fixall',`Repair ${hurtN} hurt ${hurtN>1?'sections':'section'}`,'Grey sections work again.',fixCost(hurtN)):'')
   +'<h3>New limbs</h3>'+Object.entries(DES).map(([k,d])=>card('new:'+k,d.n,`${d.d} ${chip(.104)}`,full&&k!='thorn'?'Full':chips(limbCost(k)),(full&&k!='thorn'),`<canvas width="80" height="64" data-i="${k}"></canvas>`)).join('')}
  else if(ws.mode=='shape'){h=`<p id="w-say"><b>Drag a dot or slide a bar.</b> Now: speed ${round(speed())}, life ${hpMax()}, burn <u class="cal">${cps(upkeep())} cal/s</u></p>${shapeBars()}<div class="btns"><button class="go" data-a="tab:body">Done shaping</button></div>`}
@@ -1530,7 +1531,7 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
   +(arm&&ws.pos?.ix===ix?`<div class="att"><h3>Where should the ${AD_NAME[ws.pos.k].toLowerCase()} go?</h3>${whereRow(l,ws.pos.j)}<div class="btns"><button class="go" data-a="posok">Done placing</button></div></div>`:'')
   +(spike&&mendCost(l).c>0?buy('mend','Mend the spike',`Its weakest point is at ${round(condition(l)*100)}%. At zero it breaks there.`,mendCost(l)):'')
   +(l.k?buy('repair',`Repair ${l.k} hurt ${l.k>1?'sections':'section'}`,'Hurt sections do nothing until repaired.',fixCost(l.k)):'')
-  +card('rest',l.rest?'Use this limb again':'Rest this limb',l.rest?'It is tucked in and mending. It does nothing until you use it.':'Tuck it in out of harm. It stops working, rarely gets hit, and heals much faster.',l.rest?'Resting':'Rest',false)
+  +card('rest',(l.rest?'Use this ':'Rest this ')+(spike?'appendage'+(l.rest?' again':''):'limb'+(l.rest?' again':'')),l.rest?'It is tucked in and mending. It does nothing until you use it.':'Tuck it in out of harm. It stops working, rarely gets hit, and heals much faster.',l.rest?'Resting':'Rest',false)
   +spot(l)+picker(l)
   +((arm||l.d=='tentacle')&&!l.on?`<div class="pose"><span>Points</span>${[['f','Forward'],['c','Centre'],['r','Rear']].map(([k,n])=>`<button data-a="pose:${k}" class="${(poseOf(l)||(cos(l.a)>.5?'f':cos(l.a)<-.5?'r':'c'))==k?'on':''}">${n}</button>`).join('')}</div>`:'')
    +((l.ad||[]).includes('pincer')?`<div class="pose"><span>Pincers</span>${[['grab','Grab'],['feed','To mouth']].map(([k,n])=>`<button data-a="pm:${k}" class="${(l.pm||'grab')==k?'on':''}">${n}</button>`).join('')}</div><p>${l.pm=='feed'?'Flicks small catches and food bits into your mouth. Too big to grab, it just nips.':'Holds what it catches until you let go, then throws it.'}</p>`:'')
