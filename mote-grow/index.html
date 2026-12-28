@@ -132,6 +132,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #gdchip[hidden]{display:none}
 .ver{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:0 0 8px;padding:8px}
 .ver img{width:72px;max-height:128px;object-fit:cover;border-radius:8px;flex:none}
+#spin{position:fixed;right:14px;bottom:112px;width:24px;height:24px;border-radius:50%;border:4px solid #ffffff55;border-top-color:#fff;animation:spin .8s linear infinite;pointer-events:none;z-index:29;filter:drop-shadow(0 0 2px #08263a)}
+#spin[hidden]{display:none}@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
@@ -267,17 +269,26 @@ function limbPts(l,x,y,a,owner,sway){
    e=[w[i][0]+(w[j][0]-w[i][0])*t,w[i][1]+(w[j][1]-w[i][1])*t];q=m>1?atan2(w[j][1]-o[1],w[j][0]-o[0]):a+h.a;if(l.at<.97){const t=q;q=t+outerOf(h)*(l.side||1)*1.2;e=[e[0]+cos(t+outerOf(h)*(l.side||1)*1.57)*5,e[1]+sin(t+outerOf(h)*(l.side||1)*1.57)*5]}}}
   l.dir=q+(l.fan||0);q+=l.fan||0;for(let i=0;i<32&&earth(e[0]+cos(q)*len,e[1]+sin(q)*len+2);i++)q+=cos(q)>0?-.1:.1;return l.s.map((_,i)=>[e[0]+cos(q)*TH*(i+1),e[1]+sin(q)*TH*(i+1)])}const r=rAt(l.a)*.8;let px=x+cos(a+l.a)*r,py=y+sin(a+l.a)*r,tw=0;
  if(l.d=='thorn'){const q=a+aimOf(l.s);let end=null;return l.s.map((_,i)=>{let X=px+cos(q)*TH*(i+1),Y=py+sin(q)*TH*(i+1);if(end)return end;if(owner!=null){const[sx,sy]=side(X,Y,owner,3);if(abs(sx-X)+abs(sy-Y)>.5)return end=[sx,sy]}return[X,Y]})}
- const soft=l.d=='tentacle'||l.d=='whip';return l.s.map((h,i)=>{if(sway){tw+=sin(time*(l.d=='paddle'?5:soft?1.6:2.6)-i*.6+l.a*2)*(l.d=='plate'?.015:l.d=='paddle'?.09:soft?.022:isArm(l)?.02+.02*(l.sw||0):.05)}
+ const soft=l.d=='tentacle'||l.d=='whip',blockers=soft&&sway?solidFor(l):[];return l.s.map((h,i)=>{if(sway){tw+=sin(time*(l.d=='paddle'?5:soft?1.6:2.6)-i*.6+l.a*2)*(l.d=='plate'?.015:l.d=='paddle'?.09:soft?.022:isArm(l)?.02+.02*(l.sw||0):.05)}
  /* swimming: front limbs reach ahead like a dive, the rest stream back; further out bends more */
  let bend=0;if(sway&&l.sw>.01){const k=isArm(l)?.9:soft?.95:l.d=='paddle'?.22:0;if(k){const ahead=cos(l.a)>.25,goal=ahead?Math.sign(sin(l.a))*.14:Math.PI-Math.sign(sin(l.a))*.22;bend=norm(goal-h)*k*l.sw*Math.pow((i+1)/l.s.length,.75)*(1-min(1,abs(l.aim||0)));if(isArm(l))bend+=Math.sign(sin(l.a))*.42*l.sw*sin(Math.PI*(i+1)/l.s.length)*(1-min(1,abs(l.aim||0)))}}
- const out_=sway&&l.rest?.08:soft&&sway?l.ext??1:1,q=a+h+(tw+bend+(sway&&(soft||isArm(l))?(l.lag||0)*(i+1)/l.s.length*(soft?1:.6):0))*(soft?out_*out_*.5:1)+(l.aim||0)*min(1,(i+1)/3)*out_+(1-out_)*(i+.5)*(sin(l.a)<0?-.85:.85);const seg=sway&&l.rest?SP*.42:l.d=='paddle'?SP*2/max(2,l.s.length):l.d=='tentacle'||l.d=='whip'?SP*(.34+.66*(sway?l.ext??1:1)):SP;const ox=px,oy=py;px+=cos(q)*seg;py+=sin(q)*seg;if(owner!=null)[px,py]=side(px,py,owner,3);
+ const out_=sway&&l.rest?.08:soft&&sway?l.ext??1:1,q=a+h+(tw+bend+(sway&&(soft||isArm(l))?(l.lag||0)*(i+1)/l.s.length*(soft?1:.6):0))*(soft?out_*out_*.5:1)+(l.aim||0)*min(1,(i+1)/3)*out_+(soft&&sway?crack(l,i):0)+(1-out_)*(i+.5)*(sin(l.a)<0?-.85:.85);const seg=sway&&l.rest?SP*.42:l.d=='paddle'?SP*2/max(2,l.s.length):l.d=='tentacle'||l.d=='whip'?SP*(.34+.66*(sway?l.ext??1:1)):SP;const ox=px,oy=py;px+=cos(q)*seg;py+=sin(q)*seg;if(owner!=null)[px,py]=side(px,py,owner,3);
+ if(soft&&sway&&!ws&&!dc&&blockers.length){const blocked=(X,Y)=>hypot(X-x,Y-y)>rad()+4&&blockers.some(b=>hypot(X-b[0],Y-b[1])<9);
+  if(blocked(px,py)){const sgn=Math.sign(norm(atan2(oy-y,ox-x)-q))||1;for(let k=1;k<=18;k++){const r=q+sgn*k*.17,X=ox+cos(r)*seg,Y=oy+sin(r)*seg;if(!blocked(X,Y)){px=X;py=Y;break}}}}
  const hit=(x,y)=>earth(x,y+6)||earth(x+5,y)||earth(x-5,y);if(hit(px,py)){let free=null;const d=cos(q)>0?-1:1;for(let k=1;k<27&&!free;k++)for(const t of[d,-d]){const r=q+t*k*.12,X=ox+cos(r)*seg,Y=oy+sin(r)*seg;if(!hit(X,Y)){free=[X,Y];break}}[px,py]=free||[ox,oy]}return[px,py]})}
 function propSpikes(){let moved=false;for(const l of S.limbs){if(l.d!='thorn'||l.rest||l.on||!l.w||l.w.length<2)continue;const e=l.w[l.w.length-1],o=l.w[0],q=atan2(e[1]-o[1],e[0]-o[0]);
   const pts=[...l.w,[e[0]+cos(q)*10,e[1]+sin(q)*10]];let k=0;while(k<30&&pts.some(p=>earth(p[0]-cos(q)*k,p[1]-sin(q)*k+2)))k++;
   if(k){const x=P.x-cos(q)*k,y=P.y-sin(q)*k;if(stuckIn(x,y)<=stuckIn(P.x,P.y)){P.x=x;P.y=max(18,y);if(P.vx*cos(q)+P.vy*sin(q)>0){P.vx*=.5;P.vy*=.5}moved=true}}}
  if(moved)moveLimbs(0)}
+/* points a tentacle has to go around: every other limb and what is mounted on it */
+function solidFor(l){const out=[],me=S.limbs.indexOf(l);S.limbs.forEach((o,j)=>{if(o===l||!o.w||o.on&&o.on===l.id||(o.d=='tentacle'||o.d=='whip')&&j>me)return;
+ let px,py;for(const p of o.w){out.push(p);if(px!==undefined)out.push([(p[0]+px)/2,(p[1]+py)/2]);[px,py]=p}});return out}
+/* a whip crack: draw back, snap through past the target, settle. The wave runs from root to tip. */
+const LASH=.6;
+function crack(l,i){if(!(l.lash>0))return 0;const t=LASH-l.lash-i*.028;if(t<=0)return 0;const w=l.lashSide||1;
+ if(t<.2)return-w*1.1*sin(t/.2*Math.PI/2);if(t<.3)return w*(-1.1+2*(t-.2)/.1);return w*.9*max(0,1-(t-.3)/.25)}
 /* how far a soft limb bends toward something; it gives up on things behind it */
-const reach2=(l,b)=>{const d=norm(atan2(b.y-P.y,b.x-P.x)-P.a-l.s[0]);return abs(d)>2?0:clamp(d,-1.3,1.3)};
+const reach2=(l,b)=>{const d=norm(atan2(b.y-P.y,b.x-P.x)-P.a-l.s[0]);return abs(d)>2.6?0:clamp(d,-2.2,2.2)};
 /* a spike goes when the limb it sits on goes */
 const orphans=()=>{if(S.limbs.some(l=>l.on&&!hostOf(l)))S.limbs=S.limbs.filter(l=>!l.on||hostOf(l))};
 /* each shooter covers a quarter turn on its own side: front-ish from a front arm, back-ish from a back one */
@@ -299,7 +310,8 @@ function moveLimbs(dt){orphans();
    if(hunts&&crit.some(c=>dist(P.x,P.y,c.x,c.y)-rad()<full+c.R+30))far=full;
    if(far){l.until=time+.5;l.far=clamp(far/full,.2,1)}const goal=ws||dc?1:(l.until||0)>time?l.far??1:0,e=l.ext??0;l.ext=ws||dc?1:clamp(goal,e-dt*2.4,e+dt*3.2)}if(isArm(l)&&!ws&&healthy(l)>1){const reach=healthy(l)*SP+rad()+50;let b,bd=reach;if(l.ad?.includes('mouth'))for(const f of food){const d=dist(P.x,P.y,f.x,f.y);if(d<bd&&d>rad()*2&&edible(f)){bd=d;b=f}}if(!b&&l.ad?.includes('pincer'))for(const c of crit){const d=dist(P.x,P.y,c.x,c.y)-c.R;if(d<bd){bd=d;b=c}}if(b)aim=clamp(norm(atan2(b.y-P.y,b.x-P.x)-P.a-l.s[0]),-1.6,1.6);const t=aimAt.get(l);if(t&&!t.gone)aim=clamp(norm(atan2(t.y-P.y,t.x-P.x)-P.a-l.s[0]),-.7,.7)}
   if(l.d=='tentacle'&&!ws&&healthy(l)>1){let b,bd=(28+healthy(l)*9)*mult(l)+healthy(l)*SP;for(const f of food){const d=dist(P.x,P.y,f.x,f.y);if(d<bd&&d>rad()*2&&edible(f)){bd=d;b=f}}if(b)aim=reach2(l,b)}
-  if(l.d=='tentacle'&&!ws&&healthy(l)>1){let b,bd=healthy(l)*SP+40;for(const c of crit){const d=dist(P.x,P.y,c.x,c.y)-c.R;if(d<bd){bd=d;b=c}}if(b)aim=reach2(l,b)+sin(time*4)*.18}
+  if(l.d=='tentacle'&&!ws&&healthy(l)>1){let b,bd=healthy(l)*SP+40;for(const c of crit){const d=dist(P.x,P.y,c.x,c.y)-c.R;if(d<bd){bd=d;b=c}}l.lash=max(0,(l.lash||0)-dt);l.cd=max(0,(l.cd||0)-dt);
+   if(b){aim=reach2(l,b);if(aim&&!l.rest&&!resting(l)&&l.cd<=0&&(l.ext??0)>.6){l.lash=LASH;l.cd=1.3;l.lashSide=Math.sign(norm(atan2(b.y-P.y,b.x-P.x)-P.a-l.s[0]-(l.aim||0)))||(sin(l.a)<0?1:-1);note(520,.08,.04,'square',140)}}}
   l.sw=ws?0:(l.sw||0)+(clamp((hypot(P.vx,P.vy)-12)/110,0,1)-(l.sw||0))*min(1,dt*3.5);
   if(isArm(l)){l.lag=ws?0:clamp((l.lag||0)+norm((l.pa??P.a)-P.a),-1,1)*Math.exp(-dt*4);l.pa=P.a}
   if(l.d=='tentacle'||l.d=='whip'){l.aim=(l.aim||0)+clamp((aim-(l.aim||0))*min(1,dt*5),-dt*1.8,dt*1.8);
@@ -816,7 +828,7 @@ function pinch(c){if(c.thrown||BEAST[c.k].floor&&BEAST[c.k].root)return;for(cons
   const fit=clamp((c.R/rad()-.5)/.6,0,1)*(.45+.55*c.hp/c.m);if(fit>.08){const dt_=P.ldt||.016,[sx,sy]=steer(),dir=(sx||sy?atan2(-sy,-sx):atan2(c.y-P.y,c.x-P.x))+Math.sin(time*1.7+c.t)*1.3,tug=speed()*.75*fit*(.7+.3*Math.sin(time*6+c.t)),f=tug*6*dt_;P.vx+=cos(dir)*f;P.vy+=sin(dir)*f;c.x+=cos(dir)*7*fit;c.y+=sin(dir)*7*fit;c.a=dir;if((c.tug||0)<time){c.tug=time+3;float(c.x,c.y-c.R-26,'Struggling!','#ffe278')}}c.vx=c.vy=c.kx=c.ky=0;c.cd=max(c.cd||0,.5);c.slow=.3;slam(c,at);if(c.gone){H[j]=null;return}}
  if(!HARD[c.k]&&(c.pn||0)<time){c.pn=time+.7;l.snap=time+.18;hurt(c,(8+(l.e||0)*3)*(1+.5*star(l))*(1+.4*adLv(l,j)),at[0],at[1],false);pop(at[0],at[1],4,'#fff',90);note(150,.08,.07,'square',70);if(c.gone)H[j]=null}})}}
 function fight(c){if(c.gone||c.hide||dead||inside())return;const spots=c.k=='crab'?c.arms.flatMap(m=>m.p.map(p=>[p[0],p[1],8*c.sc])):[];spots.push([c.x,c.y,c.R]);
- S.limbs.forEach((l,n)=>{if(!l.w||resting(l))return;if(l.d=='thorn')return spikeHit(c,l,n,spots);if((c['l'+n]||0)>time)return;for(let i=healthy(l)-1;i>=0;i--){const sw=swept(l.pw?.[i],l.w[i],spots);if(sw){const w=sw[0];c['l'+n]=time+.35;if(l.d!='paddle')resist(c);hurt(c,power(l),w[0],w[1]);const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')&&!HARD[c.k]){c.venom=4;c.vd=5*mult(l)}if(l.d=='blade'&&star(l)&&!HARD[c.k]){c.venom=3;c.vd=max(c.vd||0,4)}if(A.includes('hook'))c.slow=1.5;if(l.d=='tentacle'&&star(l))c.slow=.9;break}}});
+ S.limbs.forEach((l,n)=>{if(!l.w||resting(l))return;if(l.d=='thorn')return spikeHit(c,l,n,spots);if((c['l'+n]||0)>time)return;for(let i=healthy(l)-1;i>=0;i--){const sw=swept(l.pw?.[i],l.w[i],spots);if(sw){const w=sw[0];c['l'+n]=time+.35;if(l.d!='paddle')resist(c);const cracking=l.lash>0&&l.d=='tentacle';hurt(c,power(l)*(cracking?1.5:1),w[0],w[1]);if(cracking)pop(w[0],w[1],4,'#fff',90);const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')&&!HARD[c.k]){c.venom=4;c.vd=5*mult(l)}if(l.d=='blade'&&star(l)&&!HARD[c.k]){c.venom=3;c.vd=max(c.vd||0,4)}if(A.includes('hook'))c.slow=1.5;if(l.d=='tentacle'&&star(l))c.slow=.9;break}}});
  const d=dist(c.x,c.y,P.x,P.y);if(S.mouth){const M=mouthPts().find(M=>dist(c.x,c.y,M[0],M[1])<c.R+mouthR()+2*(M[4]||0));if(M&&(c.pt||0)<time){c.pt=time+.35;const soft=tooth('h')<(HARD[c.k]||1);if(soft&&(c.said||0)<time){c.said=time+1.2;float(M[0],M[1]-18,'Too hard!','#ffe278');note(900,.07,.06,'square',500);pop(M[0],M[1],4,'#ffe278',70)}if(!soft){hurt(c,biteDmg()*(1+.4*(M[4]||0))*(1+.5*(shp().f-1))*(1+.15*bsize()),M[0],M[1],true);pop(M[0],M[1],3,'#fff',80)}}}
  if(P.dash>0&&d<c.R+rad()&&(c.dt||0)<time){c.dt=time+.4;hurt(c,6*(1+.15*bsize()),P.x,P.y)}
  {
@@ -1566,16 +1578,16 @@ async function cloudRead(){const c=window.claude;if(!c?.use)return null;const[db
 /* the cloud copy wins unless this device has synced before and has played since */
 const far=d=>(d.gen||0)*1000+(d.size||0);
 const newer=(c,l)=>{const use=c&&(!l||(l.linked?(c.at||0)>(l.at||0):far(c)>=far(l)));if(use&&l)try{localStorage.setItem(KEY+'-backup',JSON.stringify(l))}catch(e){}return use};
-async function cloudPush(){if(!CL.ready||!CL.col||CL.busy||!S||!(started||S.linked))return;S.linked=1;save();const data=pack(),sig=JSON.stringify({...data,at:0});if(sig==CL.last)return;CL.busy=true;
+async function cloudPush(){if(!CL.ready||!CL.col||CL.busy||!S||!(started||S.linked))return;S.linked=1;save();const data=pack(),sig=JSON.stringify({...data,at:0});if(sig==CL.last)return;CL.busy=true;spin(true);
  try{const text=JSON.stringify(data),slot=1-CL.slot,n=Math.ceil(text.length/PART);for(let i=0;i<n;i++)await CL.col.doc('part'+slot+'-'+i).set({s:text.slice(i*PART,(i+1)*PART)});
-  await CL.col.doc('save').set({at:data.at,n,slot});CL.slot=slot;CL.last=sig;CL.at=Date.now();CL.err=''}catch(e){CL.err=e?.code||'could not save'}CL.busy=false}
+  await CL.col.doc('save').set({at:data.at,n,slot});CL.slot=slot;CL.last=sig;CL.at=Date.now();CL.err=''}catch(e){CL.err=e?.code||'could not save'}CL.busy=false;spin(false)}
 const cloudText=()=>!CL.ready?'Cloud save: '+(CL.err||'connecting…'):CL.err?'Cloud save failing: '+CL.err:CL.at?`Cloud saved ${Math.max(0,Math.round((Date.now()-CL.at)/1000))}s ago`:'Cloud save on';
 async function boot(d){if(d?.v==7){start(d);cloudRead().catch(()=>{CL.err='not reachable'});return}
  const local=load();const reading=cloudRead().catch(()=>{CL.err='not reachable';return null});
  let got=await Promise.race([reading,wait(local?4000:8000)]);
  if(got!=='late'){start(newer(got,local)?got:undefined);cloudPush();return}
  start();reading.then(c=>{if(newer(c,local)){on=false;start(c);toast('Your cloud save is loaded.')}cloudPush()})}
-setInterval(()=>{if(on&&!document.hidden)cloudPush()},20000);
+setInterval(()=>{if(on&&!document.hidden)cloudPush()},30000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudPush()});
 /* ---------- Google Drive save (own website only) and moving a save between copies ---------- */
 const HOSTED=!window.claude;
@@ -1615,11 +1627,14 @@ async function gdSnap(d,pic){const{hist}=await gdDirs(),i=info(d),base=`${stamp(
  const all=(await gdList(`'${hist}' in parents and mimeType='application/json'`)).sort((a,b)=>b.name.localeCompare(a.name));
  for(const f of all.slice(GD.keep))for(const id of[f.id,f.appProperties?.pic])if(id)await gdFetch(`${GDAPI}/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'})}
 async function gdFind(){const{mote}=await gdDirs(),all=await gdList(`'${mote}' in parents`);return{save:all.find(f=>f.name==GD.name)||null,pic:all.find(f=>f.name=='mote-latest.jpg')||null}}
-async function gdWrite(f){S.linked=1;S.dev=DEVICE;save();const data=pack(),sig=JSON.stringify({...data,at:0});if(f.save&&sig==GD.sig)return;const{mote}=await gdDirs(),pic=shot(),i=info(data);
+let spinT,spinAt=0;
+function spin(on){let e=$('#spin');if(!e){e=document.createElement('div');e.id='spin';e.setAttribute('aria-label','Saving');document.body.appendChild(e)}
+ clearTimeout(spinT);if(on){spinAt=Date.now();e.hidden=false}else spinT=setTimeout(()=>e.hidden=true,Math.max(0,1200-(Date.now()-spinAt)))}
+async function gdWrite(f){S.linked=1;S.dev=DEVICE;save();const data=pack(),sig=JSON.stringify({...data,at:0});if(f.save&&sig==GD.sig)return;spin(true);try{const{mote}=await gdDirs(),pic=shot(),i=info(data);
  const j=await gdPut(f.save?.id,f.save?{appProperties:i}:{name:GD.name,parents:[mote],appProperties:i},'application/json',JSON.stringify(data));
  await gdPut(f.pic?.id,f.pic?{}:{name:'mote-latest.jpg',parents:[mote]},'image/jpeg',pic);
  GD.file=j.id;GD.seen=i.at;GD.sig=sig;GD.play=data.play||0;GD.at=Date.now();
- if(Date.now()-GD.snap>GD.every*1000){await gdSnap(data,pic);GD.snap=Date.now()}gdKeep()}
+ if(Date.now()-GD.snap>GD.every*1000){await gdSnap(data,pic);GD.snap=Date.now()}gdKeep()}finally{spin(false)}}
 /* swap the running game for another save, keeping the old one as a backup */
 function useSave(d){try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-backup',old)}catch(e){}close();on=false;dead=false;started=false;start(d);save()}
 function took(d,at){d.linked=1;GD.seen=at;GD.sig=JSON.stringify({...d,at:0});GD.play=d.play||0;GD.at=Date.now();gdKeep();useSave(d)}
@@ -1669,7 +1684,7 @@ function moveAct(a){const t=$('#savetext');
  if(a=='doload'){let d=null;try{d=JSON.parse(t.value.trim())}catch(e){}if(d?.v!=7||!Array.isArray(d.limbs)){toast('That is not a complete Mote Grow save.');return true}d.at=Date.now();d.linked=1;useSave(d);toast('Save loaded.');cloudPush();gdSync();return true}
  return false}
 if(HOSTED){if(GD.on)gdLoadLib();setTimeout(gdLoadLib,1500);
- setInterval(()=>{gdChip();if(on&&!document.hidden&&GD.on)gdSync()},60000);
+ setInterval(()=>{gdChip();if(on&&!document.hidden&&GD.on)gdSync()},30000);
  setTimeout(()=>{gdChip();if(GD.on)gdSync()},800);
  document.addEventListener('visibilitychange',()=>{if(GD.on)gdSync()});
  if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
