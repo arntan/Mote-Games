@@ -1578,7 +1578,7 @@ setInterval(()=>{if(on&&!document.hidden)cloudPush()},20000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudPush()});
 /* ---------- Google Drive save (own website only) and moving a save between copies ---------- */
 const HOSTED=!window.claude;
-const GD={id:'',scope:'https://www.googleapis.com/auth/drive.file',name:'mote-save.json',keep:20,every:600,
+const GD={id:'779208907011-ovlqf3o3o1rllp1uisbbod52optenc2p.apps.googleusercontent.com',scope:'https://www.googleapis.com/auth/drive.file',name:'mote-save.json',keep:20,every:600,
  tok:'',exp:0,tc:null,cb:null,file:'',seen:'',play:0,snap:0,dirs:null,busy:false,at:0,err:''};
 try{const t=JSON.parse(localStorage.getItem('mote-gd')||'{}');Object.assign(GD,{tok:t.tok||'',exp:t.exp||0,file:t.file||'',seen:t.seen||'',play:t.play||0,snap:t.snap||0,on:!!t.on})}catch(e){}
 const gdKeep=()=>{try{localStorage.setItem('mote-gd',JSON.stringify({tok:GD.tok,exp:GD.exp,file:GD.file,seen:GD.seen,play:GD.play,snap:GD.snap,on:GD.on}))}catch(e){}};
@@ -1599,8 +1599,11 @@ async function gdPut(id,meta,type,content){const b='mote'+Date.now()+Math.random
  return(await gdFetch(`${GDUP}${id?'/'+id:''}?uploadType=multipart&fields=id`,{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json()}
 async function gdDir(name,parent){const f=(await gdList(`name='${name}' and mimeType='${FOLDER}'`+(parent=='root'?'':` and '${parent}' in parents`),'&orderBy=createdTime'))[0];if(f)return f.id;
  return(await(await gdFetch(GDAPI+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:FOLDER,parents:[parent]})})).json()).id}
-/* Mote Games / Mote Grow / History. Mote Games is created at the top of Drive and may be moved anywhere. */
-async function gdDirs(){if(!GD.dirs){const mote=await gdDir('Mote Grow',await gdDir('Mote Games','root'));GD.dirs={mote,hist:await gdDir('History',mote)}}return GD.dirs}
+/* Apps / Mote Games / Mote Grow / History. Mote Games may be moved anywhere. */
+async function gdApps(){const f=(await gdList(`appProperties has { key='pkApps' and value='1' } and mimeType='${FOLDER}'`,'&orderBy=createdTime'))[0];if(f)return f.id;
+ return(await(await gdFetch(GDAPI+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Apps',mimeType:FOLDER,appProperties:{pkApps:'1'}})})).json()).id}
+async function gdGames(){const f=(await gdList(`name='Mote Games' and mimeType='${FOLDER}'`,'&orderBy=createdTime'))[0];return f?f.id:gdDir('Mote Games',await gdApps())}
+async function gdDirs(){if(!GD.dirs){const mote=await gdDir('Mote Grow',await gdGames());GD.dirs={mote,hist:await gdDir('History',mote)}}return GD.dirs}
 function shot(){const w=360,c=document.createElement('canvas');c.width=w;c.height=Math.round(w*cv.height/cv.width);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);const bin=atob(c.toDataURL('image/jpeg',.72).split(',')[1]);return new Blob([Uint8Array.from(bin,x=>x.charCodeAt(0))],{type:'image/jpeg'})}
 const info=d=>({life:String(d.life||1),day:String(d.day||1),gen:String(d.gen||0),dev:d.dev||DEVICE,at:String(d.at||Date.now())});
 const stamp=t=>{const d=new Date(+t),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}`};
