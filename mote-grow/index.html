@@ -216,7 +216,7 @@ const newNest=x=>({x,y:floorY(x)-HR+28,w:0,c:0,f:0,it:[],store:zero()});
 const SLOTS=[2.59,-2.59,.8,-.8,3.14,1.65,-1.65,2.12,-2.12,1.22,-1.22,.38];
 while(SLOTS.length<40){const r=SLOTS.map(a=>(a+T)%T).sort((a,b)=>a-b);let at=0,gap=0;for(let i=0;i<r.length;i++){const g_=(r[(i+1)%r.length]-r[i]+T)%T,m=r[i]+g_/2;if(g_>gap&&abs(norm(m))>.3){gap=g_;at=m}}SLOTS.push(+norm(at).toFixed(3))}
 const slotOpen=()=>used()>=maxLimbs()?[]:[...new Set([3.14,...SLOTS.slice(0,maxLimbs())])].filter(a=>S.m2!==a&&!S.limbs.some(l=>l.d!='thorn'&&abs(norm(l.a-a))<.05));
-isArm=l=>l.d=='meat'||l.d=='shell',mounted=l=>l.id?S.limbs.filter(t=>t.on==l.id):[],armSlots=l=>ceil(l.s.length/3),armFree=l=>armSlots(l)-(l.ad?.length||0),freeTips=()=>S.limbs.filter(t=>healthy(t)&&isArm(t)),hostOf=l=>S.limbs.find(t=>t.id==l.on&&(t.d=='tentacle'||isArm(t))),used=()=>S.limbs.filter(l=>l.d!='thorn').length+(S.m2!=null?1:0),mouths=()=>S.m2!=null?[0,S.m2]:[0];
+isArm=l=>l.d=='meat'||l.d=='shell',mounted=l=>l.id?S.limbs.filter(t=>t.on==l.id):[],armSlots=l=>ceil(l.s.length/3),armFree=l=>armSlots(l)-(l.ad?.length||0),freeTips=()=>S.limbs.filter(t=>healthy(t)&&(isArm(t)||t.d=='tentacle'&&healthy(t)>=6)),hostOf=l=>S.limbs.find(t=>t.id==l.on&&(t.d=='tentacle'||isArm(t))),used=()=>S.limbs.filter(l=>l.d!='thorn').length+(S.m2!=null?1:0),mouths=()=>S.m2!=null?[0,S.m2]:[0];
 /* move any limb that is not in a slot into the nearest free one */
 function fixSlots(){const all=S.limbs.filter(l=>l.d!='thorn'),tips=S.limbs.filter(l=>l.d=='thorn');S.limbs=[];for(const l of all){const free=slotOpen(l.d).sort((a,b)=>abs(norm(a-l.a))-abs(norm(b-l.a)))[0];if(free!=null){const d=norm(free-l.a);l.a=free;l.s=l.s.map(h=>norm(h+d))}S.limbs.push(l)}S.limbs.push(...tips);for(const l of S.limbs)l.s=l.s.map(()=>l.a)}
 const flipper=()=>[{d:'paddle',a:3.14,s:[3.14,3.14],t:0,e:0,k:0,ad:[]}];
@@ -266,8 +266,9 @@ function armPoint(h,w,j){const n=max(1,min(healthy(h),w.length)),at=atOf(h,j),i=
 const whereRow=(l,j)=>`<div class="sl"><span>Where</span><input type="range" data-aat="${j}" min="0" max="100" step="5" value="${round(atOf(l,j)*100)}" aria-label="Where on the arm, base to tip"><b>tip</b></div><div class="btns"><button data-a="aside:${j}">Other side</button></div>`;
 const armMouths=()=>S.limbs.flatMap(l=>!isArm(l)||l.rest||!l.w||!healthy(l)?[]:(l.ad||[]).map((k,j)=>{if(k!='mouth')return null;const{p,q}=armPoint(l,l.w,j);return[p[0]+cos(q)*14,p[1]+sin(q)*14,q,p,adLv(l,j)]}).filter(Boolean)),mouthPts=()=>[...mouths().map(o=>mouthAt(o)),...armMouths()];
 function limbPts(l,x,y,a,owner,sway){
+ if(l.bud)return[];
  if(l.on){const h=hostOf(l),w=h&&(sway&&h.w?h.w:limbPts(h,x,y,a,owner,sway));if(!w||!w.length)return[];const n=healthy(h)||1,len=l.s.length*TH+6;let e=w[n-1],p=w[n-2]||[x,y],q=atan2(e[1]-p[1],e[0]-p[0]);const shared=h.d=='tentacle'&&(h.ad||[]).includes('pincer');if(isArm(h)||shared||l.at!=null){if(l.at==null&&!shared){const A=armPoint(h,w,(h.ad?.length||0)+mounted(h).indexOf(l));e=A.p;q=A.q}else{const m=max(1,min(n,w.length)),f=(l.at??.6)*(m-1),i=min(m-1,floor(f)),j=min(m-1,i+1),o=w[max(0,j-1)],t=f-i;
-   e=[w[i][0]+(w[j][0]-w[i][0])*t,w[i][1]+(w[j][1]-w[i][1])*t];q=m>1?atan2(w[j][1]-o[1],w[j][0]-o[0]):a+h.a;if((l.at??.6)<.97){const t=q;q=t+outerOf(h)*(l.side||1)*1.2;e=[e[0]+cos(t+outerOf(h)*(l.side||1)*1.57)*5,e[1]+sin(t+outerOf(h)*(l.side||1)*1.57)*5]}}}
+   e=[w[i][0]+(w[j][0]-w[i][0])*t,w[i][1]+(w[j][1]-w[i][1])*t];q=m>1?atan2(w[j][1]-o[1],w[j][0]-o[0]):a+h.a;if((l.at??.6)<.97){const t=q;q=t+outerOf(h)*(l.side||1)*(h.d=='tentacle'?1.57:1.2);e=[e[0]+cos(t+outerOf(h)*(l.side||1)*1.57)*5,e[1]+sin(t+outerOf(h)*(l.side||1)*1.57)*5]}}}
   l.dir=q+(l.fan||0);q+=l.fan||0;for(let i=0;i<32&&earth(e[0]+cos(q)*len,e[1]+sin(q)*len+2);i++)q+=cos(q)>0?-.1:.1;return l.s.map((_,i)=>[e[0]+cos(q)*TH*(i+1),e[1]+sin(q)*TH*(i+1)])}const r=rAt(l.a)*.8;let px=x+cos(a+l.a)*r,py=y+sin(a+l.a)*r,tw=0;
  if(l.d=='thorn'){const q=a+aimOf(l.s);let end=null;return l.s.map((_,i)=>{let X=px+cos(q)*TH*(i+1),Y=py+sin(q)*TH*(i+1);if(end)return end;if(owner!=null){const[sx,sy]=side(X,Y,owner,3);if(abs(sx-X)+abs(sy-Y)>.5)return end=[sx,sy]}return[X,Y]})}
  const soft=l.d=='tentacle'||l.d=='whip',blockers=soft&&sway?solidFor(l):[];return l.s.map((h,i)=>{if(sway){tw+=sin(time*(l.d=='paddle'?5:soft?.8:1.3)-i*.6+l.a*2)*(l.d=='plate'?.015:l.d=='paddle'?.09:soft?.022:isArm(l)?.02+.02*(l.sw||0):.05)}
@@ -867,7 +868,7 @@ function pinch(c){if(c.feed||c.thrown||BEAST[c.k].floor&&BEAST[c.k].root)return;
   const fit=clamp((c.R/rad()-.5)/.6,0,1)*(.45+.55*c.hp/c.m);if(fit>.08){const dt_=P.ldt||.016,[sx,sy]=steer(),dir=(sx||sy?atan2(-sy,-sx):atan2(c.y-P.y,c.x-P.x))+Math.sin(time*1.7+c.t)*1.3,tug=speed()*.75*fit*(.7+.3*Math.sin(time*6+c.t)),f=tug*6*dt_;P.vx+=cos(dir)*f;P.vy+=sin(dir)*f;c.x+=cos(dir)*7*fit;c.y+=sin(dir)*7*fit;c.a=dir;if((c.tug||0)<time){c.tug=time+3;float(c.x,c.y-c.R-26,'Struggling!','#ffe278')}}c.vx=c.vy=c.kx=c.ky=0;c.cd=max(c.cd||0,.5);c.slow=.3;slam(c,at);if(c.gone){H[j]=null;return}}
  if(!HARD[c.k]&&(c.pn||0)<time){c.pn=time+.7;l.snap=time+.18;hurt(c,(8+(l.e||0)*3)*(1+.5*star(l))*(1+.4*adLv(l,j)),at[0],at[1],false);pop(at[0],at[1],4,'#fff',90);note(150,.08,.07,'square',70);if(c.gone)H[j]=null}})}}
 function fight(c){if(c.gone||c.hide||dead||inside())return;const spots=c.k=='crab'?c.arms.flatMap(m=>m.p.map(p=>[p[0],p[1],8*c.sc])):[];spots.push([c.x,c.y,c.R]);
- S.limbs.forEach((l,n)=>{if(!l.w||resting(l))return;if(l.d=='thorn')return spikeHit(c,l,n,spots);if((c['l'+n]||0)>time)return;for(let i=healthy(l)-1;i>=0;i--){const sw=swept(l.pw?.[i],l.w[i],spots);if(sw){const w=sw[0];c['l'+n]=time+.35;if(l.d!='paddle')resist(c);const cracking=l.d=='tentacle'&&l.lash>0&&l.lash<LASH-.4&&l.lash>LASH-.95;hurt(c,power(l)*(cracking?1.5:1),w[0],w[1]);if(cracking)pop(w[0],w[1],4,'#fff',90);const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')&&!HARD[c.k]){c.venom=4;c.vd=5*mult(l)}if(l.d=='blade'&&star(l)&&!HARD[c.k]){c.venom=3;c.vd=max(c.vd||0,4)}if(A.includes('hook'))c.slow=1.5;if(l.d=='tentacle'&&star(l))c.slow=.9;break}}});
+ S.limbs.forEach((l,n)=>{if(!l.w||l.bud||resting(l))return;if(l.d=='thorn')return spikeHit(c,l,n,spots);if((c['l'+n]||0)>time)return;for(let i=healthy(l)-1;i>=0;i--){const sw=swept(l.pw?.[i],l.w[i],spots);if(sw){const w=sw[0];c['l'+n]=time+.35;if(l.d!='paddle')resist(c);const cracking=l.d=='tentacle'&&l.lash>0&&l.lash<LASH-.4&&l.lash>LASH-.95;hurt(c,power(l)*(cracking?1.5:1),w[0],w[1]);if(cracking)pop(w[0],w[1],4,'#fff',90);const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')&&!HARD[c.k]){c.venom=4;c.vd=5*mult(l)}if(l.d=='blade'&&star(l)&&!HARD[c.k]){c.venom=3;c.vd=max(c.vd||0,4)}if(A.includes('hook'))c.slow=1.5;if(l.d=='tentacle'&&star(l))c.slow=.9;break}}});
  const d=dist(c.x,c.y,P.x,P.y);if(S.mouth){const M=mouthPts().find(M=>dist(c.x,c.y,M[0],M[1])<c.R+mouthR()+2*(M[4]||0));if(M&&(c.pt||0)<time){c.pt=time+.35;const soft=tooth('h')<(HARD[c.k]||1);if(soft&&(c.said||0)<time){c.said=time+1.2;float(M[0],M[1]-18,'Too hard!','#ffe278');note(900,.07,.06,'square',500);pop(M[0],M[1],4,'#ffe278',70)}if(!soft){hurt(c,biteDmg()*(1+.4*(M[4]||0))*(1+.5*(shp().f-1))*(1+.15*bsize()),M[0],M[1],true);pop(M[0],M[1],3,'#fff',80)}}}
  if(P.dash>0&&d<c.R+rad()&&(c.dt||0)<time){c.dt=time+.4;hurt(c,6*(1+.15*bsize()),P.x,P.y)}
  {
@@ -969,7 +970,8 @@ function loadRocks(dt){const n=S.nests[S.home],want=rockRoom();if(rk()>want+.5){
 function bankIt(){if(S.haul){const n=S.nests[S.home];n.rocks=(n.rocks||0)+S.haul;S.haul=0}for(const q in S.pouch){bank()[q]+=S.pouch[q];S.pouch[q]=0}}
 /* ---------- Growth plan: upgrades take time and draw on the nest store as your gut can digest it ---------- */
 function pairOf(l){return l.pair?S.limbs.filter(q=>q.pair===l.pair):[l]}
-function dbl(l,c){const n=pairOf(l).length;if(n>1)for(const q in c)c[q]*=n;return c}
+const onTent=l=>!!l&&l.d=='thorn'&&!!l.on&&hostOf(l)?.d=='tentacle',third=(l,c)=>{if(onTent(l))for(const q in c)c[q]=Math.ceil(c[q]/3);return c};
+function dbl(l,c){const n=pairOf(l).length;if(n>1)for(const q in c)c[q]*=n;return third(l,c)}
 const lid=l=>l.id=l.id||'t'+floor(random()*1e9),byId=id=>S.limbs.find(l=>l.id===id),growSecs=c=>round(clamp(8+total({...zero(),...c})/8,10,90)),jobKey=j=>[j.t,j.id||'',j.k||''].join(':'),pending=(t,id,k)=>(S.plan||[]).find(o=>o.key==jobKey({t,id,k}));
 function order(label,cost,job){const key=jobKey(job);S.plan=S.plan||[];const had=S.plan.find(o=>o.key==key);if(had){if(had.off){delete had.off;save();wsSay(`<b>Resumed.</b> ${had.label} carries on.`)}else wsSay('<b>That is already growing.</b>');return false}
  S.plan.push({key,label,cost:{...zero(),...cost},paid:zero(),nest:S.home,job,T:growSecs(cost)});tip('feed','It grows from what you have eaten. At your nest you eat by yourself.');[330,415,494].forEach((f,i)=>setTimeout(()=>note(f,.4,.05),i*110));return true}
@@ -977,10 +979,12 @@ const progress=o=>{const t=total(o.cost);return t?min(1,total(o.paid)/t):1};
 /* why an order is stuck, or nothing if it can grow */
 function stuck(o){if(o.off)return'paused';const st=S.carry,left=['p','f','c'].filter(q=>o.cost[q]-o.paid[q]>.01);if(!left.length||left.some(q=>S.gut[q]&&st[q]>.001))return'';
  const g=left.filter(q=>!S.gut[q]);return g.length?`needs a ${GUT[g[0]].toLowerCase()}`:!shares()[left[0]]?`${MAT[left[0]]} is at 0 in your diet`:inside()&&bank()[left[0]]<.5?`this nest is out of ${MAT[left[0]]}`:`eat more ${MAT[left[0]]}`}
-function growTick(secs){sweepPlans();if(!S.plan?.length)return;while(secs>.0001){const step=min(.5,secs);secs-=step;const o=S.plan.find(o=>!stuck(o));if(!o)return;const st=S.carry;
+/* spikes still growing are not there yet */
+const bud=()=>{for(const o of S.plan||[])if(o.job.t=='grow'&&o.job.from<=1)for(const id of o.job.ids||[o.job.id]){const l=byId(id);if(l?.d=='thorn'&&!l.bud){l.bud=1;l.s.length=1;l.w=[];l.pw=null}}};
+function growTick(secs){sweepPlans();bud();if(!S.plan?.length)return;while(secs>.0001){const step=min(.5,secs);secs-=step;const o=S.plan.find(o=>!stuck(o));if(!o)return;const st=S.carry;
   for(const q of['p','f','c']){const rem=o.cost[q]-o.paid[q];if(rem>0&&S.gut[q]){const n=min(rem,st[q],o.cost[q]/o.T*step);st[q]-=n;o.paid[q]+=n}}
   const j=o.job,done=['p','f','c'].every(q=>o.cost[q]-o.paid[q]<.01);
-  if(j.t=='grow'){const ls=(j.ids||[j.id]).map(byId).filter(Boolean);if(!ls.length){S.plan.splice(S.plan.indexOf(o),1);continue}const want=done?j.to:j.from+floor(progress(o)*(j.to-j.from));for(const l of ls)while(l.s.length<(!done&&l.d=='paddle'?0:want)){l.s.push(l.s[0]??l.a);l.w=null;l.hp=segHp(l)*(l.d=='thorn'?3:1)}}
+  if(j.t=='grow'){const ls=(j.ids||[j.id]).map(byId).filter(Boolean);if(!ls.length){S.plan.splice(S.plan.indexOf(o),1);continue}const want=done?j.to:j.from+floor(progress(o)*(j.to-j.from));for(const l of ls)if(done&&l.bud){delete l.bud;l.w=null}for(const l of ls)while(l.s.length<(!done&&(l.d=='paddle'||l.d=='thorn')?0:want)){l.s.push(l.s[0]??l.a);l.w=null;l.hp=segHp(l)*(l.d=='thorn'?3:1)}}
   if(done){S.plan.splice(S.plan.indexOf(o),1);finish(o)}}}
 function cancelBroken(o){const st=S.nests[o.nest]?.store||S.nests[S.home].store;for(const q in o.paid)st[q]+=o.paid[q];S.plan.splice(S.plan.indexOf(o),1);toast(`Stopped growing ${o.label}: that part broke off. What went into it is back in your nest.`);save()}
 function lostTarget(o){const j=o.job,ids=j.ids||(j.id?[j.id]:null);if(!ids)return false;const ls=ids.map(byId).filter(Boolean),l=ls[0];if(!l)return true;
@@ -1048,13 +1052,13 @@ const canAfford=c=>Object.keys(c).every(q=>S.carry[q]+S.pouch[q]>=c[q]);
 function foundNest(){if(!canAfford(NESTCOST))return toast(`A new nest costs ${price(NESTCOST)}, carried with you.`);const n=newNest(P.x);for(const q in NESTCOST){const m=min(S.pouch[q],NESTCOST[q]);S.pouch[q]-=m;S.carry[q]-=NESTCOST[q]-m}S.nests.push(n);P.x=n.x;P.y=n.y;P.in=S.nests.length-1;S.home=P.in;crit=crit.filter(c=>dist(c.x,c.y,n.x,n.y)>hr(n)+200);toast('A new nest, with its own store.');[330,415,494,659].forEach((f,i)=>setTimeout(()=>note(f,.4,.055),i*110));save()}
 function enter(){P={x:S.x,y:S.y,vx:0,vy:0,a:-.2,inv:2,dash:0,dcd:0,swing:0,sid:0,trail:[],in:-1};P.in=nestAt(P.x,P.y);for(let i=0;i<4;i++)P.trail.push({x:P.x,y:P.y});shots=[];food=[];crit=[];bits=[];severed=[];ink=[];parts=[];floats=[];bulges=[];grass=new Map;dead=false;cam={x:P.x,y:P.y};for(let i=0;i<16;i++)addFood(true);moveLimbs(0)}
 const save=()=>{if(!S||!P)return;if(!dead){S.x=P.x;S.y=P.y}S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}};
-const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,pair:l.pair,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pm:l.pm,pose:l.pose,ad:l.ad||[],al:l.al||[]}))});
+const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,pair:l.pair,bud:l.bud,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pm:l.pm,pose:l.pose,ad:l.ad||[],al:l.al||[]}))});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s?.v==7?s:null}catch(e){return null}}
 
 /* ---------- Drawing ---------- */
 const mix=(a,b,t)=>{const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),A=h(a),B=h(b);return'#'+A.map((v,i)=>round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 function sea(){const d=clamp((P.y-600)/7000+max(0,cam.x)/40000,0,1),s=clamp(-cam.x/7800,0,1);return[mix(mix('#24b3b0','#132a63',d),'#6fd6c4',s*.7),mix(mix('#1a9aa0','#0e1f4d',d),'#4cc4b4',s*.7)]}
-function limbDraw(q,l,pts,sel){const n=l.s.length,h=n-l.k,th=1+min(3,l.t)*.14;if(!pts||!n)return;
+function limbDraw(q,l,pts,sel){const n=l.s.length,h=n-l.k,th=1+min(3,l.t)*.14;if(!pts||!pts.length||!n)return;
  const col=i=>ws&&i>=h?'#e5484d':sel?FOOD:l.fl>0?RED:i>=h?'#9a7f8c':'#fff';
  if(l.d=='tentacle'||l.d=='whip'){organic(q,l,pts,col,th);if((l.ad||[]).includes('pincer')&&pts.length){const e=pts[pts.length-1],o=pts[max(0,pts.length-2)],a=pts.length>1?atan2(e[1]-o[1],e[0]-o[0]):P.a+l.a,open=l.snap>time?.1:.55+.2*Math.sin(time*4);q.lineCap='round';
    for(const[W2,C2]of[[10,INK],[5,col(0)]]){q.strokeStyle=C2;q.lineWidth=W2;for(const m of[-1,1]){q.beginPath();q.moveTo(...e);q.quadraticCurveTo(e[0]+cos(a+m*(open+.35))*16,e[1]+sin(a+m*(open+.35))*16,e[0]+cos(a+m*open*.3)*24,e[1]+sin(a+m*open*.3)*24);q.stroke()}}}return}
@@ -1311,11 +1315,15 @@ const slotXY=a=>[P.x+cos(P.a+a)*(rAt(a)+3),P.y+sin(P.a+a)*(rAt(a)+3)];
 const handles=()=>[['f',0],['w',Math.PI/2],['b',Math.PI]].map(([k,o])=>({k,a:P.a+o,x:P.x+cos(P.a+o)*(rAt(o)+12),y:P.y+sin(P.a+o)*(rAt(o)+12)}));
 /* shows where it would go; it follows your finger and stays where you let go */
 function placeAt(x,y){
+ const dl=ws.draft?.l;if(ws.d=='thorn'&&dl&&onTent(dl)){const h=hostOf(dl),w=h.w;if(w&&w.some(p=>dist(x,y,...p)<max(34,48/Z))){spikeAt(dl,w,x,y);moveLimbs(0);wsUI()}return}
  if(ws.draft)dropDraft();const near=ws.d=='thorn'&&freeTips().find(t=>t.w&&t.w.some(p=>dist(x,y,...p)<max(20,30/Z)));let l;
-  if(near){near.id=near.id||'t'+floor(random()*1e9);l={d:'thorn',a:near.a,on:near.id,t:0,k:0};if(isArm(near)){const w=near.w,k=w.reduce((b,p,i)=>dist(x,y,...p)<dist(x,y,...w[b])?i:b,0),o=w[max(0,k-1)],p=w[min(w.length-1,k+1)];l.at=w.length>1?k/(w.length-1):1;l.side=(p[0]-o[0])*(y-w[k][1])-(p[1]-o[1])*(x-w[k][0])<0?-1:1}}
-  else{if(ws.d=='thorn'){if(dist(x,y,P.x,P.y)>rad()*1.6+34)return wsSay('Tap on your body or an arm.');l={d:'thorn',a:+norm(atan2(y-P.y,x-P.x)-P.a).toFixed(3),t:0,k:0}}
+  if(near){near.id=near.id||'t'+floor(random()*1e9);l={d:'thorn',a:near.a,on:near.id,t:0,k:0};spikeAt(l,near.w,x,y)}
+  else{if(ws.d=='thorn'){if(dist(x,y,P.x,P.y)>rad()*1.6+34)return wsSay('Tap on your body, an arm or a tentacle.');l={d:'thorn',a:+norm(atan2(y-P.y,x-P.x)-P.a).toFixed(3),t:0,k:0}}
   else{const at=q=>dist(x,y,...slotXY(q)),a=slotOpen(ws.d).sort((p,q)=>at(p)-at(q))[0];if(a==null||at(a)>28)return wsSay('Tap one of the marked slots.');l={d:ws.d,a,t:0,k:0}}}
   l.s=Array(['thorn','fin','meat','shell'].includes(l.d)?2:NEWSEG).fill(l.a);S.limbs.push(l);ws.draft={kind:'new',l};moveLimbs(0)}
+const atMax=l=>(hostOf(l)?.ad||[]).includes('pincer')?.9:1;
+function spikeAt(l,w,x,y){const h=hostOf(l),k=w.reduce((b,p,i)=>dist(x,y,...p)<dist(x,y,...w[b])?i:b,0),o=w[max(0,k-1)],p=w[min(w.length-1,k+1)],sd=(p[0]-o[0])*(y-w[k][1])-(p[1]-o[1])*(x-w[k][0])<0?-1:1;
+ const at=min(atMax(l),w.length>1?k/(w.length-1):1);for(const q of setOf(l).filter(q=>q.on===l.on)){q.at=at;q.w=null;if(!q.pair)q.side=h.d=='tentacle'?sd*outerOf(h):sd}}
 function wsDown(e){const[x,y]=local(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}
  if(ws.mode=='shape'){const h=handles().find(h=>dist(x,y,h.x,h.y)<26);if(h){S.shape={...shp()};ws.drag={id:e.pointerId,h}}return}
  if(ws.mode=='place'){ws.drag={id:e.pointerId,place:1};placeAt(x,y);return}
@@ -1335,11 +1343,11 @@ function wsOverlay(){const L=ws.sel;if(ws.mode=='limb'&&L?.w?.length){const j=ad
  g.restore()}if(ws.pos&&ws.mode=='limb'&&L?.w&&S.limbs[ws.pos.ix]===L){const A=armPoint(L,L.w,ws.pos.j);g.strokeStyle='#ffe278';g.lineWidth=3;g.setLineDash([5,5]);g.beginPath();g.arc(A.p[0]+cos(A.q)*14,A.p[1]+sin(A.q)*14,15+sin(time*5)*2,0,T);g.stroke();g.setLineDash([])}if(L?.w&&L.ad?.includes('shooter')&&ws.mode=='limb'){const{side,mid}=arcOf(L),p=armPoint(L,L.w,L.ad.indexOf('shooter')).p,c=P.a+side*mid;g.fillStyle='rgba(255,226,120,.22)';g.beginPath();g.moveTo(p[0],p[1]);g.arc(p[0],p[1],90,c-.785,c+.785);g.fill()}if(ws.mode=='shape'){for(const h of handles()){dot(h.x,h.y,10,INK);dot(h.x,h.y,7.5,{f:'#ffe278',w:'#7ee8c9',b:'#9db4ff'}[h.k])}return}if(ws.mode!='nest'&&ws.mode!='grow'&&!ws.draft){const hot=ws.mode=='place'||ws.mode=='m2';if(ws.mode=='place'&&ws.d=='thorn'){g.strokeStyle=FOOD;g.lineWidth=3;g.setLineDash([5,7]);g.beginPath();g.arc(P.x,P.y,rad()*1.4+8,0,T);g.stroke();g.setLineDash([])}if(ws.mode=='place'&&ws.d=='thorn')for(const t of freeTips()){const w=t.w?.[healthy(t)-1];if(w){const r=9+sin(time*5);dot(w[0],w[1],r+2,INK);dot(w[0],w[1],r,FOOD)}}for(const a of ws.mode=='place'&&ws.d=='thorn'?[]:slotOpen()){const[X,Y]=slotXY(a),r=hot?8+sin(time*5):6;dot(X,Y,r+2,INK);dot(X,Y,r,hot?FOOD:'#9fdcff');g.strokeStyle=INK;g.lineWidth=1.8;g.beginPath();g.moveTo(X-3.5,Y);g.lineTo(X+3.5,Y);g.moveTo(X,Y-3.5);g.lineTo(X,Y+3.5);g.stroke()}}
  g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=2;g.setLineDash([4,7]);
  if(ws.mode=='grow'&&ws.sel.w&&!ws.drag){const t=ws.sel.w[ws.sel.w.length-1];g.beginPath();g.arc(t[0],t[1],22+sin(time*5)*3,0,T);g.stroke()}g.setLineDash([])}
-const armSpike=l=>l?.on&&isArm(hostOf(l)||{}),spot=l=>armSpike(l)?`<div class="sl"><span>Where</span><input type="range" id="w-at" min="0" max="100" step="5" value="${round((l.at??1)*100)}" aria-label="Where on the arm, base to tip"><b>tip</b></div><div class="btns"><button data-a="flip">Other side</button></div>`:'';
+const armSpike=l=>l?.on&&isArm(hostOf(l)||{}),spot=l=>armSpike(l)||onTent(l)?`<div class="sl"><span>Where</span><input type="range" id="w-at" min="0" max="100" step="5" value="${round((l.at??1)*100)}" aria-label="Where along it, base to tip"><b>tip</b></div>${l.pair?'':'<div class="btns"><button data-a="flip">Other side</button></div>'}`:'';
 const minLen=d=>2,slider=(l,lo)=>`<div class="sl"><span>Size</span><input type="range" id="w-len" min="${lo}" max="${MAXSEG}" step="1" value="${l.s.length}" aria-label="Size"><b id="w-n">${l.s.length}</b></div>`;
-function draftCost(){const d=ws.draft,l=d.l,n=l.s.length,secs=c=>` Takes ${growSecs(c)}s.`;if(d.kind=='new'){const m=setOf(l).length,c={...limbCost(l.d,n)};for(const q in c)c[q]*=m;return`${chips(c)}${secs(c)} Burns <u class="cal">${cps(m*limbCal(l))} cal/s</u>`}return n>d.n?`${chips(growCost(l,d.n,n-d.n))} for ${n-d.n} more.${secs(growCost(l,d.n,n-d.n))} Burns <u class="cal">${cps(limbCal(l))} cal/s</u>`:`Slide right to make it ${ws.draft?.l?.d=='paddle'?'bigger':'longer'}.`}
+function draftCost(){const d=ws.draft,l=d.l,n=l.s.length,secs=c=>` Takes ${growSecs(c)}s.`;if(d.kind=='new'){const m=setOf(l).length,c={...limbCost(l.d,n)};for(const q in c)c[q]*=m;third(l,c);return`${chips(c)}${secs(c)} Burns <u class="cal">${cps(m*limbCal(l))} cal/s</u>`}return n>d.n?`${chips(growCost(l,d.n,n-d.n))} for ${n-d.n} more.${secs(growCost(l,d.n,n-d.n))} Burns <u class="cal">${cps(limbCal(l))} cal/s</u>`:`Slide right to make it ${ws.draft?.l?.d=='paddle'?'bigger':'longer'}.`}
 /* redraw only the limb and the price, so the slider stays under the finger */
-$('#w-body').addEventListener('input',e=>{if(e.target.id.startsWith('diet-'))return dietInput(e.target);if(e.target.dataset.aat!=null){const l=ws.sel;(l.aat=l.aat||[])[+e.target.dataset.aat]=e.target.value/100;return save()}if(e.target.id=='w-at'){const l=ws.draft?.l||ws.sel;l.at=e.target.value/100;l.side=l.side||1;l.w=null;moveLimbs(0);return save()}if(e.target.id!='w-len'||!ws?.draft)return;const l=ws.draft.l;for(const q of ws.draft.kind=='new'?setOf(l):[l]){q.s=Array(+e.target.value).fill(q.s[0]??q.a);q.w=null}moveLimbs(0);$('#w-n').textContent=l.s.length;$('#w-cost').innerHTML=draftCost();wsStats()});
+$('#w-body').addEventListener('input',e=>{if(e.target.id.startsWith('diet-'))return dietInput(e.target);if(e.target.dataset.aat!=null){const l=ws.sel;(l.aat=l.aat||[])[+e.target.dataset.aat]=e.target.value/100;return save()}if(e.target.id=='w-at'){const l=ws.draft?.l||ws.sel;for(const q of pairOf(l)){q.at=min(onTent(q)?atMax(q):1,e.target.value/100);q.side=q.side||1;q.w=null}moveLimbs(0);return save()}if(e.target.id!='w-len'||!ws?.draft)return;const l=ws.draft.l;for(const q of ws.draft.kind=='new'?setOf(l):[l]){q.s=Array(+e.target.value).fill(q.s[0]??q.a);q.w=null}moveLimbs(0);$('#w-n').textContent=l.s.length;$('#w-cost').innerHTML=draftCost();wsStats()});
 function wsSay(t){const e=$('#w-say');if(e)e.innerHTML=t}
 /* returns 0 if nothing could be afforded, 1 for part of the damage, 2 for all of it */
 function fixSome(list){const b=bank();let done=0,left=0;
@@ -1436,19 +1444,14 @@ const slotLine=l=>{const n=armSlots(l),u=min(n,(l.ad||[]).length+adWait(l));retu
 /* one section open at a time */
 const fold=(id,title,body)=>{const open=ws.acc==id;return`<button class="acc" data-a="acc:${id}" aria-expanded="${open}"><span>${title}</span></button>${open?`<div class="accb">${body}</div>`:''}`};
 const tipSpike=l=>mounted(l).find(t=>!t.pair&&(t.at??1)>=.97&&!(l.ad||[]).includes('pincer'));
-function tentSpikes(l){const M=mounted(l),side=M.filter(t=>t.pair),rest=M.filter(t=>!t.pair),pin=(l.ad||[]).includes('pincer')||adWait(l);
- const up=(t,n)=>card('limb:'+S.limbs.indexOf(t),`${n}, level ${partLv(t)}`,'Make it longer, stronger or tougher.','Upgrade',false);
- const add=(k,n,d,m)=>{const c={...limbCost('thorn',TSLEN)};for(const q in c)c[q]*=m;return card('tsp:'+k,n,`${d} Takes ${growSecs(c)}s.`,chips(c),!can(c)||spikeRoom()<m)};
+function tentSpikes(l){const M=mounted(l),seen=new Set();
+ const ups=M.map((t,i)=>{if(t.pair){if(seen.has(t.pair))return'';seen.add(t.pair)}return card('limb:'+S.limbs.indexOf(t),`${t.pair?'Side spikes':'Spike'}, level ${partLv(t)}`,t.bud?'Growing. It appears when done.':'Move it, or make it longer, stronger or tougher.','Upgrade',false)}).join('');
+ const add=(k,n,d,m)=>{const c={...limbCost('thorn',2)};for(const q in c)c[q]=Math.ceil(c[q]*m/3);return card('tsp:'+k,n,d,chips(c),spikeRoom()<m)};
  if(healthy(l)<6&&!M.length)return'<p>Grow it to size 6 to carry spikes.</p>';
- return(side.length?up(side[0],'Side spikes'):add('side','Side spikes','One on each side.',2))
-  +rest.map(t=>up(t,pin?'Spike':'Tip spike')).join('')
-  +(rest.length?'':pin?'<p>Pincers have the tip, so no tip spike.</p>':add('tip','Tip spike','On the very end.',1))}
-const TSLEN=2;
-function addTentSpikes(l,k){const sides=k=='side'?[1,-1]:[0],id=lid(l),pair=k=='side'?'p'+floor(random()*1e9):undefined;
- const c={...limbCost('thorn',TSLEN)};for(const q in c)c[q]*=sides.length;if(spikeRoom()<sides.length)return false;
- const made=sides.map(sd=>({d:'thorn',a:l.a,on:id,at:sd?.6:1,side:sd||1,pair,t:0,e:0,k:0,ad:[],s:[l.a]}));S.limbs.push(...made);
- if(!order(k=='side'?'side spikes':'tip spike',c,{t:'grow',id:lid(made[0]),ids:made.map(lid),from:1,to:TSLEN})){S.limbs=S.limbs.filter(q=>!made.includes(q));return false}
- for(const n of made)n.hp=segHp(n)*3;moveLimbs(0);save();return true}
+ return ups+add('one','Add a spike','Put it anywhere along the tentacle.',1)+add('side','Add side spikes','A pair, one on each side, anywhere along it.',2)}
+function addTentSpikes(l,k){const sides=k=='side'?[1,-1]:[1],id=lid(l),pair=k=='side'?'p'+floor(random()*1e9):undefined;if(spikeRoom()<sides.length)return;
+ dropDraft();const made=sides.map(sd=>({d:'thorn',a:l.a,on:id,at:(l.ad||[]).includes('pincer')?.6:k=='side'?.6:1,side:sd,pair,set:pair,t:0,e:0,k:0,ad:[],s:[l.a,l.a]}));S.limbs.push(...made);
+ wsMode('place',{d:'thorn',sel:null,draft:{kind:'new',l:made[0]}});moveLimbs(0);wsUI()}
 function attachBox(l,buy,link){if(l.d=='tentacle'){const has=(l.ad||[]).includes('pincer'),w=adWait(l);
   return`<p>${w?'Pincers growing now. ':has?'Pincers on the tip. ':healthy(l)<6?'Grow it to size 6 to carry pincers. ':tipSpike(l)?'A spike has the tip, so no pincers. ':'The tip can carry pincers. '}</p>`+(!has&&!w&&healthy(l)>=6&&!tipSpike(l)?buy('ad:pincer','Pincers','Grab and strike at the end of the lash. Grips shelled ones too, but only a slam hurts them.',ADD.pincer.c):'')+(has?link('adoff','Take the pincers off (nothing back)'):'')}
  if(!isArm(l))return'';const A=l.ad||[],n=armSlots(l),free=armFree(l)-adWait(l);
@@ -1498,7 +1501,7 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
   +(hurtN?buy('fixall',`Repair ${hurtN} hurt ${hurtN>1?'sections':'section'}`,'Grey sections work again.',fixCost(hurtN)):'')
   +'<h3>New limbs</h3>'+Object.entries(DES).map(([k,d])=>card('new:'+k,d.n,`${d.d} ${chip(.104)}`,full&&k!='thorn'?'Full':chips(limbCost(k)),(full&&k!='thorn'),`<canvas width="80" height="64" data-i="${k}"></canvas>`)).join('')}
  else if(ws.mode=='shape'){h=`<p id="w-say"><b>Drag a dot or slide a bar.</b> Now: speed ${round(speed())}, life ${hpMax()}, burn <u class="cal">${cps(upkeep())} cal/s</u></p>${shapeBars()}<div class="btns"><button class="go" data-a="tab:body">Done shaping</button></div>`}
- else if(ws.mode=='place'){const d=DES[ws.d],l=ws.draft?.l,tents=ws.d=='thorn'&&freeTips().length;h=l?`<p id="w-say"><b>${l.d=='fin'?'Keep it here?':'How big?'}</b> ${l.on?(armSpike(l)?'On your arm.':'On your tentacle.'):l.d=='fin'?'It only comes in one size.':'Slide to size it.'}</p>${l.d=='fin'?'':slider(l,minLen(l.d))}${spot(l)}${picker(l)}<p id="w-cost">${draftCost()}</p><div class="btns"><button class="go" data-a="lock">Lock it in</button><button data-a="list">Cancel</button></div>`:`<p id="w-say"><b>Where does your ${d.n.toLowerCase()} go?</b> ${ws.d=='thorn'?`Press on your body${tents?' or an arm':''}, drag to aim, let go to place.`:'Press a yellow slot and let go.'}</p><p>${d.d}</p><div class="btns"><button data-a="list">Cancel</button></div><p>From ${chips(limbCost(ws.d,NEWSEG))}</p>`}
+ else if(ws.mode=='place'){const d=DES[ws.d],l=ws.draft?.l,tents=ws.d=='thorn'&&freeTips().length;h=l?`<p id="w-say"><b>${l.d=='fin'?'Keep it here?':'How big?'}</b> ${l.on?(armSpike(l)?'On your arm.':'On your tentacle.'):l.d=='fin'?'It only comes in one size.':'Slide to size it.'}</p>${l.d=='fin'?'':slider(l,minLen(l.d))}${spot(l)}${picker(l)}<p id="w-cost">${draftCost()}</p><div class="btns"><button class="go" data-a="lock">Lock it in</button><button data-a="list">Cancel</button></div>`:`<p id="w-say"><b>Where does your ${d.n.toLowerCase()} go?</b> ${ws.d=='thorn'?`Press on your body${tents?', an arm or a tentacle':''}, drag to aim, let go to place.`:'Press a yellow slot and let go.'}</p><p>${d.d}</p><div class="btns"><button data-a="list">Cancel</button></div><p>From ${chips(limbCost(ws.d,NEWSEG))}</p>`}
  else if(ws.mode=='grow'){const l=ws.sel;h=`<p id="w-say"><b>How much ${l.d=='paddle'?'bigger':'longer'}?</b> ${DES[l.d].n}.</p>${slider(l,ws.draft.n)}<p id="w-cost">${draftCost()}</p><div class="btns"><button class="go" data-a="lockg">Lock it in</button><button data-a="back">Cancel</button></div>`}
  else{const l=ws.sel,d=DES[l.d],lv=partLv(l),A=l.ad||[],spike=l.d=='thorn';
   const M=mounted(l),arm=isArm(l),ix=S.limbs.indexOf(l);if(ws.accFor!==ix){ws.accFor=ix;ws.acc=''}
@@ -1543,9 +1546,9 @@ const eggMax=()=>3+(S.nests[S.home].lv||0),eggsHere=()=>S.babies.filter(b=>b.nes
  b.addEventListener('pointermove',slide);b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end)}
 $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;const id=btn.dataset.a,[a,k]=id.split(':'),l=ws.sel,done=()=>{wsUI();save()},sure=ws.sure;ws.sure=null;
  if(a=='new'){if(k=='thorn'&&S.limbs.filter(q=>q.d=='thorn').length>=12)return wsSay('<b>Twelve spikes is the most you can carry.</b>');if(k!='thorn'&&!slotOpen().length)return wsSay('<b>No free slot.</b> Grow your body for more.');wsMode('place',{d:k})}
- else if(a=='list')wsMode('list');else if(a=='back')wsMode('limb',{sel:l});
+ else if(a=='list'){const h=ws.draft&&onTent(ws.draft.l)&&hostOf(ws.draft.l);h?wsMode('limb',{sel:h}):wsMode('list')}else if(a=='back')wsMode('limb',{sel:l});
  else if(a=='set')setCount(+k);
- else if(a=='lock'){const n=ws.draft.l,set=setOf(n),c={...limbCost(n.d,n.s.length)},to=n.s.length;for(const q in c)c[q]*=set.length;if(order(set.length>1?`set of ${set.length} spikes`:`new ${DES[n.d].n.toLowerCase()}`,c,{t:'grow',id:lid(n),ids:set.map(lid),from:1,to})){for(const n of set){n.s.length=1;n.w=null;n.e=0;n.ad=[];n.hp=segHp(n)*(n.d=='thorn'?3:1)}moveLimbs(0);ws.draft=null;wsMode('limb',{sel:n});save()}}
+ else if(a=='lock'){const n=ws.draft.l,set=setOf(n),c={...limbCost(n.d,n.s.length)},to=n.s.length;for(const q in c)c[q]*=set.length;third(n,c);if(order(n.pair?'side spikes':set.length>1?`set of ${set.length} spikes`:`new ${DES[n.d].n.toLowerCase()}`,c,{t:'grow',id:lid(n),ids:set.map(lid),from:1,to})){for(const n of set){n.s.length=1;n.w=null;n.e=0;n.ad=[];n.hp=segHp(n)*(n.d=='thorn'?3:1)}moveLimbs(0);ws.draft=null;wsMode('limb',{sel:n});save()}}
  else if(a=='grow'){wsMode('grow',{sel:l,draft:{kind:'grow',l,n:l.s.length}})}
  else if(a=='len+'||a=='len-'){const n=ws.draft?.l;if(n){const m=clamp(n.s.length+(a=='len+'?GROWSEG:-GROWSEG),NEWSEG,MAXSEG);n.s=Array(m).fill(n.s[0]||0);n.w=null;moveLimbs(0);wsUI()}}
  else if(a=='tipspike'){const c=limbCost('thorn',2);{lid(l);const n={d:'thorn',a:l.a,on:l.id,s:Array(1).fill(0),t:0,e:0,k:0,ad:[]};if(isArm(l)){n.at=1;n.side=1}n.hp=segHp(n)*3;S.limbs.push(n);order('spike',c,{t:'grow',id:lid(n),from:1,to:2});moveLimbs(0);wsMode('limb',{sel:n});save()}}
@@ -1576,7 +1579,7 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='unplan'){unplan(+b.dataset.i);wsUI()}
  else if(a=='reshape'){S.reshape=0;S.shape=S.shape||{f:1,b:1,w:1};wsMode('shape');save()}
  else if(a=='flip'){const l=ws.draft?.l||ws.sel;l.side=-(l.side||1);if((l.at??1)>.95)l.at=.7;l.w=null;moveLimbs(0);save();wsUI()}
- else if(a=='pose'){l.pose=k;l.aim=0;moveLimbs(0);done()}else if(a=='tsp'){if(addTentSpikes(l,k))done()}else if(a=='pm'){l.pm=k;holds.delete(l);done()}
+ else if(a=='pose'){l.pose=k;l.aim=0;moveLimbs(0);done()}else if(a=='tsp')addTentSpikes(l,k);else if(a=='pm'){l.pm=k;holds.delete(l);done()}
  else if(a=='rest'){l.rest=l.rest?0:1;moveLimbs(0);done()}
  else if(a=='adup'){const j=+k;if(l.ad?.[j]&&!(S.plan||[]).some(o=>o.job.t=='adup'&&o.job.id===l.id&&o.job.k===j&&l.id)&&order(`better ${AD_NAME[l.ad[j]].toLowerCase()}`,adCost(l,j),{t:'adup',id:lid(l),k:j}))done()}
  else if(a=='adoff'){l.ad=[];l.al=[];l.aat=[];l.aside=[];done()}
