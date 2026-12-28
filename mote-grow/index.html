@@ -138,6 +138,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #w-foot{display:flex;gap:8px;align-items:stretch}#w-foot #w-done{flex:1;width:auto}#w-rush{flex:1;min-height:44px;margin-top:6px;border:0;border-radius:24px;background:#e8710a;color:#fff;font-family:inherit;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#w-rush[hidden]{display:none}#w-rush:active{filter:brightness(1.15)}
 #w-body .upart{border:2px solid #07263a22;border-radius:14px;padding:6px;margin:0 0 6px}#w-body .upart.on{border-color:#07263a}#w-body .upart .pn{display:block;border:0;background:none;padding:0 4px 4px;min-height:28px;font:700 14px inherit;font-family:inherit;color:#07263a;text-align:left}#w-body .upart .pn small{font-weight:400}
 #w-body .ups{display:flex;flex-wrap:wrap;gap:6px}#w-body .ups button{flex:1 1 90px;min-height:48px;border:0;border-radius:12px;background:#e4eef1;color:#07263a;font-family:inherit;padding:4px}#w-body .ups button:disabled{opacity:.55}#w-body .ups b{display:block;font-size:13px}#w-body .ups span{display:flex;justify-content:center;gap:3px;font-size:12px}#w-body .ups s{text-decoration:none;border-radius:8px;padding:0 5px;color:#fff;font-weight:700}#w-body .ups s.rp{background:#c9334f}#w-body .ups s.rf{background:#2f8f3e}#w-body .ups s.rc{background:#7a5cc0}
+#w-body .wbar{height:12px;border-radius:8px;background:#07263a22;overflow:hidden;margin:0 4px 4px}#w-body .wbar i{display:block;height:100%;background:#2a9d5c}
+#w-body .upart>small{display:block;padding:0 4px 4px;font-size:12px}#w-body .upart .ups button small{display:block;font-size:11px;line-height:1.2}#w-body .upart .ups button.now{border-color:#07263a;background:#dff3ff}
+#w-body .rgrid{display:grid;grid-template-columns:repeat(5,44px);gap:4px;justify-content:center;margin:2px 0 6px}#w-body .rgrid>*{width:44px;height:44px;border-radius:50%;box-sizing:border-box}#w-body .rgrid button{border:2px dashed #07263a66;background:#fff;font:700 20px system-ui;color:#07263a;padding:0}#w-body .rgrid .room{background:#9fd4f5;border:3px solid #07263a}#w-body .rgrid .wip{background:#fff;border-style:dashed}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
@@ -231,13 +234,45 @@ let S,P,food=[],bits=[],crit=[],ink=[],grass=new Map,bulges=[],floats=[],parts=[
 const moon=()=>MOONS[(S.day-1)%4];
 const dark=()=>S.t<DAY?0:S.t<DAY+DUSK?(S.t-DAY)/DUSK*.8:S.t>LEN-6?(LEN-S.t)/6:min(1,.8+(S.t-DAY-DUSK)/15);
 const isNight=()=>S.t>=DAY+DUSK;
-const nestAt=(x,y,pad=0)=>S.nests.findIndex(n=>dist(n.x,n.y,x,y)<hr(n)+pad);
+const GRID=1.35,SEC=12,rooms=n=>{const R=hr(n);return(n.rm||[[0,0]]).map(([gx,gy])=>({x:n.x+gx*R*GRID,y:n.y+gy*R*GRID,R}))};
+const WMAT={c:{n:'Shell',hp:110,rg:.7,cost:60,col:'#c3a8ff',d:'toughest, mends slowly'},f:{n:'Weave',hp:70,rg:1.8,cost:80,col:'#8be36a',d:'weaker, mends fast'},p:{n:'Living',hp:90,rg:1.1,cost:80,col:'#ff8f8f',d:'middling, you heal faster inside'}};
+const wmat=n=>n.mat||'f',whp=n=>WMAT[wmat(n)].hp*(1+.5*(n.thick||0)),wrg=n=>WMAT[wmat(n)].rg*(1+.6*(n.rg||0));
+const secKey=(r,a)=>r+':'+floor(((a+T*2)%T)/T*SEC)%SEC,breached=(n,r,a)=>!!n.br?.[secKey(r,a)];
+const open_=(rs,r,a)=>{const q=rs[r],x=q.x+cos(a)*q.R,y=q.y+sin(a)*q.R;return!rs.some((o,j)=>j!=r&&dist(x,y,o.x,o.y)<o.R-6)};
+const nestAt=(x,y,pad=0)=>S.nests.findIndex(n=>!(n.b<1)&&rooms(n).some(q=>dist(q.x,q.y,x,y)<q.R+pad));
+/* every outward section of wall */
+const sections=n=>{const rs=rooms(n),out=[];rs.forEach((q,r)=>{for(let k=0;k<SEC;k++){const a=(k+.5)/SEC*T;if(open_(rs,r,a))out.push([r,a,r+':'+k])}});return out};
+const nestBounds=n=>{const rs=rooms(n),R=hr(n),x0=Math.min(...rs.map(q=>q.x))-R,x1=Math.max(...rs.map(q=>q.x))+R,y0=Math.min(...rs.map(q=>q.y))-R,y1=Math.max(...rs.map(q=>q.y))+R;return{cx:(x0+x1)/2,cy:(y0+y1)/2,w:x1-x0,h:y1-y0}};
+/* the room wall nearest a point outside */
+function wallAt(x,y){let best=null,bd=1e9;S.nests.forEach((n,i)=>{if(n.b<1)return;rooms(n).forEach((q,r)=>{const d=Math.abs(dist(x,y,q.x,q.y)-q.R);if(d<bd){bd=d;best={n,i,r,a:atan2(y-q.y,x-q.x)}}})});return best}
+/* night attacks: next to nothing by the shallows, serious far out and deep */
+const siege=n=>clamp((danger(n.x,n.y)-1)*.9+.15,.15,3);
+function hurtWall(n,r,a,d,soft){const k=secKey(r,a),m=whp(n);n.dmg??={};n.br??={};n.dmg[k]=min(soft?m*.9:m,(n.dmg[k]||0)+d);if(n.dmg[k]>=m&&!n.br[k]){n.br[k]=1;toast('Your wall broke open!');note(90,.5,.12,'sawtooth',40);shake=max(shake,.4)}}
+const raided=(x,y)=>x!=null&&P.in>=0&&Object.keys(S.nests[P.in].br||{}).length>0&&nestAt(x,y)==P.in;
+function nestTick(dt){S.nests.forEach(n=>{const near=dist(n.x,n.y,P.x,P.y)<hr(n)*4;
+ if(n.b<1){if(near)n.b+=dt/6;if(n.b>=1){delete n.b;crit=crit.filter(c=>dist(c.x,c.y,n.x,n.y)>hr(n)+200);toast('Your new nest is ready.');[330,415,494,659].forEach((f,i)=>setTimeout(()=>note(f,.4,.055),i*110));save()}return}
+ if(n.rb){if(near)n.rb.t+=dt/6;if(n.rb.t>=1){(n.rm??=[[0,0]]).push(n.rb.g);delete n.rb;n.dmg={};n.br={};toast('The new room is ready.');note(440,.5,.06,'triangle',660);save();if(ws&&ws.mode=='nest')wsUI()}}
+ for(const k in n.dmg){n.dmg[k]-=wrg(n)*dt;if(n.br?.[k]&&n.dmg[k]<whp(n)*.6)delete n.br[k];if(n.dmg[k]<=0)delete n.dmg[k]}
+ if(n.abs&&near){const rs=rooms(n);for(const f of food){const m=MATOF[f.k];if(f.gone||!m)continue;for(const q of rs){const d=dist(f.x,f.y,q.x,q.y);if(d<q.R+70*n.abs){if(d<q.R-24){f.gone=true;n.store[m]+=f.v||1}else{f.x+=(q.x-f.x)/d*80*dt;f.y+=(q.y-f.y)/d*80*dt;f.l=max(f.l,3)}break}}}}})}
+const NUP={thick:{n:'Thicker walls',d:'Each section takes more hits.',max:4,c:{f:20,c:20},area:1},rg:{n:'Faster mending',d:'Sections heal quicker.',max:4,c:{p:30,f:20},area:1},acid:{n:'Acid skin',d:'Burns whatever attacks the wall.',max:3,c:{p:60,c:20},area:1},abs:{n:'Absorbing walls',d:'Pulls nearby food through into the store.',max:3,c:{p:50,f:50},area:1},see:{n:'See-through walls',d:'Watch the dark outside from in here.',max:1,c:{p:40,c:40}}};
+const roomN=n=>(n.rm||[[0,0]]).length,upCost=(n,k)=>Object.fromEntries(Object.entries(NUP[k].c).map(([q,v])=>[q,v*((n[k]||0)+1)*(NUP[k].area?roomN(n):1)])),matCost=(n,k)=>({[k]:WMAT[k].cost*roomN(n)}),roomCost=n=>({p:40*roomN(n),f:80*roomN(n),c:15*roomN(n)});
+function wallPanel(n){const sec=sections(n),m=whp(n),max_=sec.length*m,cur=sec.reduce((a,[,,k])=>a+m-(n.dmg?.[k]||0),0),holes=sec.filter(([,,k])=>n.br?.[k]).length,f=siege(n);
+ let h=`<div class="upart"><b class="pn">${WMAT[wmat(n)].n} wall: ${round(cur)} / ${round(max_)}</b><div class="wbar"><i style="width:${cur/max_*100}%"></i></div><small>Mends ${wrg(n).toFixed(1)} a second per section. Night attacks here: ${f<.5?'faint':f<1.3?'firm':'fierce'}.${holes?` <s class="rp">${holes} broken</s>`:''}</small><div class="ups">`
+  +Object.entries(WMAT).map(([k,w])=>`<button data-a="wmat:${k}"${wmat(n)==k?' disabled class="now"':''}><b>${w.n}</b><small>${w.d}</small>${wmat(n)==k?'<small>In use</small>':chips(matCost(n,k))}</button>`).join('')+'</div></div>';
+ const rm=n.rm||[[0,0]],has=(x,y)=>rm.some(([a,b])=>a==x&&b==y),R=hr(n);let cells='';
+ for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const wx=n.x+x*R*GRID,wy=n.y+y*R*GRID,ok=!has(x,y)&&rm.length<7&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>has(x+a,y+b))&&wy>R*.7&&wy<floorY(wx)-R+60;
+  cells+=has(x,y)?'<span class="room"></span>':n.rb&&n.rb.g[0]==x&&n.rb.g[1]==y?'<span class="room wip"></span>':ok?`<button data-a="room:${x}_${y}" aria-label="Add a room here">+</button>`:'<span></span>'}
+ h+=`<div class="upart"><b class="pn">Rooms: ${rm.length} of 7</b><div class="rgrid">${cells}</div><small>${n.rb?`Building, ${floor(n.rb.t*100)}%. Stay close.`:`Tap + to add a room. ${chips(roomCost(n))} More wall, more to defend.`}</small></div>`;
+ return h}
+
 const nearNest=()=>{let b=0,d=1e9;S.nests.forEach((n,i)=>{const q=dist(n.x,n.y,P.x,P.y);if(q<d){d=q;b=i}});return[S.nests[b],d,b]};
 const inside=()=>P.in>=0;
 
 /* Walls are solid both ways: keep a point on the side its owner is on */
-function side(x,y,owner,pad=8){for(let i=0;i<S.nests.length;i++){const n=S.nests[i],dx=x-n.x,dy=y-n.y,d=hypot(dx,dy)||1;
- if(owner==i){const m=hr(n)-10-pad;if(d>m)return[n.x+dx/d*m,n.y+dy/d*m]}else{const m=hr(n)+10+pad;if(d<m)return[n.x+dx/d*m,n.y+dy/d*m]}}return[x,y]}
+function side(x,y,owner,pad=8,fit){for(let i=0;i<S.nests.length;i++){const n=S.nests[i];if(n.b<1)continue;const rs=rooms(n),mine=owner==i;
+ if(mine&&rs.some(q=>dist(q.x,q.y,x,y)<=q.R-10-pad))continue;
+ let best=-1,bd=1e9;rs.forEach((q,r)=>{const d=dist(q.x,q.y,x,y),in_=mine?d-(q.R-10-pad):q.R+10+pad-d;if(mine?in_<bd:d<q.R+10+pad){if(mine){bd=in_;best=r}else{const dx=x-q.x,dy=y-q.y,dd=d||1,m=q.R+10+pad;if(!(fit<=34&&breached(n,r,atan2(dy,dx)))){x=q.x+dx/dd*m;y=q.y+dy/dd*m}}}});
+ if(mine&&best>=0){const q=rs[best],dx=x-q.x,dy=y-q.y,d=hypot(dx,dy)||1,m=q.R-10-pad;if(!(fit<=34&&breached(n,best,atan2(dy,dx))))return[q.x+dx/d*m,q.y+dy/d*m]}}return[x,y]}
 
 /* ---------- Sound ---------- */
 let ac;function wake(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext);if(ac.state!='running')ac.resume()}catch(e){}}
@@ -370,7 +405,7 @@ function flash(d){hurtFx=min(1,max(hurtFx,.12+d/45+(1-S.hp/hpMax())*.25*min(1,d/
 const ARM={shell:{n:'Shell plating',red:v=>min(.6,.1+.1*v),q:'c',per:6,cost:v=>({c:round(30*1.6**v)})},skin:{n:'Tough skin',red:v=>min(.4,.08+.07*v),q:'p',per:4,cost:v=>({p:round(50*1.6**v)})}},ARMMAX=5,LAMP={p:80,f:60,c:30},NVIS={p:600,f:600,c:300},armHp=()=>60+40*(S.armor?.lv||0),resCost=v=>({p:round(40*1.6**v),f:round(40*1.6**v)}),suckCost=v=>({p:round(30*1.6**v),f:round(30*1.6**v)});
 function armour(d){const A=S.armor;if(!A||(A.wear||0)>=armHp())return d;const took=d*ARM[A.t].red(A.lv);A.wear=min(armHp(),(A.wear||0)+took);if(A.wear>=armHp())toast(`Your ${ARM[A.t].n.toLowerCase()} is broken. Repair it at home.`);return d-took}
 const poisonHurt=(d,x,y)=>hurtMe(d*(1-.18*(S.resist||0)),x,y,true);
-function hurtMe(d,x,y,poison){if(dead||P.inv>0||P.dash>0||inside())return;if(!poison)d=armour(d);if(isNight())d*=1+.15*max(0,moon()[1]-.6);S.hp-=d;P.inv=.6;flash(d);shake=max(shake,min(.5,d/50));note(140,.2,.09,'square',60);
+function hurtMe(d,x,y,poison){if(dead||P.inv>0||P.dash>0||inside()&&!raided(x,y))return;if(!poison)d=armour(d);if(isNight())d*=1+.15*max(0,moon()[1]-.6);S.hp-=d;P.inv=.6;flash(d);shake=max(shake,min(.5,d/50));note(140,.2,.09,'square',60);
  const a=atan2(P.y-y,P.x-x);P.vx+=cos(a)*200;P.vy+=sin(a)*200;pop(P.x,P.y,6,RED);if(S.hp<=0)die()}
 
 /* ---------- Food: your belly is safe, the rest trails in a sack ---------- */
@@ -510,10 +545,10 @@ function kill(c,mine){c.gone=true;const B=BEAST[c.k],NUM={anchovy:1,seahorse:1,o
  pop(c.x,c.y,B.big?40:10,'#fff',B.big?240:130);if(mine){note(B.big?90:180,B.big?.8:.12,.09,'triangle',45);if(B.big){shake=.6;slow=.8;toast(`You brought down a ${B.n}. Feast!`)}}
  if(c.k=='pack')for(const o of crit)if(o.k=='pack'&&dist(o.x,o.y,c.x,c.y)<300&&o!=c){o.st='retreat';o.tm=3}}
 function squirt(c){c.inkT=time+15;for(let i=0;i<5;i++)ink.push({x:c.x+random()*40-20,y:c.y+random()*40-20,r:16+random()*18,l:1.6+random(),vx:random()*40-20,vy:random()*40-20});note(70,.4,.08,'sawtooth',40)}
-function bulge(x,y,amp){const i=nestAt(x,y,70);if(i<0)return;const n=S.nests[i],a=atan2(y-n.y,x-n.x),b=bulges.find(b=>b.i==i&&abs(norm(b.a-a))<.3);if(b){b.amp=max(b.amp,amp);b.t=1}else{bulges.push({i,a,amp,t:1});note(60,.3,.1,'triangle',40)}}
+function bulge(x,y,amp){const i=nestAt(x,y,70);if(i<0)return;const w=wallAt(x,y),rm=w.r,a=w.a,b=bulges.find(b=>b.i==i&&(b.r||0)==rm&&abs(norm(b.a-a))<.3);if(b){b.amp=max(b.amp,amp);b.t=1}else{bulges.push({i,r:rm,a,amp,t:1});note(60,.3,.1,'triangle',40)}}
 
 /* What can it bite: your sack, then your limbs, then you */
-function tryBite(c){if(c.dawn||c.fed>time||c.cd>0||dead||inside())return false;const big=BEAST[c.k].big,reach=c.R*.75+4,R=sackR();
+function tryBite(c){if(c.dawn||c.fed>time||c.cd>0||dead||inside()&&!raided(c.x,c.y))return false;const big=BEAST[c.k].big,reach=c.R*.75+4,R=sackR();
  if(R){const q=sackPos();if(dist(c.x,c.y,q.x,q.y)<R+reach){c.cd=1.4;if(big){spill(sackFood(),q.x,q.y);pop(q.x,q.y,30,FOOD,220);shake=.5;note(80,.5,.14,'square',40);toast(`A ${BEAST[c.k].n} burst your sack!`)}else{spill(6+c.D*3,q.x,q.y);float(q.x,q.y-R,'Sack nipped',FOOD)}return true}}
  for(const l of S.limbs){if(!l.w||(resting(l)&&random()<.85))continue;for(let i=l.w.length-1;i>=0;i--)if(dist(c.x,c.y,l.w[i][0],l.w[i][1])<reach){c.cd=1.5;biteLimb(l,i,c.dmg*.9,BEAST[c.k].n,big&&c.night&&l.d!='plate');return true}}
  if(dist(c.x,c.y,P.x,P.y)<c.R+rad()){c.cd=1.3;hurtMe(c.dmg,c.x,c.y);return true}return false}
@@ -736,11 +771,11 @@ function think(c,dt){const B=BEAST[c.k],ox=c.x,oy=c.y;if(c.kx||c.ky){c.x+=c.kx*d
  if(B.bite){if(!safe&&dP<td&&!(c.fed>time)){tg=P;td=dP}for(const o of crit)if(prey(o)&&!o.gone){const d=dist(c.x,c.y,o.x,o.y);if(d<td*.8){td=d;tg=o}}
   if(c.night&&inside()&&dP<600){tg=S.nests[P.in];td=dP}}
  const bite=()=>{if(tg&&tg!==P&&tg.k){if(c.cd<=0&&dist(c.x,c.y,tg.x,tg.y)<c.R+tg.R+4){c.cd=1.2;tg.hp-=max(8,c.dmg);tg.hit=.12;if(tg.k=='inker')squirt(tg);if(tg.hp<=0)kill(tg,false);return true}return false}return tryBite(c)};
- if(c.st=='flee'&&!B.root){turn(to(P.x,P.y)+Math.PI,4);go(c.v*.55)}
+ if(c.nin>=0&&c.nin===P.in&&hunter(c.k)){c.st='hunt';turn(to(P.x,P.y),4);go(c.v*.8);tryBite(c)}
+ else if(c.night&&inside()&&dP<700&&hunter(c.k)&&!B.floor&&!B.root&&!B.air&&c.st!='flee'){const q=rooms(S.nests[P.in]).reduce((m,r)=>dist(r.x,r.y,c.x,c.y)<dist(m.x,m.y,c.x,c.y)?r:m);c.st='hunt';turn(to(q.x,q.y),4);go(c.v*(sin(c.t*2.6+c.R)>-.2?1.2:-.7))}
+ else if(c.st=='flee'&&!B.root){turn(to(P.x,P.y)+Math.PI,4);go(c.v*.55)}
  else if(B.ai){B.ai(c,{dt,dP,safe,to,turn,go,wander,bite,tg})}
  else if(B.bite&&snack(c,dt,turn,go,to)){}
- /* at night they lay siege: ram the wall, back off, ram again */
- else if(c.night&&inside()&&dP<700&&['pack','piranha','wolf','angler','sword','zapper','ram','urchin'].includes(c.k)){const n=S.nests[P.in];c.st='hunt';turn(to(n.x,n.y),4);go(c.v*(sin(c.t*2.6+c.R)>-.2?1.2:-.7))}
  else if(c.k=='anchovy'||c.k=='shrimp'){const bad=crit.find(o=>hunter(o.k)&&o.st!='wait'&&dist(c.x,c.y,o.x,o.y)<110);let X=0,Y=0,n=0,A=0,B_=0;for(const o of crit)if(o.k==c.k&&o!=c&&dist(o.x,o.y,c.x,c.y)<140){X+=o.x;Y+=o.y;n++;A+=cos(o.a);B_+=sin(o.a)}
   if(bad||(!safe&&dP<70)){c.st='retreat';turn(to((bad||P).x,(bad||P).y)+Math.PI,6);go(c.v*1.3)}else{c.st='wander';if(n){turn(dist(c.x,c.y,X/n,Y/n)>40?to(X/n,Y/n):atan2(B_,A),2.5)}c.a+=sin(c.t*1.3+c.R)*dt;go(c.v*.6)}}
  else if(c.k=='octopus'&&sackR()&&dist(c.x,c.y,sackPos().x,sackPos().y)<280){const q=sackPos();c.st='stalk';turn(to(q.x,q.y),3);go(c.v);if(c.cd<=0&&dist(c.x,c.y,q.x,q.y)<c.R+sackR()){c.cd=4;spill(18,q.x,q.y);float(q.x,q.y,'Stolen!',FOOD)}}
@@ -771,7 +806,7 @@ function think(c,dt){const B=BEAST[c.k],ox=c.x,oy=c.y;if(c.kx||c.ky){c.x+=c.kx*d
  if((hunter(c.k)&&c.st!='wait')||prey(c))for(const f of food)if(!f.gone&&dist(c.x,c.y,f.x,f.y)<c.R+f.r){f.gone=true;c.hp=min(c.m,c.hp+2)}
  if((c.k!='ambush'&&c.k!='mantis')||c.st!='wait'){const fy=floorY(c.x)-c.R*.7;if(c.y>fy){c.y=fy;c.a=-abs(norm(c.a))||-.5}if(c.y<c.R&&!BEAST[c.k].air){c.y=c.R;c.a=abs(norm(c.a))}if(c.x<SHORE){c.x=SHORE;c.a=0}if(c.x<(WEST[c.k]??-1e9)){c.x=WEST[c.k];c.a=0;if(c.st=='hunt')c.st='wander'}}
  /* the wall holds, and shows it */
- const[x,y]=side(c.x,c.y,-1,c.R);if(x!=c.x||y!=c.y){if(c.night&&inside()||c.st=='charge')bulge(c.x,c.y,c.st=='charge'?30:BEAST[c.k].big?22:9);if(c.st=='charge'){c.st='daze';c.tm=2.6;shake=max(shake,.3)}c.x=x;c.y=y}
+ c.nin=c.dawn?-1:nestAt(ox,oy);const[x,y]=c.dawn?[c.x,c.y]:side(c.x,c.y,c.nin,c.R,c.R);if(x!=c.x||y!=c.y){const w=c.nin<0&&hunter(c.k)&&wallAt(c.x,c.y);if(w){if((c.night||c.st=='charge')&&(c.wcd||0)<time){c.wcd=time+2.2;hurtWall(w.n,w.r,w.a,(B.bite||6)*(c.st=='charge'?2:1)*siege(w.n))}if(w.n.acid&&(c.acd||0)<time){c.acd=time+.7;c.hp-=5*w.n.acid;c.hit=.12;if(c.hp<=0)kill(c,false)}}if(c.night&&inside()||c.st=='charge')bulge(c.x,c.y,c.st=='charge'?30:BEAST[c.k].big?22:9);if(c.st=='charge'){c.st='daze';c.tm=2.6;shake=max(shake,.3)}c.x=x;c.y=y}
  c.vx=(c.x-ox)/(dt||1);c.vy=(c.y-oy)/(dt||1);
  if(B.big&&!S.tips[c.k]&&dP<300)tip(c.k,{ram:'A Ram. Its shield blocks the front. Dodge the charge, then hit it while dazed or from behind.',crab:'A Clawback. Cut its claws off before you can hurt it.',urchin:'An Urchin. Keep off while the spines are out. Strike when they pull in.'}[c.k])}
 
@@ -920,7 +955,7 @@ const ms=mouthPts();P.chew=ms.map((_,i)=>(P.chew?.[i]||0)-dt);if(!S.mouth)return
   if(d<mr+f.r+2*(M[4]||0)){if(P.chew[mi]<=0&&gain(f.k,f.v,f.m,f.sm)){f.gone=true;P.chew[mi]=clamp(f.v/3,.5,2)/(1+.25*(M[4]||0))/biteRate(mouthFor(mi,Ms))/chewUp(matOf(f),mouthFor(mi,Ms))/(matOf(f)=='c'?1:solid(f.k,mouthFor(mi,Ms)));continue}f.x=M[0];f.y=M[1];f.l=max(f.l,3);continue}
   let pull=0;if(d<mr+22)pull=120;else for(const q of grab)if(q.n>0&&dist(f.x,f.y,q.p[0],q.p[1])<q.r){q.n--;pull=q.v;break}
   if(pull){f.x+=(M[0]-f.x)/d*min(d,pull*dt);f.y+=(M[1]-f.y)/d*min(d,pull*dt)}}}
-function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||stick||keys.ArrowUp))P.nap=false;if(P.rush!=null){if(ws&&inside()&&!dead)rushTick(dt);else rushStop()}if(started&&!dead){growTick(dt*(P.nap?2:1));mendTick(dt*(P.nap?2:1))}spawn(dt);
+function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||stick||keys.ArrowUp))P.nap=false;if(P.rush!=null){if(ws&&inside()&&!dead)rushTick(dt);else rushStop()}if(started&&!dead){growTick(dt*(P.nap?2:1));mendTick(dt*(P.nap?2:1))}nestTick(dt);spawn(dt);
  if((foodT-=dt)<0){foodT=.25;if(food.filter(f=>dist(f.x,f.y,P.x,P.y)<view()+100).length<round(22*rich(P.x)))addFood()}
  P.drag=max(0,(P.drag||0)-dt*.3);burrowHomes();
  for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=P[k]||0;for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=max(0,P[k]-dt);
@@ -939,7 +974,7 @@ function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||s
  /* healing is slow; a body burns energy all the time */
  if(started){S.cal=max(0,S.cal-dt*upkeep()*(inside()?.6:1));
   if(S.cal<=0){S.hp-=dt*2;if((P.starve=(P.starve||0)-dt)<0){P.starve=4;flash(12);toast('You are starving. Eat something.')}if(S.hp<=0)die()}
-  else{if(S.cal<25)tip('hungry','You are low on calories and slowing down. At zero you lose life.');if(!dead)S.hp=min(hpMax(),S.hp+dt*(inside()?(1.5+.8*(S.nests[P.in].lv||0))*(P.nap?2:1):.15))}}
+  else{if(S.cal<25)tip('hungry','You are low on calories and slowing down. At zero you lose life.');if(!dead)S.hp=min(hpMax(),S.hp+dt*(inside()?(1.5+.8*(S.nests[P.in].lv||0))*(wmat(S.nests[P.in])=='p'?1.5:1)*(P.nap?2:1):.15))}}
  if(started)digest(dt);
  if(!inside())P.meal=false;
  digging(dt);if(under())tip('burrow','Down here nothing can find you. Burrows that join your bubble are part of your home.');
@@ -1042,7 +1077,7 @@ function clock(dt){const was=S.t;S.t+=dt;const at=q=>was<q&&S.t>=q;
  if(at(DAY)){toast('The light is going. Get home.');note(220,1,.07,'triangle',110)}
  if(at(DAY+DUSK)){nightT=2;toast(`Night, ${moon()[0].toLowerCase()}. What hunts now is worth more if you can kill it.`);[147,98,65].forEach((f,i)=>setTimeout(()=>note(f,1.3,.11,'sawtooth',f*.85),i*300))}
  if(S.t>=LEN)dawn()}
-function dawn(){S.t=0;S.day++;for(const c of crit)if(c.night){c.dawn=time;c.fed=0;c.snack=null}let h=0;for(const b of S.babies)if(!b.ready){b.ready=1;h++}
+function dawn(){for(const n of S.nests)if(!(n.b<1)&&dist(n.x,n.y,P.x,P.y)>1500){const d=siege(n)*90-wrg(n)*30,sec=sections(n);if(d>0)for(let k=0;k<2;k++){const[r,a]=pick(sec);hurtWall(n,r,a,d,true)}}S.t=0;S.day++;for(const c of crit)if(c.night){c.dawn=time;c.fed=0;c.snack=null}let h=0;for(const b of S.babies)if(!b.ready){b.ready=1;h++}
  toast(h?`Day ${S.day}. ${h>1?'Your eggs have':'Your egg has'} hatched.`:`Day ${S.day}`);[392,494,587,784].forEach((f,i)=>setTimeout(()=>note(f,.5,.05),i*140));save()}
 
 /* ---------- Death and the next life ---------- */
@@ -1059,7 +1094,7 @@ function become(i){const b=S.babies.splice(i,1)[0],n=S.nests[b.nest];S.life++;S.
 const canNest=()=>!inside()&&!dead&&S.nests.length<6&&nearNest()[1]>900&&P.x>SHORE+200;
 const can=c=>Object.keys(c).every(q=>bank()[q]>=c[q]-.001),pay=c=>{for(const q in c)bank()[q]=max(0,bank()[q]-c[q])},price=c=>Object.entries(c).map(([q,n])=>`${n} ${MAT[q]}`).join(' + ')||'Free',lack=c=>Object.entries(c).filter(([q,n])=>bank()[q]<n-.001).map(([q,n])=>`${ceil(n-bank()[q])} more ${MAT[q]}`).join(' and ');
 const canAfford=c=>Object.keys(c).every(q=>S.carry[q]+S.pouch[q]>=c[q]);
-function foundNest(){if(!canAfford(NESTCOST))return toast(`A new nest costs ${price(NESTCOST)}, carried with you.`);const n=newNest(P.x);for(const q in NESTCOST){const m=min(S.pouch[q],NESTCOST[q]);S.pouch[q]-=m;S.carry[q]-=NESTCOST[q]-m}S.nests.push(n);P.x=n.x;P.y=n.y;P.in=S.nests.length-1;S.home=P.in;crit=crit.filter(c=>dist(c.x,c.y,n.x,n.y)>hr(n)+200);toast('A new nest, with its own store.');[330,415,494,659].forEach((f,i)=>setTimeout(()=>note(f,.4,.055),i*110));save()}
+function foundNest(){if(!canAfford(NESTCOST))return toast(`A new nest costs ${price(NESTCOST)}, carried with you.`);const n=newNest(P.x);n.y=min(n.y,max(HR*.8,P.y));n.b=0;for(const q in NESTCOST){const m=min(S.pouch[q],NESTCOST[q]);S.pouch[q]-=m;S.carry[q]-=NESTCOST[q]-m}S.nests.push(n);toast('Building your nest. Stay close.');note(220,.4,.06,'triangle',330);save()}
 function enter(){P={x:S.x,y:S.y,vx:0,vy:0,a:-.2,inv:2,dash:0,dcd:0,swing:0,sid:0,trail:[],in:-1};P.in=nestAt(P.x,P.y);for(let i=0;i<4;i++)P.trail.push({x:P.x,y:P.y});shots=[];food=[];crit=[];bits=[];severed=[];ink=[];parts=[];floats=[];bulges=[];grass=new Map;dead=false;cam={x:P.x,y:P.y};for(let i=0;i<16;i++)addFood(true);moveLimbs(0)}
 const save=()=>{if(!S||!P)return;if(!dead){S.x=P.x;S.y=P.y}S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}};
 const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,pair:l.pair,bud:l.bud,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pm:l.pm,pose:l.pose,ad:l.ad||[],al:l.al||[],mm:l.mm}))});
@@ -1249,21 +1284,33 @@ function thing(k,x,y,c,q=g){const d=(X,Y,r,col)=>dot(x+X,y+Y,r,col,q),sw=sin(tim
  else if(k=='shell')for(let j=0;j<12;j++){const a=j*.62,r=j*1.05;d(cos(a)*r,sin(a)*r,3+j*.55,j%2?c:'#fff')}
  else if(k=='lamp'){d(0,0,17+sw*2,'rgba(255,226,120,.35)');d(0,0,10,INK);d(0,0,7,'#ffe278')}
  else{for(let j=0;j<10;j++)d(cos(j/10*T)*19,sin(j/10*T)*13,8,c);for(let j=-1;j<2;j++)d(j*9,0,10,'#fff')}}
-const wallR=(i,a)=>{let r=hr(S.nests[i]);for(const b of bulges)if(b.i==i){const q=abs(norm(a-b.a));if(q<.55)r-=b.amp*1.3*(1-q/.55)**2*b.t*(1+.15*sin(time*40))}return r};
+const wallR=(i,a,rm=0)=>{let r=hr(S.nests[i]);for(const b of bulges)if(b.i==i&&(b.r||0)==rm){const q=abs(norm(a-b.a));if(q<.55)r-=b.amp*1.3*(1-q/.55)**2*b.t*(1+.15*sin(time*40))}return r};
 /* nothing from outside is ever seen past a wall: claws and spines stop at it */
-function outsideOnly(x0,x1,y0,y1){g.beginPath();g.rect(x0-99,y0-99,x1-x0+198,y1-y0+198);S.nests.forEach((n,i)=>{for(let k=0;k<=48;k++){const a=k/48*T,r=wallR(i,a)+9;g[k?'lineTo':'moveTo'](n.x+cos(a)*r,n.y+sin(a)*r)}g.closePath()});g.clip('evenodd')}
-function nestDraw(n,i){const R=hr(n);const col=HUES[n.c],at=a=>{const r=wallR(i,a);
-   if(P.in==i||dist(n.x,n.y,P.x,P.y)<R+60){const near=max(0,1-abs(dist(n.x,n.y,P.x,P.y)-R)/60);if(!dead&&near*max(0,1-abs(norm(a-atan2(P.y-n.y,P.x-n.x)))*R/55)>.45)return 0}return r};
- g.save();g.translate(n.x,n.y);dot(0,0,R,'rgba(255,255,255,.2)');g.save();g.beginPath();g.arc(0,0,R,0,T);g.clip();g.strokeStyle=g.fillStyle=col;g.globalAlpha=.3;g.lineWidth=5;
+function outsideOnly(x0,x1,y0,y1){S.nests.forEach((n,i)=>{if(n.b<1)return;rooms(n).forEach((q,r)=>{g.beginPath();g.rect(x0-99,y0-99,x1-x0+198,y1-y0+198);for(let k=0;k<=48;k++){const a=k/48*T,d=breached(n,r,a)?0:wallR(i,a,r)+9;g[k?'lineTo':'moveTo'](q.x+cos(a)*d,q.y+sin(a)*d)}g.closePath();g.clip('evenodd')})})}
+function nestDraw(n,i){const R=hr(n);const col=HUES[n.c],rs=rooms(n),built=n.b<1?n.b:1;
+ rs.forEach((q,r)=>{if(built<1)return;g.save();g.translate(q.x,q.y);dot(0,0,R,'rgba(255,255,255,.2)');g.save();g.beginPath();g.arc(0,0,R,0,T);g.clip();g.strokeStyle=g.fillStyle=col;g.globalAlpha=.3;g.lineWidth=5;
  if(n.f==1)for(let q=R-28;q>0;q-=28){g.beginPath();g.arc(0,0,q,0,T);g.stroke()}if(n.f==2)for(let a=-R;a<R;a+=34)for(let b=-R;b<R;b+=34)if((floor(a/34)+floor(b/34))&1)g.fillRect(a,b,34,34);
  if(n.f==3){const r=rng(S.seed,i,4);g.beginPath();for(let k=0;k<200;k++){const a=r()*T,d=sqrt(r())*R;disc(g,cos(a)*d,sin(a)*d,3+r()*5)}g.fill()}g.restore();g.globalAlpha=1;
+ g.restore()});
+ rs.forEach((q,r)=>{const at=a=>{if(!open_(rs,r,a)||breached(n,r,a)||a/T>built)return 0;const d=wallR(i,a,r);
+   if(P.in==i||dist(q.x,q.y,P.x,P.y)<R+60){const near=max(0,1-abs(dist(q.x,q.y,P.x,P.y)-R)/60);if(!dead&&near*max(0,1-abs(norm(a-atan2(P.y-q.y,P.x-q.x)))*R/55)>.45)return 0}return d};
+ g.save();g.translate(q.x,q.y);
+ g.strokeStyle=WMAT[wmat(n)].col;g.lineWidth=6;g.beginPath();for(let k=0;k<48;k++){const a=k/48*T,d=at(a);if(d){g.moveTo(cos(a)*(d-15),sin(a)*(d-15));g.arc(0,0,d-15,a,a+T/48+.01)}}g.stroke();
  const count=round(R*.375);for(const w of[3.5,0]){g.fillStyle=w?INK:col;g.beginPath();for(let k=0;k<count;k++){const a=k/count*T,r=at(a);if(!r)continue;const X=cos(a)*r,Y=sin(a)*r,u=cos(a),v=sin(a);
    if(n.w==0){disc(g,X,Y,(k%3?10:13)+w);disc(g,cos(a+.05)*(r+9),sin(a+.05)*(r+9),6+w)}
    else if(n.w==1){const h=8.5+w,t=(11+(k%2)*3)+w;g.moveTo(X+v*h+u*t,Y-u*h+v*t);g.lineTo(X-v*h+u*t,Y+u*h+v*t);g.lineTo(X-v*h-u*t,Y+u*h-v*t);g.lineTo(X+v*h-u*t,Y-u*h-v*t);g.closePath()}
    else if(n.w==2){disc(g,X,Y,9+w);if(k%2==0)for(let j=1;j<4;j++)disc(g,cos(a+sin(time+k+j)*.012*j)*(r+j*8),sin(a+sin(time+k+j)*.012*j)*(r+j*8),7-j*1.4+w)}
    else{disc(g,X,Y,9+w);if(k%2==0){g.moveTo(X+u*(28+w*2),Y+v*(28+w*2));g.lineTo(X-v*(6+w),Y+u*(6+w));g.lineTo(X+v*(6+w),Y-u*(6+w));g.closePath()}}}g.fill()}
- /* cracks where something has been testing it */
- for(const b of bulges)if(b.i==i&&b.amp>15){g.strokeStyle=INK;g.lineWidth=2.5;g.globalAlpha=b.t;const r=at(b.a)||R;g.beginPath();g.moveTo(cos(b.a)*(r+12),sin(b.a)*(r+12));g.lineTo(cos(b.a+.06)*(r+1),sin(b.a+.06)*(r+1));g.lineTo(cos(b.a-.02)*(r-12),sin(b.a-.02)*(r-12));g.stroke();g.globalAlpha=1}
+ /* cracks where the sections are hurt, rubble where they gave way */
+ for(let k=0;k<SEC;k++){const key=r+':'+k,a=(k+.5)/SEC*T;if(!open_(rs,r,a))continue;const hurt_=(n.dmg?.[key]||0)/whp(n);if(n.br?.[key]){for(let j=0;j<5;j++){const b=a+(j-2)*.11;dot(cos(b)*(R+4+(j*7)%13),sin(b)*(R+4+(j*7)%13),4,'rgba(7,38,58,.45)')}continue}
+  if(hurt_>.12){g.strokeStyle=INK;g.lineWidth=2.5;for(let c=0;c<(hurt_>.6?3:hurt_>.35?2:1);c++){const b=a+(c-1)*.13;g.beginPath();g.moveTo(cos(b)*(R+12),sin(b)*(R+12));g.lineTo(cos(b+.06)*(R+1),sin(b+.06)*(R+1));g.lineTo(cos(b-.02)*(R-12),sin(b-.02)*(R-12));g.stroke()}}}
+ for(const b of bulges)if(b.i==i&&(b.r||0)==r&&b.amp>15){g.strokeStyle=INK;g.lineWidth=2.5;g.globalAlpha=b.t;const d=at(b.a)||R;g.beginPath();g.moveTo(cos(b.a)*(d+12),sin(b.a)*(d+12));g.lineTo(cos(b.a+.06)*(d+1),sin(b.a+.06)*(d+1));g.lineTo(cos(b.a-.02)*(d-12),sin(b.a-.02)*(d-12));g.stroke();g.globalAlpha=1}
+ if(n.acid)for(let k=0;k<20;k++){const a=k/20*T+.1,d=at(a);if(d){const u=(time*.6+k*.37)%1;dot(cos(a)*(d+14+u*12),sin(a)*(d+14+u*12),(2+n.acid)*(1-u),'rgba(150,240,70,.85)')}}
+ if(n.abs)for(let k=0;k<12;k++){const a=k/12*T+.25,d=at(a);if(d){const u=(time*.5+k*.29)%1;dot(cos(a)*(d+52-u*44),sin(a)*(d+52-u*44),2.5,'rgba(255,255,255,.8)')}}
+ g.restore()});
+ if(built<1){g.fillStyle=INK;g.font='700 22px system-ui';g.textAlign='center';g.fillText(`Building ${floor(built*100)}%`,n.x,n.y+8);return}
+ if(n.rb){const x=n.x+n.rb.g[0]*R*GRID,y=n.y+n.rb.g[1]*R*GRID;g.strokeStyle=INK;g.lineWidth=5;g.setLineDash([14,12]);g.beginPath();g.arc(x,y,R,0,T);g.stroke();g.setLineDash([]);g.beginPath();g.lineWidth=10;g.strokeStyle=WMAT[wmat(n)].col;g.arc(x,y,R,-1.57,-1.57+T*n.rb.t);g.stroke()}
+ g.save();g.translate(n.x,n.y);
  {const m=min(70,sqrt(total(n.store))*2.4);g.fillStyle=FOOD;g.beginPath();for(let k=0;k<m;k++){const a=k*2.4,q=5*sqrt(k);disc(g,cos(a)*q,R*.6+sin(a)*q*.6,3.4)}g.fill()}
  for(const[k,x,y]of n.it)thing(k,x*R,y*R,col);
  S.babies.filter(b=>b.nest==i).forEach((b,k)=>{const X=-R*.55+k*38,Y=R*.32+(b.ready?sin(time*3+k*2)*7:0);if(b.ready){const a=sin(time+k)*.6;if(b.limb)for(let j=1;j<4;j++)dot(X+cos(a+2.2)*(7+j*5),Y+sin(a+2.2)*(7+j*5)+sin(time*6-j)*2,4-j*.6,'#fff');{g.save();g.translate(X,Y);g.rotate(a+Math.PI+sin(time*6+k)*.25);g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.ellipse(15,0,7,4.5,0,0,7);g.fill();g.stroke();g.restore()}dot(X,Y,10,INK);dot(X,Y,8,'#fff');for(const s of[-1,1])dot(X+cos(a+s*.6)*5,Y+sin(a+s*.6)*5,1.8,INK)}else{const p=1+sin(time*4+k)*.08;dot(X,Y,11*p,INK);dot(X,Y,9*p,'#fff3c4');dot(X+2,Y+1,4,'#f0b429')}});
@@ -1281,30 +1328,30 @@ function lampDraw(){const R=rad(),[x,y]=lampPos(),sx=P.x+cos(P.a-.9)*R*.8,sy=P.y
 function night(nd){const w=ceil(W/3),h=ceil(H/3);if(dk.width!=w||dk.height!=h){dk.width=w;dk.height=h}
  const at=(x,y)=>[W/2+(x-cam.x)*Z,H/2+(y-cam.y)*Z];dg.globalCompositeOperation='source-over';dg.clearRect(0,0,w,h);dg.fillStyle=S.nvis?`rgba(0,26,16,${.2*nd})`:`rgba(1,2,10,${.985*nd})`;dg.fillRect(0,0,w,h);dg.globalCompositeOperation='destination-out';
  const hole=(x,y,r,a)=>{const[X,Y]=at(x,y),q=r*Z/3;const G=dg.createRadialGradient(X/3,Y/3,q*.2,X/3,Y/3,q);G.addColorStop(0,`rgba(0,0,0,${a})`);G.addColorStop(1,'rgba(0,0,0,0)');dg.fillStyle=G;dg.fillRect(X/3-q,Y/3-q,q*2,q*2)};
- if(inside()){const n=S.nests[P.in],[X,Y]=at(n.x,n.y);dg.save();dg.beginPath();dg.arc(X/3,Y/3,(hr(n)+20)*Z/3,0,T);dg.clip();hole(n.x,n.y,hr(n)*1.5,.6);hole(P.x,P.y,90,.8);for(const[k,x,y]of n.it)if(k=='lamp')hole(n.x+x*hr(n),n.y+y*hr(n),150,.95);dg.restore()}
+ if(inside()){const n=S.nests[P.in],rs=rooms(n);dg.save();if(!n.see){dg.beginPath();for(const q of rs){const[X,Y]=at(q.x,q.y);dg.moveTo(X/3+(q.R+20)*Z/3,Y/3);dg.arc(X/3,Y/3,(q.R+20)*Z/3,0,T)}dg.clip()}else hole(n.x,n.y,hr(n)*4.5,.8);for(const q of rs)hole(q.x,q.y,q.R*1.5,.6);hole(P.x,P.y,90,.8);for(const[k,x,y]of n.it)if(k=='lamp')hole(n.x+x*hr(n),n.y+y*hr(n),150,.95);dg.restore()}
  else{hole(P.x,P.y,108+45*addons('eye')+sin(time*7)*3+sin(time*2.3)*5,.82);if(S.lamp){hole(...lampPos(),290+sin(time*3)*4,.97)}for(const[x,y,lv]of armBulbs())hole(x,y,230+55*lv+sin(time*3+x)*4,.95);for(const c of crit)if(c.k=='angler'&&!c.gone)hole(c.x+cos(c.a)*c.R*1.7+sin(c.a)*c.R*.9,c.y+sin(c.a)*c.R*1.7-cos(c.a)*c.R*.9,45,.9);for(const n of S.nests)if(dist(n.x,n.y,P.x,P.y)<FAR){hole(n.x,n.y,hr(n)*.8,n.it.some(q=>q[0]=='lamp')?.6:.22)}}
  g.drawImage(dk,0,0,w*3,h*3);
  if(S.lamp){const[X,Y]=at(...lampPos()),G=g.createRadialGradient(X,Y,2,X,Y,34*Z);G.addColorStop(0,`rgba(255,244,180,${.85*nd})`);G.addColorStop(1,'rgba(255,233,150,0)');g.fillStyle=G;g.fillRect(X-34*Z,Y-34*Z,68*Z,68*Z)}
 for(const[bx,by]of armBulbs()){const[X,Y]=at(bx,by),G=g.createRadialGradient(X,Y,2,X,Y,30*Z);G.addColorStop(0,`rgba(255,244,180,${.8*nd})`);G.addColorStop(1,'rgba(255,233,150,0)');g.fillStyle=G;g.fillRect(X-30*Z,Y-30*Z,60*Z,60*Z)}
  /* and eyes in the black: only the night hunters', right where their eyes are */
- g.shadowColor=RED;g.shadowBlur=12;g.fillStyle=RED;g.globalAlpha=nd;g.beginPath();for(const c of crit)if(c.night&&!c.gone&&hunter(c.k)&&sin(c.t*1.3)>-.9&&dist(c.x,c.y,P.x,P.y)<(inside()?330:520))for(const[ex,ey,r]of c.eyep||[]){const[X,Y]=at(ex,ey);disc(g,X,Y,max(2,r*.75*Z))}g.fill();g.shadowBlur=0;g.globalAlpha=1}
+ g.shadowColor=RED;g.shadowBlur=12;g.fillStyle=RED;g.globalAlpha=nd;g.beginPath();for(const c of crit)if(c.night&&!c.gone&&hunter(c.k)&&sin(c.t*1.3)>-.9&&dist(c.x,c.y,P.x,P.y)<(inside()&&!S.nests[P.in].see?330:620))for(const[ex,ey,r]of c.eyep||[]){const[X,Y]=at(ex,ey);disc(g,X,Y,max(2,r*.75*Z))}g.fill();g.shadowBlur=0;g.globalAlpha=1}
 
 function draw(dt){const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.nests[P.in]||S.nests[0];
- let tx=P.x,ty=P.y,tz=v/(1+.1*bsize())*(slow>0?1.3:1),oy=0;if(dc){tx=n.x;ty=n.y;tz=min(W/(hr(n)*2.3),(H-390)/(hr(n)*2.25));oy=(300-80)/2}if(ws){/* keep every tip on screen, above the panel */let R=ws.mode=='place'?10*SP:40;for(const l of S.limbs)for(const w of l.w||[])R=max(R,dist(w[0],w[1],P.x,P.y));if(ws.mode=='grow')R+=8*SP;tz=ws.mode=='nest'?min(W/(hr(n)*2.2),(H-ws.ph-60)/(hr(n)*2.1)):ws.mode=='shape'?min(1.4,(W-170)/170)*min(1,30/rad()):ws.drag?Z:clamp(min((W-170)/2/(R+10),(H-ws.ph-70)/2/(R+18)),.35,1.5);oy=(ws.ph-50)/2;if(ws.mode=='m2'||ws.mode=='place'&&ws.d!='thorn'&&!ws.draft)tz=clamp(min((W-170)/2,(H-ws.ph-70)/2)/(rad()+20),1,3);if(ws.mode=='nest'){tz=min((W-175)/(hr(n)*2.1),(H-ws.ph-60)/(hr(n)*2.1));tx=n.x+85/tz;ty=n.y}else tx=P.x+85/tz}
+ let tx=P.x,ty=P.y,tz=v/(1+.1*bsize())*(slow>0?1.3:1),oy=0;if(dc){tx=n.x;ty=n.y;tz=min(W/(hr(n)*2.3),(H-390)/(hr(n)*2.25));oy=(300-80)/2}if(ws){/* keep every tip on screen, above the panel */let R=ws.mode=='place'?10*SP:40;for(const l of S.limbs)for(const w of l.w||[])R=max(R,dist(w[0],w[1],P.x,P.y));if(ws.mode=='grow')R+=8*SP;tz=ws.mode=='nest'?min(W/(hr(n)*2.2),(H-ws.ph-60)/(hr(n)*2.1)):ws.mode=='shape'?min(1.4,(W-170)/170)*min(1,30/rad()):ws.drag?Z:clamp(min((W-170)/2/(R+10),(H-ws.ph-70)/2/(R+18)),.35,1.5);oy=(ws.ph-50)/2;if(ws.mode=='m2'||ws.mode=='place'&&ws.d!='thorn'&&!ws.draft)tz=clamp(min((W-170)/2,(H-ws.ph-70)/2)/(rad()+20),1,3);if(ws.mode=='nest'){const bb=nestBounds(n);tz=min((W-175)/(bb.w*1.05),(H-ws.ph-60)/(bb.h*1.05));tx=nestBounds(n).cx+85/tz;ty=nestBounds(n).cy}else tx=P.x+85/tz}
  if(ws?.man){Z=ws.man.z;cam.x=ws.man.x;cam.y=ws.man.y}else{Z+=(tz-Z)*min(1,dt*4);const k=min(1,dt*(ws||dc?6:12));cam.x+=(tx-cam.x)*k;cam.y+=(ty+oy/Z-cam.y)*k}
  const[c1,c2]=sea();g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle=c1;g.fillRect(0,0,W,H);
  const sh=calm?0:shake*16;g.setTransform(DPR*Z,0,0,DPR*Z,DPR*(W/2-(cam.x+(random()-.5)*sh)*Z),DPR*(H/2-(cam.y+(random()-.5)*sh)*Z));
  const x0=cam.x-W/2/Z-40,x1=cam.x+W/2/Z+40,y0=cam.y-H/2/Z-40,y1=cam.y+H/2/Z+40;
  g.fillStyle=c2;for(const[f,G,b]of[[.4,330,100],[.7,210,26]]){g.beginPath();const ox=cam.x*(1-f),oy2=cam.y*(1-f);for(let i=floor((x0-ox-G)/G);i<=(x1-ox+G)/G;i++)for(let j=floor((y0-oy2-G)/G);j<=(y1-oy2+G)/G;j++){const r=rng(S.seed,i,j,G),x=i*G+r()*G+ox+sin(time*.2+i)*9,y=j*G+r()*G+oy2;if(y>b)disc(g,x,y,b*(.35+r()*.8))}g.fill()}
  scenery(x0,x1,y0,y1);
- S.nests.forEach((q,i)=>{if(q.x>x0-hr(q)-50&&q.x<x1+hr(q)+50&&q.y>y0-hr(q)-50&&q.y<y1+hr(q)+50)nestDraw(q,i)});
+ S.nests.forEach((q,i)=>{if(q.x>x0-hr(q)*4&&q.x<x1+hr(q)*4&&q.y>y0-hr(q)*4&&q.y<y1+hr(q)*4)nestDraw(q,i)});
  if(!dc){for(const f of food)if(f.l>4||floor(time*7)%2){const x=f.x+sin(time*1.6+f.r*9)*(f.k=='shell'?0:2),y=f.y+cos(time*1.3+f.r*7)*(f.k=='shell'?0:2),r=f.r*min(1,.35+f.l/6);if(f.k!='scrap'&&f.k!='bag')dot(x,y,r+2,INK);dot(x,y,r,{scrap:'#d8d6a8',meat:'#ff8f8f',green:'#8be36a',pod:'#d96bd0',lime:'#ffb3c7',shell:'#fff',bag:FOOD}[f.k]);if(f.k=='shell'){g.strokeStyle=INK;g.lineWidth=1.6;g.beginPath();for(let i=0;i<22;i++){const q=i*.5,z=r*1.3*(1-i/24);g[i?'lineTo':'moveTo'](x+Math.cos(q)*z,y+Math.sin(q)*z)}g.stroke()}}
   drawPieces();for(const q of shots){dot(q.x,q.y,5.5,INK);dot(q.x,q.y,3.8,'#c7d0d6')}
   for(const b of bits)if(b.l>3||floor(time*7)%2){dot(b.x,b.y,7,INK);dot(b.x,b.y,5,'#b06a7a')}
-  g.save();outsideOnly(x0,x1,y0,y1);for(const c of crit){const B=BEAST[c.k];if(!(B.floor&&B.root)){crittur(c,nd);continue}
+  g.save();outsideOnly(x0,x1,y0,y1);for(const c of crit){const B=BEAST[c.k];if(c.nin>=0)continue;if(!(B.floor&&B.root)){crittur(c,nd);continue}
    /* rooted things sit square to the slope, in a rocky burrow */
    const fx=c.x,fy=floorY(c.x),ang=clamp(atan2(floorY(fx+10)-floorY(fx-10),20),-1,1);g.save();g.translate(fx,fy);g.rotate(ang);g.translate(-fx,-fy);crittur(c,nd);
-   if(c.k=='geel'||c.k=='tube'){const w=c.R+7;for(const[u,v,r,col]of[[-w*.75,1,6,'#8d8173'],[w*.75,1,5.5,'#a2968a'],[-w*.2,4,5.5,'#b0a597'],[w*.3,4,4.5,'#8d8173']]){dot(fx+u,fy+v,r+2,INK);dot(fx+u,fy+v,r,col)}}g.restore()}g.restore()}
+   if(c.k=='geel'||c.k=='tube'){const w=c.R+7;for(const[u,v,r,col]of[[-w*.75,1,6,'#8d8173'],[w*.75,1,5.5,'#a2968a'],[-w*.2,4,5.5,'#b0a597'],[w*.3,4,4.5,'#8d8173']]){dot(fx+u,fy+v,r+2,INK);dot(fx+u,fy+v,r,col)}}g.restore()}g.restore();for(const c of crit)if(c.nin>=0)crittur(c,nd)}
  if(!dead&&!dc){sackDraw();for(const l of S.limbs)limbDraw(g,l,l.w,ws&&ws.sel==l);const gu=P.gulp>0&&!calm?sin(P.gulp/.28*Math.PI)*.16:0;g.save();g.translate(P.x,P.y);g.scale(1+gu,1+gu);g.translate(-P.x,-P.y);body(P.x,P.y,P.a);g.restore();mouthDraw(P.x,P.y,P.a,S.mouth);if(S.lamp)lampDraw();mealDraw(dt);if(S.m2!=null)mouthDraw(P.x,P.y,P.a+S.m2,mouthFor(1),rAt(S.m2));for(const m of armMouths()){dot(...m[3],9,INK);dot(...m[3],6.5,'#fff');mouthDraw(m[3][0],m[3][1],m[2],m[5],0)}
   if(P.dcd>0&&!ws){g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(P.x,P.y,rad()+8,-1.57,-1.57+T*(1-P.dcd/dashWait()));g.stroke()}
   if(ws)wsOverlay()}
@@ -1324,7 +1371,7 @@ const shellC=c=>({p:c.p,c:ceil(c.p*.5)});
 const spikeC=c=>{const n=total({p:0,f:0,c:0,...c});return{c:ceil(n*.4),p:ceil(n*.15)}};
 const draftNew=()=>ws?.draft?.kind=='new'?1:0;
 const limbCost=(d=ws?.d,len=NEWSEG)=>{const c={p:30+18*max(0,used()-draftNew()-2)+6*max(0,len-NEWSEG)};const x=max(0,len-NEWSEG);if(d=='thorn'){const n=30+6*x+2*x*x;return{c:n*5,p:n*3}}return d=='shell'?shellC(c):c},growCost=(...a)=>dbl(a[0],growCost0(...a)),growCost0=(l,from=l.s.length,add=GROWSEG)=>{const c={p:add*(4+from)};if(l.d=='thorn')c.p+=2*(max(0,from+add-NEWSEG)**2-max(0,from-NEWSEG)**2);return l.d=='thorn'?{c:c.p*5,p:c.p*3}:l.d=='shell'?shellC(c):c},hardCost=l=>dbl(l,hardCost0(l)),hardCost0=l=>({c:round((l.d=='thorn'?60:15)*1.6**l.t)}),powCost=l=>dbl(l,powCost0(l)),powCost0=l=>{const k=3*1.55**(l.e||0),c={p:round(30*k),f:round(15*k)};return l.d=='thorn'?{c:round(50*k),p:round(30*k)}:l.d=='shell'?{p:round(20*k),c:round(25*k)}:c},fixCost=k=>({p:k*10}),mouthUp=(m=S.mouth)=>{const n=round(30*1.6**(m.t-1));return{p:n,f:n}},teethUp=(k='h',m=S.mouth)=>({c:round(18*1.7**(tooth(k,m)-1))}),gutCost=q=>{const lv=S.gut[q];if(!lv){const c={};for(const k of['p','f','c'])if(k!=q&&S.gut[k])c[k]=30;return c}const n=lv?round(40*1.6**(lv-1)):30;return q=='c'?{p:n,f:n}:q=='p'?{p:n,f:ceil(n/2)}:{f:n,p:ceil(n/2)}},M2COST={p:60,f:60},SPIKEDUR=1.4/* every spike takes this much more punishment before it breaks, at any toughness */,wearMax=l=>frail(l)*segHp(l)*3,mendCost=l=>{const w=(l.wr||[]).reduce((a,v)=>a+(v||0),0);return{c:ceil(w/5),p:ceil(w/25)}},condition=l=>max(0,1-max(0,...(l.wr||[]).map(v=>v||0))/wearMax(l));
-const bodyCost=()=>{const m=1.9**bsize();return{p:round(150*m),f:round(200*m),c:round(30*m)}},nestCost=n=>{const m=2**(n.lv||0);return{p:120*m,f:250*m,c:50*m}};
+const bodyCost=()=>{const m=1.9**bsize();return{p:round(150*m),f:round(200*m),c:round(30*m)}},nestCost=n=>{const m=2**(n.lv||0)*(1+.5*((n.rm?.length||1)-1));return{p:120*m,f:250*m,c:50*m}};
 const local=e=>[cam.x+(e.clientX-W/2)/Z,cam.y+(e.clientY-H/2)/Z];
 function openWork(mode){if(dead||!inside())return;begin();ws={sel:null,mode:mode=='nest'?'nest':'body',draft:null,drag:null,ph:round(min(H*.58,480))};stick=null;keys={};P.vx=P.vy=0;P.a=-Math.PI/2;bankIt();$('#ws').style.setProperty('--ph',ws.ph+'px');document.body.classList.add('working');const u=mode!='nest'&&S.ui;if(u){const l=S.limbs[u.ix];Object.assign(ws,{mode:u.m=='limb'&&!l?'list':u.m,sel:u.m=='limb'&&l||null,acc:u.acc,kid:u.kid})}wsUI();if(u)$('#w-body').scrollTop=u.y}
 function closeWork(){rushStop();dropDraft();if(ws&&ws.mode!='nest'){const m={body:'body',shape:'body',mouth:'mouth',m2:'mouth',gutlist:'gutlist',gut:'gutlist',limb:'limb'}[ws.mode]||'list';S.ui={m,ix:m=='limb'?S.limbs.indexOf(ws.sel):-1,acc:ws.acc,kid:ws.kid,y:$('#w-body').scrollTop}}ws=null;document.body.classList.remove('working');P.a=-.2;hud();save()}
@@ -1568,7 +1615,7 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
   +card('eat','What you eat',eatLine(),ws.eat?'Close':'Change',false)+(ws.eat?eatForm():'')
   +card('diet','Belly ratio',dietLine(),ws.diet?'Close':'Change',false)+(ws.diet?dietForm():'')
   +card('egg','Lay an egg here',`Hatches at dawn with part of you. This nest has ${eggsHere()} of ${eggMax()}.${eggsHere()<eggMax()&&!can(EGG)?` Bring ${lack(EGG)} to this nest.`:''}${S.babies.length?'':' If you die now, it is over.'}`,chips(EGG),eggsHere()>=eggMax()||!can(EGG))
-  +buy('nest',`Nest to level ${(n.lv||0)+2}`,'A wider wall, faster healing and one more egg.',nestCost(n))}
+  +wallPanel(n)+Object.entries(NUP).filter(([k,u])=>(n[k]||0)<u.max).map(([k,u])=>buy('w'+k,u.max>1?`${u.n} ${(n[k]||0)+1}`:u.n,u.d,upCost(n,k))).join('')+buy('nest',`Nest to level ${(n.lv||0)+2}`,'Every room wider, faster healing and one more egg.',nestCost(n))}
  else if(ws.mode=='body'){h=`<p id="w-say"><b>Body, size ${bsize()+1}</b> You burn <u class="cal">${cps(upkeep())} cal/s</u> in all.</p>`
   +buy('body',`Grow to size ${bsize()+2}`,`+40 life, +40 calories, +60 belly, +2 limb slots, a bigger body and a wider view, then reshape.<span class="burn">Burn ${cps(upkeep())} → <b>${cps(upkeepAt(bsize()+1))} cal/s</b></span>`,bodyCost())
   +Object.entries(ARM).map(([k,A])=>{const on=S.armor?.t==k,v=on?S.armor.lv:0,desc=`${round(A.red(v+1)*100)}% less damage from attackers${on?` (now ${round(A.red(v)*100)}%)`:''}. ${k=='shell'?'Heavy, mended with calcium.':'Light, mended with protein.'}${!on&&S.armor?' <b>Replaces what you wear.</b>':''}`;return v>=ARMMAX?card('none',`${A.n}, level ${v}`,'As strong as it gets.','Max',true):buy('arm:'+k,on?`${A.n}, ${v} to ${v+1}`:A.n,desc,A.cost(v))}).join('')
@@ -1658,7 +1705,10 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='nvis'){if(order('night vision',NVIS,{t:'nvis'}))done()}
  else if(a=='resist'){if(order('poison resistance',resCost(S.resist||0),{t:'resist'}))done()}
  else if(a=='body'){if(order('bigger body',bodyCost(),{t:'body'}))done()}
- else if(a=='nest'){const n=S.nests[P.in];if(spend(nestCost(n))){n.lv=(n.lv||0)+1;n.y-=45;done()}}
+ else if(a=='nest'){const n=S.nests[P.in];if(spend(nestCost(n))){n.lv=(n.lv||0)+1;n.y=min(n.y,floorY(n.x)-hr(n)+28);done()}}
+ else if(a=='wmat'){const n=S.nests[P.in];if(wmat(n)!=k&&spend(matCost(n,k))){n.mat=k;n.dmg={};n.br={};done()}}
+ else if(a=='room'){const n=S.nests[P.in];if(n.rb)return wsSay('<b>A room is already going up.</b>');if(spend(roomCost(n))){n.rb={g:k.split('_').map(Number),t:0};done()}}
+ else if(/^w(thick|rg|acid|abs|see)$/.test(a)){const n=S.nests[P.in],u=a.slice(1);if((n[u]||0)<NUP[u].max&&spend(upCost(n,u))){n[u]=(n[u]||0)+1;done()}}
  else if(a=='m2'){if(!slotOpen().length)return wsSay('<b>No free slot.</b>');wsMode('m2')}else if(a=='m2drop'){if(sure!=id){ws.sure=id;return wsUI()}S.m2=null;delete S.mouth2;S.plan=(S.plan||[]).filter(o=>!/^(mup2|tup2)$/.test(o.job.t));done()}else if(a=='tab')wsMode({body:'body',mouth:'mouth',gut:'gutlist',limbs:'list'}[k]);else if(a=='mouth')wsMode('mouth');else if(a=='gutm')wsMode('gut',{q:k});
  else if(a=='gut'){if(order(GUT[k].toLowerCase(),gutCost(k),{t:'gut',k}))done()}
  else if(a=='gdrop'){if(sure!=id){ws.sure=id;return wsUI()}S.gut[ws.q]=0;wsMode('gutlist');save()}else if(a=='limb')wsMode('limb',{sel:S.limbs[+k]});
