@@ -142,6 +142,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #w-body .upart>small{display:block;padding:0 4px 4px;font-size:12px}#w-body .upart .ups button small{display:block;font-size:11px;line-height:1.2}#w-body .upart .ups button.now{border-color:#07263a;background:#dff3ff}
 #w-body .rgrid{display:grid;grid-template-columns:repeat(5,44px);gap:4px;justify-content:center;margin:2px 0 6px}#w-body .rgrid>*{width:44px;height:44px;border-radius:50%;box-sizing:border-box}#w-body .rgrid button{border:2px dashed #07263a66;background:#fff;font:700 20px system-ui;color:#07263a;padding:0}#w-body .rgrid .room{background:#9fd4f5;border:3px solid #07263a}#w-body .rgrid .wip{background:#fff;border-style:dashed}
 #acts #b-found span{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}#acts #b-found s{text-decoration:none;font-size:11px;border-radius:8px;padding:0 5px;color:#fff}#acts #b-found s.rp{background:#c9314f}#acts #b-found s.rf{background:#2f8f3e}
+/* slim top bar: the rest is a tap away */
+#stat{width:150px;padding:6px 8px;border-radius:14px;background:#07263ac9;pointer-events:auto}
+#stat #zone{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stat #hp,#stat #en,#stat #st,#stat #bl{height:13px;margin:3px 0 0}
+#stat #hp b,#stat #en b,#stat #bl b{font-size:10px;line-height:13px}
+#stat #st{height:5px}#stat #st b{display:none}
+#stat #grow{font-size:11px;line-height:1.25;margin-top:3px}
+#stat #when,#stat #food,#stat #moon{display:none}
+#stat.open{width:196px}#stat.open #zone{white-space:normal;font-size:15px}#stat.open #when,#stat.open #food,#stat.open #moon{display:block;font-size:12px}
+#nestbox{width:auto;min-width:74px;padding:5px 6px;background:#07263ac9;font-size:12px;top:122px}
+#nestbox b,#nestbox em{display:none}#nestbox s{margin:2px 0;font-size:12px;line-height:17px;gap:8px}#nestbox small{display:block;font-size:11px;text-align:center;opacity:.85}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
@@ -1869,10 +1880,10 @@ $('#d-c').onclick=e=>{const b=e.target.closest('button');if(b){S.nests[P.in].c=+
 
 /* ---------- Screen ---------- */
 function hud(){if(!P)return;const set=(q,t)=>{const e=$(q);if(e.textContent!=t)e.textContent=t};
- set('#zone',zone(P.x));set('#when',`Day ${S.day}\n${depthM(P.y)} m deep, ${landM(P.x)} m from land`);set('#moon',moon()[0]);const hp=max(0,ceil(S.hp)),en=ceil(S.cal);$('#hp i').style.width=hp/hpMax()*100+'%';$('#hp').className=hp<hpMax()*.35?'low':'';set('#hp b',`Life ${hp}`);$('#en i').style.width=S.cal/calMax()*100+'%';$('#en').className=S.cal<25?'low':'';set('#en b',`Calories ${en}  (-${cps(upkeep())}/s)`);$('#st i').style.width=S.st/stMax()*100+'%';set('#st b','Stamina');
+ set('#zone',zone(P.x));set('#when',`Day ${S.day}\n${depthM(P.y)} m deep, ${landM(P.x)} m from land`);set('#moon',moon()[0]);const hp=max(0,ceil(S.hp)),en=ceil(S.cal);$('#hp i').style.width=hp/hpMax()*100+'%';$('#hp').className=hp<hpMax()*.35?'low':'';set('#hp b',`Life ${hp}`);$('#en i').style.width=S.cal/calMax()*100+'%';$('#en').className=S.cal<25?'low':'';set('#en b',$('#stat').classList.contains('open')?`Calories ${en}  (-${cps(upkeep())}/s)`:`Cal ${en} · -${cps(upkeep())}/s`);$('#st i').style.width=S.st/stMax()*100+'%';set('#st b','Stamina');
  const raw=total(S.carry)+rk(),cap=max(belly(),raw);document.querySelectorAll('#bl i').forEach((e,i)=>e.style.width=S.carry['pfc'[i]]/cap*100+'%');set('#bl b',`Belly ${round(min(raw,belly()))} of ${belly()}`+(sackFood()>=1?`, pouch ${round(sackFood())}`:'')+(rk()>=1||S.haul?`, rocks ${floor(rk())}${S.haul?` +${floor(S.haul)}`:''}`:''));
  const fd=$('#food'),leg='<s style="color:#ff8fa0">protein</s> <s style="color:#8be36a">fibre</s> <s style="color:#c3a8ff">calcium</s>';if(fd.innerHTML!=leg)fd.innerHTML=leg;
- const nb=$('#nestbox'),B=bank();nb.hidden=!(!ws&&!dc&&!dead&&inside());if(!nb.hidden){const h=`<b>This nest</b>Level ${(S.nests[P.in].lv||0)+1}<s class="rp"><span>Protein</span>${floor(B.p)}</s><s class="rf"><span>Fibre</span>${floor(B.f)}</s><s class="rc"><span>Calcium</span>${floor(B.c)}</s>${S.nests[P.in].rocks>=1?`<s><span>Rocks</span>${floor(S.nests[P.in].rocks)}</s>`:''}Eggs ${eggsHere()} of ${eggMax()}<em>Tap to open</em>`;if(nb.innerHTML!=h)nb.innerHTML=h}
+ const nb=$('#nestbox'),B=bank();nb.hidden=!(!ws&&!dc&&!dead&&inside());if(!nb.hidden){const k=v=>v>=10000?`${floor(v/1000)}k`:floor(v),row=(c,l,v)=>`<s class="${c}"><span>${l}</span>${k(v)}</s>`,h=row('rp','P',B.p)+row('rf','F',B.f)+row('rc','C',B.c)+(S.nests[P.in].rocks>=1?row('','Rock',S.nests[P.in].rocks):'')+`<small>Eggs ${eggsHere()}/${eggMax()}</small>`;nb.setAttribute('aria-label','This nest: tap to open');if(nb.innerHTML!=h)nb.innerHTML=h}
  wsStats();
  const n=isNight(),q=n?(S.t-DAY-DUSK)/NIGHT:S.t/(DAY+DUSK);$('#dial').style.setProperty('--p',(100-q*100).toFixed(1)+'%');$('#dial').className=n?'night':S.t>DAY?'dusk':'';
  const free=started&&!ws&&!dc&&!dead,pill=$('#pill');pill.hidden=!(free&&S.t>=DAY);if(!pill.hidden)set('#pill',n?`Night, dawn in ${ceil(LEN-S.t)}s`:`Dark in ${ceil(DAY+DUSK-S.t)}s`);
@@ -1893,7 +1904,7 @@ $('#b-repair').onclick=()=>{wake();begin();if(!inside())return;const c=repairCos
 $('#b-fire').onclick=()=>{wake();begin();S.fire=S.fire===false;save();hud()};
 $('#b-eat').onclick=()=>{wake();begin();if(inside())P.meal=!P.meal};
 
-$('#nestbox').onclick=()=>openWork('nest');
+$('#nestbox').onclick=()=>openWork('nest');$('#stat').onclick=e=>{if(!e.target.closest('button'))$('#stat').classList.toggle('open')};
 $('#b-sleep').onclick=()=>{wake();if(!inside())return;if(!isNight())return;P.nap=false;const left=LEN-S.t;bankIt();let need=upkeep()*left*.6,used=0;const from=min(need,S.cal);S.cal-=from;used=feed(calMax()-S.cal);if(S.cal>0)S.hp=min(hpMax(),S.hp+left*3);growTick(left*2);mendTick(left*2);dawn();toast(used>=1?`You slept. It cost ${round(used)} stored food.`:'You slept on an empty store.');hud()};
 
 /* ---------- Run ---------- */
