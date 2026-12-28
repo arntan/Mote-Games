@@ -337,7 +337,7 @@ function biteLimb(l,i,dmg,who,sever){l.fl=.25;if(l.d=='thorn'){l.wr=l.wr||[];i=m
  if(sever&&!l.t&&i<l.s.length)return lose(l,max(0,i),who);
  if(i>=h)return lose(l,i,who);
  l.hp=(l.hp??segHp(l))-dmg;note(120,.08,.05,'square',80);flash(dmg*.6);
- if(l.hp<=0){l.k++;l.hp=segHp(l)*(l.d=='thorn'?3:1);float(P.x,P.y-30,'Section hurt',RED);tip('hurt','A grey section is hurt and does nothing. Regrow it at home. Bitten again, it is gone for good.')}}
+ if(l.hp<=0){l.k++;l.hp=segHp(l)*(l.d=='thorn'?3:1);float(P.x,P.y-30,'Section hurt',RED);tip('hurt','A darkened section is hurt and does nothing. Regrow it at home. Bitten again, it is gone for good.')}}
 /* what gets bitten off takes its attachments with it, and sinks as a visible piece */
 let severed=[];
 function cutOff(l,i){const w=l.w&&l.w.length?l.w:null;if(!w)return false;const n=l.s.length,h=max(1,healthy(l)),pts=w.slice(i).map(p=>[...p]);if(!pts.length)return false;
@@ -1061,11 +1061,17 @@ function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s?.v==7
 /* ---------- Drawing ---------- */
 const mix=(a,b,t)=>{const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),A=h(a),B=h(b);return'#'+A.map((v,i)=>round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 function sea(){const d=clamp((P.y-600)/7000+max(0,cam.x)/40000,0,1),s=clamp(-cam.x/7800,0,1);return[mix(mix('#24b3b0','#132a63',d),'#6fd6c4',s*.7),mix(mix('#1a9aa0','#0e1f4d',d),'#4cc4b4',s*.7)]}
+/* 0 light bruise, 1 heavy bruise, 2 maroon, 3 brown, 4 black with red */
+const HURTC=['#ffb0c2','#f0648c','#9d2145','#74401f','#2b0d09'];
+function sevAt(l,i,h){if(l.d=='thorn'){const w=(l.wr?.[i]||0)/wearMax(l);return w<=0?-1:w<.2?0:w<.4?1:w<.6?2:w<.8?3:4}
+ if(i>=h)return min(4,2+i-h);if(i==h-1&&l.hp!=null&&l.hp<segHp(l)-.5)return l.hp>segHp(l)*.5?0:1;return -1}
 function limbDraw(q,l,pts,sel){const n=l.s.length,h=n-l.k,th=1+min(3,l.t)*.14;if(!pts||!pts.length||!n)return;
- const col=i=>ws&&i>=h?'#e5484d':sel?FOOD:l.fl>0?RED:i>=h?'#9a7f8c':'#fff';
- if(l.d=='tentacle'||l.d=='whip'){organic(q,l,pts,col,th);if((l.ad||[]).includes('pincer')&&pts.length){const e=pts[pts.length-1],o=pts[max(0,pts.length-2)],a=pts.length>1?atan2(e[1]-o[1],e[0]-o[0]):P.a+l.a,open=l.snap>time?.1:.55+.2*Math.sin(time*4);q.lineCap='round';
+ /* the worse a section is, the darker: pink, maroon, brown, then near-black flecked with red */
+ const col=i=>{if(l.fl>0&&!ws)return RED;const v=sevAt(l,i,h);return v<0?(sel?FOOD:'#fff'):HURTC[v]};
+ const flecks=()=>pts.forEach((p,i)=>{if(i<n&&sevAt(l,i,h)==4){const r=2.6*th;dot(p[0]-r*.5,p[1]-r*.4,r*.8,'#e3242b',q);dot(p[0]+r*.9,p[1]+r*.7,r*.5,'#e3242b',q)}});
+ if(l.d=='tentacle'||l.d=='whip'){organic(q,l,pts,col,th);flecks();if((l.ad||[]).includes('pincer')&&pts.length){const e=pts[pts.length-1],o=pts[max(0,pts.length-2)],a=pts.length>1?atan2(e[1]-o[1],e[0]-o[0]):P.a+l.a,open=l.snap>time?.1:.55+.2*Math.sin(time*4);q.lineCap='round';
    for(const[W2,C2]of[[10,INK],[5,col(0)]]){q.strokeStyle=C2;q.lineWidth=W2;for(const m of[-1,1]){q.beginPath();q.moveTo(...e);q.quadraticCurveTo(e[0]+cos(a+m*(open+.35))*16,e[1]+sin(a+m*(open+.35))*16,e[0]+cos(a+m*open*.3)*24,e[1]+sin(a+m*open*.3)*24);q.stroke()}}}return}
- if(l.d=='paddle')return fan(q,l,pts,col,th);
+ if(l.d=='paddle'){fan(q,l,pts,col,th);flecks();return}
  const shape=(i,w)=>{const[x,y]=pts[i],[ox,oy]=i?pts[i-1]:[x-cos(0),y],a=i?atan2(y-oy,x-ox):atan2(pts[min(1,n-1)][1]-y,pts[min(1,n-1)][0]-x),c=cos(a),s=sin(a),t=1-i/(n+3),L=(u,v,m)=>{const X=x+u*c-v*s,Y=y+u*s+v*c;m?q.moveTo(X,Y):q.lineTo(X,Y)};
   if(l.d=='paddle'){disc(q,x,y,(5+5*t)*th+w)}
   else if(l.d=='blade'){const z=(7+6*t)*th+w*1.3;L(-8-w,-z,1);L(14+w*1.5,0);L(-8-w,z);q.closePath()}
@@ -1078,9 +1084,10 @@ function limbDraw(q,l,pts,sel){const n=l.s.length,h=n-l.k,th=1+min(3,l.t)*.14;if
   else if(l.d=='tentacle'){const z=Math.sin(i*1.1+time*3)*3;disc(q,x-s*z,y+c*z,(6*t+2.5)*th+w);if(i)disc(q,(x+ox)/2,(y+oy)/2,(5*t+2.2)*th+w);if(i==n-1)disc(q,x+c*7,y+s*7,3+w)}
   else if(l.d=='sucker'){disc(q,x,y,(i%2?4:8+2*t)*th+w)}
   else{const k=(i%2?1:-1)*7*th,X=x-s*k,Y=y+c*k;disc(q,X,Y,4.5*th+w);disc(q,(X+ox)/2,(Y+oy)/2,3.6*th+w)}};
- if(l.d=='thorn'){spike(q,l,pts,col,sel);(l.wr||[]).forEach((v,i)=>{if(i<n&&v>wearMax(l)*.3){const[x,y]=pts[i];q.strokeStyle=v>wearMax(l)*.65?'#ff3b5c':INK;q.lineWidth=2;q.beginPath();q.moveTo(x-4,y-5);q.lineTo(x+1,y-1);q.lineTo(x-2,y+2);q.lineTo(x+4,y+5);q.stroke()}});return}
+ if(l.d=='thorn'){spike(q,l,pts,col,sel);flecks();(l.wr||[]).forEach((v,i)=>{if(i<n&&v>wearMax(l)*.3&&v<wearMax(l)*.6){const[x,y]=pts[i];q.strokeStyle=INK;q.lineWidth=2;q.beginPath();q.moveTo(x-4,y-5);q.lineTo(x+1,y-1);q.lineTo(x-2,y+2);q.lineTo(x+4,y+5);q.stroke()}});return}
  q.fillStyle=INK;q.beginPath();for(let i=0;i<n;i++)shape(i,2.4);q.fill();
  for(let i=0;i<n;i++){q.fillStyle=col(i);q.beginPath();shape(i,0);q.fill();if(l.d=='sucker'&&i%2==0)dot(...pts[i],3*th,INK,q);if(l.t&&i<h&&l.d!='whip')dot(...pts[i],min(4,1.2+l.t*.5),l.t>1?'#b388ff':'#7ad7ff',q)}
+ flecks();
  if(isArm(l)&&h>0)(l.ad||[]).forEach((k,j)=>{if(k=='shooter'){const sc=th*min(1.2,.6+.14*adLv(l,j)),{p,q:a}=armPoint(l,pts,j),c=cos(a),sn=sin(a),at=(u,v)=>[p[0]+(u*c-v*sn)*sc,p[1]+(u*sn+v*c)*sc],
    /* one clean shape in your own colour: a round sac that fills out as it is loaded, drawing into a snout */
    f=pts===l.w?min(1,rk()/6):.5,r=12+2.5*f+.3*sin(time*3+j*2),
@@ -1112,9 +1119,12 @@ function fan(q,l,pts,col,th){const n=pts.length,e=pts[n-1],o=n>1?pts[n-2]:[e[0]-
 function spike(q,l,pts,col,sel){const n=pts.length,end=n<2?l.dir??P.a+l.a:atan2(pts[n-1][1]-pts[0][1],pts[n-1][0]-pts[0][0]),c=cos(end),sn=sin(end),a=()=>end;
  const root=[pts[0][0]-c*TH,pts[0][1]-sn*TH],tip=[pts[n-1][0]+c*6,pts[n-1][1]+sn*6],base=3+min(5,l.t*.8+(l.e||0)*.6),W_=i=>base*(1-(i+1)/(n+1+10/SPK))+.5;
  const L=(p,w)=>[p[0]-sn*w,p[1]+c*w],shape=(list,fill)=>{q.fillStyle=fill;q.beginPath();list.forEach((p,i)=>q[i?'lineTo':'moveTo'](...p));q.closePath();q.fill()};
- const body=[L(root,base),tip,L(root,-base)],flat=col(0)=='#fff';
+ const body=[L(root,base),tip,L(root,-base)],own=l.fl>0&&!ws?RED:sel?FOOD:null,flat=!own;
  q.strokeStyle=INK;q.lineWidth=5;q.lineJoin='miter';q.beginPath();body.forEach((p,i)=>q[i?'lineTo':'moveTo'](...p));q.closePath();q.stroke();
- shape(body,flat?'#f6efd9':col(0));if(flat)shape([root,tip,L(root,-base)],'#cdbf98');
+ shape(body,own||'#f6efd9');if(flat)shape([root,tip,L(root,-base)],'#cdbf98');
+ /* each cracked section darkens in its own stretch of the spike */
+ q.save();q.beginPath();body.forEach((p,i)=>q[i?'lineTo':'moveTo'](...p));q.closePath();q.clip();
+ pts.forEach((p,i)=>{const v=sevAt(l,i,n-l.k);if(v<0)return;const U=k=>(pts[k][0]-root[0])*c+(pts[k][1]-root[1])*sn,u=U(i),A=i?(U(i-1)+u)/2:-4,B=i==n-1?u+40:(u+U(i+1))/2+.5,at=(d,w)=>[root[0]+d*c-w*sn,root[1]+d*sn+w*c];shape([at(A,base+3),at(B,base+3),at(B,-base-3),at(A,-base-3)],HURTC[v])});q.restore();
  /* collar where it is set into the body */
  const k=[root[0]+c*5,root[1]+sn*5];q.strokeStyle=INK;q.lineWidth=7;q.beginPath();q.moveTo(...L(k,base+1));q.lineTo(...L(k,-base-1));q.stroke();q.strokeStyle='#a8936a';q.lineWidth=3.5;q.stroke();
  for(let i=n-l.k;i<n;i++)dot(...pts[i],W_(i)*.6,'#9a7f8c',q);
