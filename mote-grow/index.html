@@ -394,7 +394,7 @@ const PLANT_MIX={shore:'grass grass lime pod',shallows:'grass grass grass lime p
 function tuft(i){const fixed=i==4||i==-6,r=rng(S.seed,i,77),q=r(),X=i*70,b=biome(X);if(q<BARE[b]-(rich(X)-1)*.1&&!fixed)return null;const x=X+r()*50;if(x<SHORE)return null;let t=grass.get(i);if(!t){let type;
  if(fixed)type='lime';else if(b=='home')type=q<.68?'grass':q<.79?'kelp':q<.88?'pod':q<.94?'lime':'anemone';else type=pick2(r,PLANT_MIX[b].split(' '));
  if(!fixed&&abs(x)>900&&r()<HOSTILE[b])type=pick2(r,['snapper','lasher','spore']);const p=PLANTS[type];t={x,y:floorY(x),h:p.h[0]+r()*p.h[1],left:1,i,type};grass.set(i,t)}return t}
-const leaf=t=>t.type=='grass'||t.type=='kelp'||t.type=='lasher'?'green':t.type=='lime'||t.type=='spore'?'lime':'pod';
+const leaf=t=>t.type=='anemone'?'meat':t.type=='grass'||t.type=='kelp'||t.type=='lasher'?'green':t.type=='lime'||t.type=='spore'?'lime':'pod';
 /* push into the ground with your mouth and it gives way, leaving a tunnel your size */
 const crumb={},bitAt={};
 function digging(dt){if(S.dig){S.tun=S.tun||{};for(const k in S.dig){const x=k*12;for(let y=baseY(x);y<baseY(x)+S.dig[k];y+=CELL/2)if(S.dig[k]>4)S.tun[ck(x,y)]=1}delete S.dig;homesAt=0}
@@ -431,8 +431,9 @@ function swimTo(nx,ny,dt){const now=stuckIn(P.x,P.y);
  if(!stuckIn(nx,P.y))P.x=nx;else if(!stuckIn(P.x,ny))P.y=ny}
 function graze(dt){const mx=P.x+cos(P.a)*(rad()+2),my=P.y+sin(P.a)*(rad()+2);for(let i=floor((P.x-320)/70);i<=(P.x+320)/70;i++){const t=tuft(i);if(!t||t.left<=.05)continue;
   const at=(x,y,r)=>abs(x-t.x)<14+r&&y>t.y-t.h*t.left-r&&y<t.y+10,K=leaf(t),Y=PLANTS[t.type].y*rich(t.x);plantMind(t,dt);let e=0,cut=0;
-  if(t.type=='anemone'&&at(P.x,P.y,rad()*.5)){poisonHurt(7,t.x,t.y-t.h);continue}
-  if(t.type!='anemone'&&!(t.type=='snapper'&&!t.shut)&&(at(mx,my,mouthR())||mouthPts().some(m=>at(m[0],m[1],mouthR())))){if(edible({k:K})){const all=mouthPts(),mm=mouthFor(max(0,all.findIndex(m=>at(m[0],m[1],mouthR()))),all);e=(.6+.3*mm.t)*chewUp(MATOF[K],mm)*solid(K,mm)}else if(!leaves({k:K}))tip('gut'+K,`You have no ${GUT[MATOF[K]].toLowerCase()} to eat that. Tap Grow at home to get one.`)}
+  if(t.type=='anemone'&&at(P.x,P.y,rad()*.5))poisonHurt(7,t.x,t.y-t.h);
+  if((at(mx,my,mouthR())||mouthPts().some(m=>at(m[0],m[1],mouthR())))){if(edible({k:K})){const all=mouthPts(),mm=mouthFor(max(0,all.findIndex(m=>at(m[0],m[1],mouthR()))),all);e=(.6+.3*mm.t)*chewUp(MATOF[K],mm)*solid(K,mm)}else if(!leaves({k:K}))tip('gut'+K,`You have no ${GUT[MATOF[K]].toLowerCase()} to eat that. Tap Grow at home to get one.`)}
+  if(t.type=='anemone'&&e&&max(tooth('i'),hardest())<3){e*=.25;if((t.sting||0)<time){t.sting=time+1.2;poisonHurt(5,t.x,t.y-t.h);P.vx-=cos(P.a)*240;P.vy-=sin(P.a)*240;float(t.x,t.y-t.h-14,'Stings! Tougher teeth help','#ffe278')}}
    if(cut){const q=min(t.left,dt*cut*.8);t.left-=q;t.cut=(t.cut||0)+q*Y;while(t.cut>2){t.cut-=2;food.push({k:K,x:t.x,y:t.y-t.h*.6,vx:random()*160-80,vy:-30-random()*80,v:2,r:4.5,l:18})}}
   if(e){const q=min(t.left,dt*e*.8);t.left-=q;gain(K,q*Y);if(random()<dt*14)pop(t.x,t.y-t.h*t.left,1,'#8be36a',60)}}
  for(const t of grass.values())if(t.left<1)t.left=min(1,t.left+dt/360)}
@@ -494,7 +495,7 @@ function spawn(dt){const v=view(),put=(k,x,y,D)=>{if(livesAt(k,x))spawnCrit(k,x,
 
 const HARD={snail:3,hermit:3,urchin:3,turtle:4,crab:4,lobster:4};
 function hurt(c,d,x,y,breaks){if(c.gone)return;const say=s=>{if((c.said||0)<time){c.said=time+.9;float(c.x,c.y-c.R-14,s)}},at=x!=null;
- if(c.hide)return;if(c.clamp&&breaks!='slam')return say('Clamped tight');if(c.cloak>0)return say('Cloaked');if(HARD[c.k]&&!breaks)return say('Too hard');
+ if(c.hide)return;if(c.clamp&&breaks!='slam'){if(!breaks||hardest()<3)return say('Clamped: needs crushers 3');d*=.5}if(c.cloak>0)return say('Cloaked');if(HARD[c.k]&&!breaks)return say('Too hard');
  if(c.k=='ram'&&at){if(c.st=='daze')d*=2.5;else if(abs(norm(atan2(y-c.y,x-c.x)-c.a))<1.35)return say('Blocked')}
  if(c.k=='urchin'&&at){if(c.st=='spiny')return say('Too spiny');d*=1.6}
  if(c.k=='crab'&&breaks!='slam'){let b,bd=18*c.sc;if(at)for(const m of c.arms)for(const p of m.p){const z=dist(x,y,p[0],p[1]);if(z<bd){bd=z;b=m}}
@@ -571,7 +572,7 @@ flounder:W_('Flounder','shallows sand',40,15,190,{floor:1},
  (c,K)=>{if(c.tm>0){c.st='retreat';c.x+=cos(c.a)*c.v*K.dt;c.y=floorY(c.x)-c.R-20*min(1,c.tm)}else{onBed(c);c.st='wait';if(!K.safe&&K.dP<rad()+55){c.tm=1.3;c.a=c.x>P.x?0:Math.PI;pop(c.x,c.y,8,'#e8c98a',70)}}}),
 geel:W_('Garden eel','shallows sand',18,7,0,{max:7,group:4,floor:1,root:1},
  (c,L)=>{const h=(c.up??1)*L.R*5;if(h<4){L.d(0,4,5,INK);return}const p=[0,1,2,3,4].map(i=>[sin(time*2+c.t+i*.8)*4*i/4,4-h*i/4]);L.l(p,INK,L.R+4);L.l(p,'#f4e285',L.R);L.d(p[4][0]+3,p[4][1],2,INK)},
- (c,K)=>{onBed(c);const scared=!K.safe&&K.dP<rad()+110;c.up=clamp((c.up??1)+(scared?-4:.6)*K.dt,0,1);c.hide=c.up<.15;c.st=c.hide?'wait':'eat'}),
+ (c,K)=>{onBed(c);const scared=!K.safe&&K.dP<rad()+110;c.up=clamp((c.up??1)+(scared?-4:.6)*K.dt,.35,1);c.hide=false;c.st=c.hide?'wait':'eat'}),
 wrasse:W_('Cleaner wrasse','shallows home reef',14,8,120,{max:1},
  (c,L)=>{L.b([[0,0,L.R],[-L.R*.9,0,L.R*.7]],'#4cc9f0');L.l([[L.R,0],[-L.R*1.5,0]],INK,3);L.t([[-L.R*1.4,0],[-L.R*2.4,-7],[-L.R*2.4,7]],'#3a86ff');L.e(L.R*.6,-3,2)},
  (c,K)=>{c.st='eat';if(!K.safe&&K.dP<260&&S.hp<hpMax()&&c.tm<=0){K.turn(K.to(P.x,P.y),4);K.go(c.v);if(K.dP<c.R+rad()+10){c.tm=6;S.hp=min(hpMax(),S.hp+8);float(P.x,P.y-24,'Cleaned +8','#8be36a')}}else K.wander(c.v*.35)}),
@@ -644,7 +645,7 @@ sting_:W_('Stingray','sand shallows',110,24,45,{floor:1,max:1},
  (c,K)=>{onBed(c);c.whip=max(0,(c.whip||0)-K.dt*2);if(!K.safe&&abs(P.x-c.x)<c.R+rad()&&P.y>c.y-80){c.st='hunt';if(c.cd<=0){c.cd=2.2;c.whip=1;poisonHurt(10,c.x,c.y)}}else{c.st='wait';if(sin(c.t*.3+c.R)>.6){c.st='wander';c.a=pace(c);c.x+=cos(c.a)*c.v*K.dt}}}),
 erupter:W_('Sand worm','sand vents',120,13,0,{bite:13,root:1,floor:1,max:1},
  (c,L)=>{const h=c.up||0;if(h<3){for(let i=0;i<3;i++)L.d(i*9-9,4-abs(sin(time*5+i))*(c.st=='stalk'?9:2),4,'#c9a86a');return}L.l([[0,6],[sin(time*4)*5,-h*.5],[0,-h]],INK,L.R*1.7+4);L.l([[0,6],[sin(time*4)*5,-h*.5],[0,-h]],'#d68c9a',L.R*1.7);L.d(0,-h,L.R,'#7a2e3a');for(let i=0;i<6;i++)L.d(cos(i)*7,-h+sin(i)*7,2.5,'#fff')},
- (c,K)=>{onBed(c);c.hide=!(c.up>10);const under_=!K.safe&&abs(P.x-c.x)<70&&P.y>c.y-190;if(c.st=='hunt'){c.up=min(150,(c.up||0)+420*K.dt);if(c.cd<=0&&abs(P.x-c.x)<c.R+rad()&&P.y>c.y-c.up-rad()){c.cd=3;hurtMe(c.dmg,c.x,c.y);push(c,300)}if(c.tm<=0)c.st='retreat'}else if(c.st=='stalk'){c.x+=clamp(P.x-c.x,-60,60)*K.dt;if(c.tm<=0){c.st='hunt';c.tm=1.1;note(70,.4,.1,'sawtooth',140);pop(c.x,c.y,14,'#c9a86a',120)}}else{c.up=max(0,(c.up||0)-160*K.dt);c.st=c.up?'retreat':'wait';if(under_&&c.cd<=0&&!c.up){c.st='stalk';c.tm=1}}}),
+ (c,K)=>{onBed(c);c.hide=false;const under_=!K.safe&&abs(P.x-c.x)<70&&P.y>c.y-190;if(c.st=='hunt'){c.up=min(150,(c.up||0)+420*K.dt);if(c.cd<=0&&abs(P.x-c.x)<c.R+rad()&&P.y>c.y-c.up-rad()){c.cd=3;hurtMe(c.dmg,c.x,c.y);push(c,300)}if(c.tm<=0)c.st='retreat'}else if(c.st=='stalk'){c.x+=clamp(P.x-c.x,-60,60)*K.dt;if(c.tm<=0){c.st='hunt';c.tm=1.1;note(70,.4,.1,'sawtooth',140);pop(c.x,c.y,14,'#c9a86a',120)}}else{c.up=max(0,(c.up||0)-160*K.dt);c.st=c.up?'retreat':'wait';if(under_&&c.cd<=0&&!c.up){c.st='stalk';c.tm=1}}}),
 tumbler:W_('Tumbler','sand abyss',70,14,0,{floor:1,sting:7,max:2},
  (c,L)=>{const q=c.roll||0;for(let i=0;i<11;i++){const a=q+i*.571;L.l([[0,0],[cos(a)*L.R*1.6,sin(a)*L.R*1.6]],INK,3)}L.b([[0,0,L.R*.9]],'#9c6644');L.d(cos(q)*6,sin(q)*6,3,'#ffd7ba')},
  (c,K)=>{c.vx_??=random()<.5?-40:40;c.vx_+=(floorY(c.x+12)-floorY(c.x-12))*9*K.dt;c.vx_+=sin(c.t*.4+c.R)*40*K.dt;c.vx_=clamp(c.vx_,-190,190);c.x+=c.vx_*K.dt;c.roll=(c.roll||0)+c.vx_*K.dt/c.R;onBed(c);c.a=c.vx_>0?0:Math.PI;c.st=abs(c.vx_)>90?'hunt':'wander'}),
@@ -682,7 +683,7 @@ vcrab:W_('Vent crab','vents',80,13,55,{floor:1,shell:8,bite:6,max:6,group:4},
  (c,K)=>{onBed(c);home_(c);if(!K.safe&&K.dP<150&&P.y>c.y-90){c.st='hunt';c.a=P.x>c.x?0:Math.PI;c.x+=cos(c.a)*c.v*K.dt;K.bite()}else{c.st='eat';c.a=c.x<c.hx+sin(c.t*.8+c.R)*60?0:Math.PI;c.x+=cos(c.a)*c.v*.4*K.dt}}),
 tube:W_('Tube worm','vents',28,9,0,{floor:1,root:1,max:8,group:5},
  (c,L)=>{const h=L.R*3,u=c.up??1;L.l([[0,6],[0,-h]],INK,L.R+6);L.l([[0,6],[0,-h]],'#e9ecef',L.R+2);for(let i=-3;i<=3;i++)L.l([[0,-h],[i*5*u+sin(time*4+i)*2,-h-18*u]],'#d00000',3.5)},
- (c,K)=>{onBed(c);const scared=!K.safe&&K.dP<rad()+90;c.up=clamp((c.up??1)+(scared?-6:.5)*K.dt,0,1);c.st=c.up<.3?'wait':'eat';if(!scared&&c.up>.9&&c.cd<=0){c.cd=8;crumbs(c,'scrap',2)}}),
+ (c,K)=>{onBed(c);const scared=!K.safe&&K.dP<rad()+90;c.up=clamp((c.up??1)+(scared?-6:.5)*K.dt,.35,1);c.st=c.up<.3?'wait':'eat';if(!scared&&c.up>.9&&c.cd<=0){c.cd=8;crumbs(c,'scrap',2)}}),
 magma:W_('Magma snail','vents',140,17,14,{floor:1,shell:12,max:2},
  (c,L)=>{for(const s of c.fire||[])L.w(s[0]-c.x,s[1]-c.y+6,5+sin(time*9+s[2])*2,'rgba(255,120,30,.8)');L.b([[L.R*.8,4,L.R*.45]],'#495057');L.b([[-2,-4,L.R]],'#212529');for(let i=0;i<4;i++)L.l([[-2,-4],[cos(i*1.7)*L.R*.8-2,sin(i*1.7)*L.R*.8-4]],'#ff5400',2.5)},
  (c,K)=>{onBed(c);c.a=pace(c);c.st='wander';c.x+=cos(c.a)*c.v*K.dt;c.fire=c.fire||[];if(c.tm<=0){c.tm=.9;c.fire.push([c.x,c.y,time])}c.fire=c.fire.filter(s=>time-s[2]<6);if(c.cd<=0&&!inside()&&c.fire.some(s=>dist(P.x,P.y,s[0],s[1])<rad()+5)){c.cd=1;hurtMe(5,c.x,c.y)}}),
