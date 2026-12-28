@@ -163,14 +163,27 @@ const INK='#08263a',FOOD='#ffe08a',RED='#ff3b5c';
 const DROP=10800,SHORE=-9000;
 const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 /* the sea bed is solid cells; S.tun lists the ones you have burrowed out */
-const CELL=18,ck=(x,y)=>floor(x/CELL)+','+floor(y/CELL),dug=(x,y)=>!!S?.tun?.[ck(x,y)],earth=(x,y)=>y>baseY(x)&&!dug(x,y);
+const CELL=18,ck=(x,y)=>floor(x/CELL)+','+floor(y/CELL),dug=(x,y)=>!!S?.tun?.[ck(x,y)]||y>0&&inCave(x,y),earth=(x,y)=>y>baseY(x)&&!dug(x,y);
 /* the surface under open water: the sea bed, or the bottom of a shaft open to the sky */
-function floorY(x){const y=baseY(x);if(!dug(x,y))return y;let j=floor(y/CELL);const i=floor(x/CELL);while(S.tun[i+','+j])j++;return j*CELL}
+function floorY(x){const y=baseY(x);if(!dug(x,y))return y;let j=floor(y/CELL);const i=floor(x/CELL);while(dug((i+.5)*CELL,(j+.5)*CELL))j++;return j*CELL}
 const under=()=>P.y>baseY(P.x)+40;
 /* four bands of ground, each needing harder teeth than the last */
 const BANDS=[{to:90,h:1,rate:1,ry:.5,col:'#c9a46a',dust:'#d9b56c'},{to:260,h:3,rate:.65,ry:.65,col:'#a98352',dust:'#a98352'},{to:620,h:5,rate:.42,ry:.85,col:'#6f5236',dust:'#8a6a48'},{to:1e9,h:8,rate:.3,ry:1.3,col:'#66727c',dust:'#c7d0d6'}];
 const bandAt=(x,y)=>BANDS.find(b=>y-baseY(x)<b.to);
-function baseY(x){let y=2700+sin(x*.0031)*55+sin(x*.0113)*22;
+/* every so often the bed rears up, falls away, or hides a cavern */
+const SEG=1600,feats=new Map;
+function feat(i){const seed=S?.seed||0,key=seed+':'+i;let q=feats.get(key);if(q)return q;const r=rng(seed,i,91),u=r(),c=i*SEG+800+(r()-.5)*240;
+ q={t:u<.36?'mesa':u<.68?'chasm':u<.88?'cave':'plain',c,w:r(),h:r()};
+ if(i==0)q={t:'chasm',c:1200,w:.5,h:.7};if(i==-1)q={t:'mesa',c:-1150,w:.6,h:.7};if(i==1)q={t:'cave',c:2400,w:.5,h:.5};feats.set(key,q);return q}
+/* ground under a nest you already had stays as it was */
+function calm_(x){if(S&&!S.flat&&S.nests?.length)S.flat=S.nests.map(n=>n.x);let k=1;for(const fx of S?.flat||[0])k=min(k,ease((abs(x-fx)-420)/260));return k}
+function relief(x,y){const q=feat(floor(x/SEG));if(q.t!='mesa'&&q.t!='chasm'||y<600)return 0;const u=abs(x-q.c);
+ const w=q.t=='mesa'?260+q.w*240:190+q.w*190,d=ease((w-u)/150);if(!d)return 0;const lumps=sin(x*.021)*22+sin(x*.057)*9;
+ return(q.t=='mesa'?-min(550+q.h*650,(y-450)*.75):600+q.h*700)*d*calm_(x)+lumps*d*calm_(x)}
+const caveAt=q=>({x:q.c,y:rawY(q.c)+300,rx:330,ry:160});
+function inCave(x,y){const q=feat(floor(x/SEG));if(q.t!='cave'||calm_(q.c)<1)return false;const c=caveAt(q),u=(x-c.x)/c.rx,v=(y-c.y)/c.ry;return u*u+v*v<1||abs(x-c.x)<100&&y<c.y&&y>c.y-420}
+const baseY=x=>{const y=rawY(x);return max(y+relief(x,y),70)};
+function rawY(x){let y=2700+sin(x*.0031)*55+sin(x*.0113)*22;
  if(x<0)y+=x*.285;else{y+=x*.04;for(let i=1,n=floor((x+400)/DROP);i<=n;i++)y+=2400*ease((x-i*DROP+600)/1800)}
  return max(y,70)}
 const tier=x=>max(0,floor((x+200)/DROP));
@@ -426,7 +439,7 @@ function moveSack(dt){const R=sackR();let lx=P.x,ly=P.y;P.trail.forEach((q,i)=>{
 const PLANTS={grass:{h:[30,45],y:14},kelp:{h:[130,110],y:30},pod:{h:[34,16],y:12},lime:{h:[22,14],y:14},anemone:{h:[28,16],y:12},snapper:{h:[34,14],y:36},lasher:{h:[60,30],y:30},spore:{h:[30,14],y:32}};
 const PLANT_MIX={shore:'grass grass lime pod',shallows:'grass grass grass lime pod kelp',reef:'anemone anemone lime lime pod grass',kelp:'kelp kelp kelp kelp grass pod',sand:'grass lime lime pod',deep:'pod pod lime anemone grass',vents:'lime lime lime anemone pod',abyss:'pod lime anemone anemone'},
  BARE={shore:.55,shallows:.4,home:.4,reef:.25,kelp:.14,sand:.6,deep:.32,vents:.38,abyss:.42};
-function tuft(i){const fixed=i==4||i==-6,r=rng(S.seed,i,77),q=r(),X=i*70,b=biome(X);if(q<BARE[b]-(rich(X)-1)*.1&&!fixed)return null;const x=X+r()*50;if(x<SHORE)return null;let t=grass.get(i);if(!t){let type;
+function tuft(i){const fixed=i==4||i==-6,r=rng(S.seed,i,77),q=r(),X=i*70,b=biome(X);if(q<BARE[b]-(rich(X)-1)*.1&&!fixed)return null;const x=X+r()*50;if(x<SHORE||abs(floorY(x+12)-floorY(x-12))>30)return null;let t=grass.get(i);if(!t){let type;
  if(fixed)type='lime';else if(b=='home')type=q<.68?'grass':q<.79?'kelp':q<.88?'pod':q<.94?'lime':'anemone';else type=pick2(r,PLANT_MIX[b].split(' '));
  if(!fixed&&abs(x)>900&&r()<HOSTILE[b])type=pick2(r,['snapper','lasher','spore']);const p=PLANTS[type];t={x,y:floorY(x),h:p.h[0]+r()*p.h[1],left:1,i,type};grass.set(i,t)}return t}
 const leaf=t=>t.type=='anemone'?'meat':t.type=='grass'||t.type=='kelp'||t.type=='lasher'?'green':t.type=='lime'||t.type=='spore'?'lime':'pod';
@@ -889,6 +902,63 @@ function toMouth(l,w){const q=carry.get(l),n=w.length;if(!q||n<2)return w;const 
  for(let i=1,k=1;i<=n;i++){if(i<=count){const want=step*i;while(k<24&&C.d[k]<want)k++;const t=clamp((want-C.d[k-1])/((C.d[k]-C.d[k-1])||1),0,1);out.push([C.pts[k-1][0]+(C.pts[k][0]-C.pts[k-1][0])*t,C.pts[k-1][1]+(C.pts[k][1]-C.pts[k-1][1])*t])}
   else{const p=out[i-2];out.push([p[0]+cos(P.a+sd*.3)*step,p[1]+sin(P.a+sd*.3)*step])}}
  return out}
+/* ---------- Things that grow tall ---------- */
+let flora=new Map;
+const CORAL=['#ff6b8a','#ff9f43','#b980ff','#ff5d5d','#4ecdc4'];
+function makeFlora(j){const r=rng(S.seed,j,123),x=j*240+r()*150;if(x<SHORE+100)return null;const q=r();let y=floorY(x);
+ const steep=abs(floorY(x+25)-floorY(x-25))>60,sg=feat(floor(x/SEG)),b=biome(x);
+ let type=j==1||j==-3?'giant':j==-2?'bush':j==2?'coral':null;
+ if(!type){if(steep||q>(b=='sand'||b=='shallows'?.45:.8))return null;const u=r(),up=sg.t=='mesa'&&abs(x-sg.c)<380;
+  type=up?(u<.6?'coral':u<.85?'bush':'giant'):b=='kelp'?(u<.75?'giant':u<.9?'bush':'trap'):b=='reef'?(u<.55?'coral':u<.75?'bush':u<.9?'trap':'giant'):u<.4?'giant':u<.62?'bush':u<.82?'coral':'trap'}
+ if(type=='trap'&&abs(x)<1500)type='bush';if(y<320)return null;
+ const o={type,x,y,j,parts:[],shut:0},add=(t,k,X,Y,R,hp,n)=>o.parts.push({t,k,x:X,y:Y,r:R,hp,m:hp,n,back:0});
+ if(type=='giant'){const H=min(y-220,500+r()*1100),N=floor(H/52);for(let i=1;i<=N;i++){add('stalk','green',0,-i*52,13,1.6,i);const k=i%2?1:-1;if(i>1)add('leaf','green',k*34,-i*52-6,20,.8,i);if(i>N-4||i%7==0)add('fruit','pod',-k*20,-i*52,11,.6,i)}}
+ else if(type=='bush'){const H=80+r()*70;o.h=H;for(let i=0;i<9;i++){const a=-1.57+(r()-.5)*2.2,d=H*(.35+r()*.65);add(i<3?'leaf':'fruit',i<3?'green':'pod',cos(a)*d,sin(a)*d,i<3?19:12,i<3?.8:.7,0)}}
+ else if(type=='coral'){o.col=floor(r()*5);o.arms=[];const br=(X,Y,a,l,d,c)=>{const X2=X+cos(a)*l,Y2=Y+sin(a)*l;o.arms.push([X,Y,X2,Y2,d,c]);if(d>0){br(X2,Y2,a-.35-r()*.4,l*.78,d-1,c);br(X2,Y2,a+.35+r()*.4,l*.78,d-1,c)}else{add('coral','shell',X2,Y2,13,3,0);o.parts.at(-1).c=c}};
+  for(let s=0;s<3;s++)br((s-1)*34,0,-1.57+(s-1)*.5,34+r()*30,2,(o.col+s)%5)}
+ else{const H=70+r()*80;o.h=H;add('bait','meat',0,-H-6,12,.8,0);add('jaw','meat',0,-H,30,5,0)}
+ return o}
+function floraAt(j){let o=flora.get(j);if(o===undefined)flora.set(j,o=makeFlora(j));return o}
+/* plants that grow in the dark of a cavern */
+function caveFlora(i){const key='c'+i;let o=flora.get(key);if(o!==undefined)return o;const q=feat(i);if(q.t!='cave'||calm_(q.c)<1){flora.set(key,null);return null}const c=caveAt(q),r=rng(S.seed,i,55);
+ o={type:'cave',x:c.x,y:c.y+c.ry-14,parts:[],j:i};for(let k=0;k<12;k++){const X=(r()-.5)*c.rx*1.3,Y=-r()*22-(abs(X)>c.rx*.5?30:0),cr=k%3;o.parts.push({t:cr?'crystal':'fruit',k:cr?'shell':'pod',x:X,y:Y,r:cr?13:12,hp:cr?2.5:.8,m:cr?2.5:.8,back:0,glow:1})}flora.set(key,o);return o}
+const sway=(o,p)=>o.type=='giant'?sin(time*.7+p.n*.32+o.j)*min(46,p.n*2.4):o.type=='cave'||o.type=='coral'?0:sin(time*1.3+p.y*.05+o.j)*3;
+function nearFlora(x0,x1){const out=[];for(let j=floor((x0-200)/240);j<=(x1+200)/240;j++){const o=floraAt(j);if(o&&nestAt(o.x,o.y-30,30)<0)out.push(o)}for(let i=floor((x0-400)/SEG);i<=(x1+400)/SEG;i++){const o=caveFlora(i);if(o)out.push(o)}return out}
+function floraTick(dt){const all=mouthPts(),mouths=[[P.x+cos(P.a)*(rad()+2),P.y+sin(P.a)*(rad()+2)],...all];let best=null,bd=1e9;
+ if(P.held>0){P.held-=dt;const o=P.holder;P.x+=(o.x-P.x)*min(1,dt*9);P.y+=(o.y-o.h-P.y)*min(1,dt*9);P.vx=P.vy=0;if(P.held<=0){P.vy=-260;P.vx=P.x<o.x?-120:120}return}
+ for(const o of nearFlora(P.x-260,P.x+260)){o.shut=max(0,o.shut-dt)||0;
+  for(const p of o.parts)if(p.back>0&&(p.back-=dt)<=0){if(o.type=='giant'&&p.n>1&&o.parts.some(q=>q.t=='stalk'&&q.n==p.n-1&&q.back>0))p.back=3;else p.hp=p.m}
+  if(o.type=='trap'&&!o.shut&&o.parts[1].back<=0&&!dead&&dist(P.x,P.y,o.x,o.y-o.h)<rad()+14){o.shut=6;P.held=1.3;P.holder=o;P.inv=0;hurtMe(8+danger(o.x,o.y)*3,o.x,o.y-o.h+20);note(150,.2,.1,'square',50);tip('trap','Flytraps snap shut on you. Chew one while it is closed.')}
+  for(const p of o.parts){if(p.back>0||p.t=='jaw'&&!o.shut||p.t=='bait'&&o.shut)continue;const X=o.x+p.x+sway(o,p),Y=o.y+p.y;for(let m=0;m<mouths.length;m++){const d=dist(mouths[m][0],mouths[m][1],X,Y)-p.r;if(d<mouthR()&&d<bd){bd=d;best={o,p,X,Y,m}}}}}
+ if(!best)return;const{o,p,X,Y,m}=best,K=p.k;if(!edible({k:K})){if(!leaves({k:K}))tip('gut'+K,`You have no ${GUT[MATOF[K]].toLowerCase()} to eat that. Tap Grow at home to get one.`);return}
+ const mm=mouthFor(max(0,m-1),all);p.hp-=dt*(.6+.3*mm.t)*chewUp(MATOF[K],mm)*solid(K,mm)*1.6;
+ if((P.munch=(P.munch||0)-dt)<0){P.munch=.18;P.gulp=.14;pop(X,Y,3,K=='shell'?'#fff':K=='pod'?'#d96bd0':K=='meat'?'#ff8f8f':'#8be36a',70)}
+ if(p.hp>0)return;
+ const drop=(x,y,k,n)=>{for(let i=0;i<n;i++)food.push({k,x,y,vx:random()*120-60,vy:-20-random()*60,v:2,r:4.5,l:18})},gone=(q,t)=>{q.back=t;q.hp=0};
+ drop(X,Y,K,p.t=='coral'||p.t=='crystal'?2:p.t=='jaw'?5:1);
+ gone(p,p.t=='stalk'?20:p.t=='leaf'?40:p.t=='jaw'?90:p.t=='bait'?45:p.t=='fruit'?45:100);
+ if(p.t=='jaw'){o.shut=0;gone(o.parts[0],90)}
+ /* cut a stalk and all that stood on it comes down */
+ if(p.t=='stalk')for(const q of o.parts)if(q!=p&&q.back<=0&&q.n>=p.n){if(q.t!='stalk'&&random()<.7)drop(o.x+q.x+sway(o,q),o.y+q.y,q.k,1);gone(q,20+(q.n-p.n)*1.5)}
+ nom()}
+function floraDraw(x0,x1,y0,y1){const line=(pts,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)g.lineTo(...pts[i]);g.stroke()};
+ const leaf_=(X,Y,dx,col)=>{for(const[pad,c]of[[2.5,INK],[0,col]]){g.fillStyle=c;g.beginPath();g.ellipse(X+dx*.25,Y,22+pad,9+pad,dx>0?-.35:.35,0,T);g.fill()}};
+ for(const o of nearFlora(x0,x1)){const at=p=>[o.x+p.x+sway(o,p),o.y+p.y];
+  if(o.type=='giant'){const st=o.parts.filter(p=>p.t=='stalk'&&p.back<=0),pts=[[o.x,o.y+6],...st.map(at)];line(pts,13,INK);line(pts,8,'#4f9d3a')}
+  else if(o.type=='bush'){for(const p of o.parts){const[X,Y]=at(p);line([[o.x,o.y+4],[(o.x+X)/2,Y+24],[X,Y]],7,INK);line([[o.x,o.y+4],[(o.x+X)/2,Y+24],[X,Y]],3.5,'#5b8c3a')}}
+  else if(o.type=='coral'){for(const[w,pad]of[[1,4],[0,0]])for(const[a,b,c,d,dp,col]of o.arms)line([[o.x+a,o.y+b],[o.x+c,o.y+d]],7+dp*4+pad,w?INK:CORAL[col])}
+  else if(o.type=='trap'&&o.parts[1].back<=0){line([[o.x,o.y+4],[o.x+14,o.y-o.h*.5],[o.x,o.y-o.h+18]],11,INK);line([[o.x,o.y+4],[o.x+14,o.y-o.h*.5],[o.x,o.y-o.h+18]],6,'#3f7d2c')}
+  for(const p of o.parts){if(p.back>0)continue;const[X,Y]=at(p);if(Y<y0-60||Y>y1+60)continue;
+   if(p.t=='leaf')leaf_(X,Y,p.x,'#6cc24a');
+   else if(p.t=='fruit'){if(p.glow)dot(X,Y,21,'rgba(255,150,230,.25)');dot(X,Y,p.r+2.5,INK);dot(X,Y,p.r,p.glow?'#ff8ad8':'#c0399f');dot(X-3,Y-4,3,'#fff')}
+   else if(p.t=='coral'){dot(X,Y,11,INK);dot(X,Y,8.5,CORAL[p.c]);dot(X-2,Y-2,2.5,'#fff')}
+   else if(p.t=='crystal'){dot(X,Y,22,'rgba(190,160,255,.22)');for(const[pad,c]of[[3,INK],[0,'#cdb8ff']]){g.fillStyle=c;g.beginPath();g.moveTo(X,Y-18-pad);g.lineTo(X+8+pad,Y+4);g.lineTo(X,Y+10+pad);g.lineTo(X-8-pad,Y+4);g.fill()}}
+   else if(p.t=='jaw'){const open=o.shut?.08:.75+sin(time*2+o.j)*.06;for(const k of[-1,1]){g.save();g.translate(X,Y+16);g.rotate(k*open);for(const[pad,c]of[[3,INK],[0,'#5aa13c']]){g.fillStyle=c;g.beginPath();g.ellipse(k*11,-22,16+pad,30+pad,0,0,T);g.fill()}g.fillStyle='#d6336c';g.beginPath();g.ellipse(k*7,-22,9,22,0,0,T);g.fill();
+      g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();for(let t=0;t<5;t++){g.moveTo(-k*3,-44+t*10);g.lineTo(-k*13,-47+t*10)}g.stroke();g.restore()}}
+   else if(p.t=='bait'&&!o.shut){dot(X,Y,19+sin(time*4)*2,'rgba(255,220,120,.35)');dot(X,Y,p.r,INK);dot(X,Y,p.r-2.5,'#ffd23f')}}}}
+function caveDraw(x0,x1,y0,y1){for(let i=floor((x0-400)/SEG);i<=(x1+400)/SEG;i++){const q=feat(i);if(q.t!='cave'||calm_(q.c)<1)continue;const c=caveAt(q),top=baseY(c.x)-6;
+  for(const[pad,col]of[[4,INK],[0,'#1c5468']]){g.fillStyle=col;g.beginPath();g.ellipse(c.x,c.y,c.rx+pad,c.ry+pad,0,0,T);g.fill();g.fillRect(c.x-100-pad,top,200+pad*2,c.y-top)}
+  g.fillStyle='#4a3a2a';for(let k=-4;k<=4;k++){if(abs(k)<2)continue;const X=c.x+k*62,Y=c.y-c.ry*Math.sqrt(1-min(1,((X-c.x)/c.rx)**2))-2;g.beginPath();g.moveTo(X-12,Y);g.lineTo(X+12,Y);g.lineTo(X+(k%2)*3,Y+34+(k*k*7)%26);g.fill()}}}
 function carryTick(dt){for(const l of S.limbs){const q=carry.get(l);if(!q)continue;const o=q.o;
   if(o.gone||!(q.food?food:crit).includes(o)||!feeds(l)||l.rest||!l.w||!healthy(l)||l.ad[q.j]!='pincer'||inside()||ws||dead||q.t>7){letGo(l);continue}
   q.t+=dt;const M=mouthAt(),C=claw(l,q.j),R=o.R||o.r||4;if(!o.feed.in&&(dist(...C,...M)<mouthR()+10||q.t>1.3))o.feed.in=true;
@@ -978,7 +1048,7 @@ function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||s
  if(started)digest(dt);
  if(!inside())P.meal=false;
  digging(dt);if(under())tip('burrow','Down here nothing can find you. Burrows that join your bubble are part of your home.');
- if(inside())homeTick(dt);else{graze(dt);
+ if(inside())homeTick(dt);else{graze(dt);floraTick(dt);
   carryTick(dt);feeding(dt)}
  for(const f of food){f.l-=dt;if(f.wait>0)f.wait-=dt;if(f.vx||f.vy){const[x,y]=side(f.x+f.vx*dt,f.y+f.vy*dt,-1,2);f.x=x;f.y=min(y,floorY(x)-4);f.vx*=.96;f.vy*=.96}if(f.l<0)f.gone=true}
  for(const c of crit)if(!c.gone){if(c.venom>0){c.venom-=dt;c.hp-=c.vd*dt;if(c.hp<=0){kill(c,true);continue}}
@@ -1095,7 +1165,7 @@ const canNest=()=>!inside()&&!dead&&S.nests.length<6&&nearNest()[1]>900&&P.x>SHO
 const can=c=>Object.keys(c).every(q=>bank()[q]>=c[q]-.001),pay=c=>{for(const q in c)bank()[q]=max(0,bank()[q]-c[q])},price=c=>Object.entries(c).map(([q,n])=>`${n} ${MAT[q]}`).join(' + ')||'Free',lack=c=>Object.entries(c).filter(([q,n])=>bank()[q]<n-.001).map(([q,n])=>`${ceil(n-bank()[q])} more ${MAT[q]}`).join(' and ');
 const canAfford=c=>Object.keys(c).every(q=>S.carry[q]+S.pouch[q]>=c[q]);
 function foundNest(){if(!canAfford(NESTCOST))return toast(`A new nest costs ${price(NESTCOST)}, carried with you.`);const n=newNest(P.x);n.y=min(n.y,max(HR*.8,P.y));n.b=0;for(const q in NESTCOST){const m=min(S.pouch[q],NESTCOST[q]);S.pouch[q]-=m;S.carry[q]-=NESTCOST[q]-m}S.nests.push(n);toast('Building your nest. Stay close.');note(220,.4,.06,'triangle',330);save()}
-function enter(){P={x:S.x,y:S.y,vx:0,vy:0,a:-.2,inv:2,dash:0,dcd:0,swing:0,sid:0,trail:[],in:-1};P.in=nestAt(P.x,P.y);for(let i=0;i<4;i++)P.trail.push({x:P.x,y:P.y});shots=[];food=[];crit=[];bits=[];severed=[];ink=[];parts=[];floats=[];bulges=[];grass=new Map;dead=false;cam={x:P.x,y:P.y};for(let i=0;i<16;i++)addFood(true);moveLimbs(0)}
+function enter(){P={x:S.x,y:S.y,vx:0,vy:0,a:-.2,inv:2,dash:0,dcd:0,swing:0,sid:0,trail:[],in:-1};P.in=nestAt(P.x,P.y);for(let i=0;i<4;i++)P.trail.push({x:P.x,y:P.y});shots=[];food=[];crit=[];bits=[];severed=[];ink=[];parts=[];floats=[];bulges=[];grass=new Map;flora=new Map;P.held=0;dead=false;cam={x:P.x,y:P.y};for(let i=0;i<16;i++)addFood(true);moveLimbs(0)}
 const save=()=>{if(!S||!P)return;if(!dead){S.x=P.x;S.y=P.y}S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}};
 const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,pair:l.pair,bud:l.bud,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pm:l.pm,pose:l.pose,ad:l.ad||[],al:l.al||[],mm:l.mm}))});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s?.v==7?s:null}catch(e){return null}}
@@ -1244,8 +1314,9 @@ function scenery(x0,x1,y0,y1){
  const tint=(c,k)=>mix(mix(c,k,deep),'#f0d28a',shore*.7);
  const bed=(dy,col)=>{g.fillStyle=col;g.beginPath();const a=floor(x0/6)*6;g.moveTo(a,y1+50);for(let x=a;x<=x1+6;x+=6)g.lineTo(x,baseY(x)+dy);g.lineTo(x1+12,y1+50);g.fill()};
  bed(-4,INK);bed(0,tint(BANDS[0].col,'#4b3f6b'));bed(BANDS[0].to,tint(BANDS[1].col,'#342c52'));bed(BANDS[1].to,tint(BANDS[2].col,'#261f40'));bed(BANDS[2].to,mix(BANDS[3].col,'#1d1a33',deep));
- burrows(x0,x1,y0,y1);
- for(let i=floor(x0/70)-1;i<=x1/70+1;i++){const t=tuft(i);if(t){t.y=floorY(t.x);plantDraw(t,i)}}}
+ caveDraw(x0,x1,y0,y1);burrows(x0,x1,y0,y1);
+ for(let i=floor(x0/70)-1;i<=x1/70+1;i++){const t=tuft(i);if(t){t.y=floorY(t.x);plantDraw(t,i)}}
+ floraDraw(x0,x1,y0,y1)}
 /* what stands in the distance says where you are */
 function backdrop(i){const r=rng(S.seed,i,5),x=i*300+r()*200,h=60+r()*200,y=floorY(x),b=biome(x),stroke=(col,w,f)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();f();g.stroke()},blob=(col,f)=>{g.fillStyle=col;g.beginPath();f();g.fill()};
  if(b=='shore'){stroke('rgba(120,80,40,.45)',11,()=>{g.moveTo(x-50,y-4);g.lineTo(x+40,y-18-r()*20);g.moveTo(x,y-12);g.lineTo(x+14,y-40)});blob('rgba(255,255,255,.55)',()=>{for(let k=0;k<4;k++)disc(g,x+60+k*16,y-3,5+r()*6)})}
@@ -1359,9 +1430,9 @@ function draw(dt){const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.nests[P.in]|
  g.setTransform(DPR,0,0,DPR,0,0);
  if(nd>.02)night(nd);
  g.font='700 14px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const f of floats){f.l-=dt;f.y-=dt*22;g.globalAlpha=clamp(f.l*2,0,1);const x=W/2+(f.x-cam.x)*Z,y=H/2+(f.y-cam.y)*Z;g.lineWidth=4;g.strokeStyle=INK;g.strokeText(f.s,x,y);g.fillStyle=f.c;g.fillText(f.s,x,y)}g.globalAlpha=1;floats=floats.filter(f=>f.l>0);
- /* the way home, only within 200 m */
+ /* the way to your nearest nest, however far */
  if(!ws&&!dc&&!dead&&!inside()){const[q,d]=nearNest(),dx=(q.x-cam.x)*Z,dy=(q.y-cam.y)*Z,a=atan2(dy,dx),mx=W/2-32,my=H/2-130;
-  if(d<FAR&&(abs(dx)>mx+20||abs(dy)>my+20)){const r=min(mx/abs(cos(a)||1e-6),my/abs(sin(a)||1e-6)),x=W/2+cos(a)*r,y=H/2+sin(a)*r,col=nd>.3?'#8a93b8':'#fff';dot(x,y,19,col);for(let i=1;i<4;i++)dot(x+cos(a)*(16+i*4),y+sin(a)*(16+i*4),5-i,col);g.fillStyle=INK;g.beginPath();g.moveTo(x,y-11);g.lineTo(x+11,y-1);g.lineTo(x+7,y-1);g.lineTo(x+7,y+9);g.lineTo(x-7,y+9);g.lineTo(x-7,y-1);g.lineTo(x-11,y-1);g.fill();g.fillStyle=col;g.font='700 13px Rubik,sans-serif';g.fillText(spanM(d),x,y+31)}}
+  if(abs(dx)>mx+20||abs(dy)>my+20){const r=min(mx/abs(cos(a)||1e-6),my/abs(sin(a)||1e-6)),x=W/2+cos(a)*r,y=H/2+sin(a)*r,col=nd>.3?'#8a93b8':'#fff';dot(x,y,19,col);for(let i=1;i<4;i++)dot(x+cos(a)*(16+i*4),y+sin(a)*(16+i*4),5-i,col);g.fillStyle=INK;g.beginPath();g.moveTo(x,y-11);g.lineTo(x+11,y-1);g.lineTo(x+7,y-1);g.lineTo(x+7,y+9);g.lineTo(x-7,y+9);g.lineTo(x-7,y-1);g.lineTo(x-11,y-1);g.fill();g.fillStyle=col;g.font='700 13px Rubik,sans-serif';g.strokeStyle=INK;g.lineWidth=3.5;g.textAlign='center';g.strokeText('Nest '+spanM(d),clamp(x,42,W-42),y+33);g.fillText('Nest '+spanM(d),clamp(x,42,W-42),y+33)}}
  if(stick&&stick.m>8){g.globalAlpha=.3;dot(stick.x,stick.y,20,'#fff');g.lineWidth=2;g.strokeStyle='#fff';g.beginPath();g.arc(stick.ox,stick.oy,56,0,T);g.stroke();g.globalAlpha=1}
  /* a hit is a red border, as heavy as the blow */
  if(hurtFx>.01){const e=20+hurtFx*70,a=min(.9,hurtFx*1.2);for(const[x,y,x2,y2,rx,ry,rw,rh]of[[0,0,e,0,0,0,e,H],[W,0,W-e,0,W-e,0,e,H],[0,0,0,e,0,0,W,e],[0,H,0,H-e,0,H-e,W,e]]){const G=g.createLinearGradient(x,y,x2,y2);G.addColorStop(0,`rgba(255,30,70,${a})`);G.addColorStop(1,'rgba(255,30,70,0)');g.fillStyle=G;g.fillRect(rx,ry,rw,rh)}}}
