@@ -194,7 +194,7 @@ const partLv=l=>1+(l.t||0)+(l.e||0),star=l=>floor(partLv(l)/5),mult=l=>(1+.35*(l
 const ABILITY={paddle:'dash recharges faster',thorn:'one more add-on slot',tentacle:'holds two things at once and lashes stun',spring:'dash recharges much faster',fin:'turns you faster still',shell:'hits harder',meat:'hits harder'};
 const ADD={pincer:{n:'Pincers',d:'Grab a creature and strike it. Weaker ones stay held. Shelled ones can be gripped, but only a slam hurts them.',c:{c:15}},venom:{n:'Venom tip',d:'Hits poison for 4 seconds.',c:{c:20}},eye:{n:'Eye',d:'See further in the dark.',c:{c:12}},lure:{n:'Glow lure',d:'Small prey swim to you.',c:{c:18}},hook:{n:'Barbs',d:'Small prey stick on the spike. Slow down to slide them to your mouth.',c:{c:15}}};
 const addSlots=l=>isArm(l)?armSlots(l):min(4,1+floor(l.s.length/6)+(star(l)?1:0));
-const SHOOTER={p:50,c:40},AD_NAME={mouth:'Mouth',pincer:'Pincers',shooter:'Projectile shooter'},adLv=(l,j)=>l.al?.[j]||0,adCost=(l,j)=>{const k=1.6**adLv(l,j),shell=l.d=='shell',c=l.ad[j]=='mouth'?{p:40,f:40}:l.ad[j]=='shooter'?{p:40,c:30}:{p:30,c:15};if(shell&&!c.c)c.c=20;for(const q in c)c[q]=round(c[q]*k);return c};
+const SHOOTER={p:50,c:40},AD_NAME={mouth:'Mouth',pincer:'Pincers',shooter:'Projectile shooter',bulb:'Light bulb'},adLv=(l,j)=>l.al?.[j]||0,adCost=(l,j)=>{const k=1.6**adLv(l,j),shell=l.d=='shell',c=l.ad[j]=='mouth'?{p:40,f:40}:l.ad[j]=='shooter'?{p:40,c:30}:{p:30,c:15};if(shell&&!c.c)c.c=20;for(const q in c)c[q]=round(c[q]*k);return c};
 const addons=k=>S.limbs.reduce((a,l)=>a+(l.ad||[]).filter((q,i)=>q==k&&i<addSlots(l)).length,0);
 const resting=l=>!!(l.rest||l.on&&S.limbs.some(h=>h.id===l.on&&h.rest));
 const sum=(d,f)=>S.limbs.reduce((a,l)=>a+(l.d==d&&!resting(l)?f(l):0),0);
@@ -1100,7 +1100,9 @@ function limbDraw(q,l,pts,sel){const n=l.s.length,h=n-l.k,th=1+min(3,l.t)*.14;if
    snout=()=>{q.beginPath();q.moveTo(...at(9,-r*.72));q.quadraticCurveTo(...at(9+r*.8,-3.2),...at(9+r+11,-3));q.lineTo(...at(9+r+11,3));q.quadraticCurveTo(...at(9+r*.8,3.2),...at(9,r*.72));q.closePath()},
    sac=()=>{q.beginPath();q.arc(...at(9,0),r*sc,0,T)};
   q.lineJoin='round';q.strokeStyle=INK;q.lineWidth=4.4;snout();q.stroke();sac();q.stroke();q.fillStyle=col(0);snout();q.fill();sac();q.fill();
-  q.lineCap='round';q.lineWidth=3;q.beginPath();q.moveTo(...at(9+r+12,-3.4));q.lineTo(...at(9+r+12,3.4));q.stroke();return}if(k!='pincer')return;const{p:e,q:a}=armPoint(l,pts,j),open=l.snap>time?.1:.55+.2*Math.sin(time*4);q.lineCap='round';for(const[W2,C2]of[[10,INK],[5,col(0)]]){q.strokeStyle=C2;q.lineWidth=W2;for(const m of[-1,1]){q.beginPath();q.moveTo(...e);q.quadraticCurveTo(e[0]+cos(a+m*(open+.35))*16,e[1]+sin(a+m*(open+.35))*16,e[0]+cos(a+m*open*.3)*24,e[1]+sin(a+m*open*.3)*24);q.stroke()}}});
+  q.lineCap='round';q.lineWidth=3;q.beginPath();q.moveTo(...at(9+r+12,-3.4));q.lineTo(...at(9+r+12,3.4));q.stroke();return}if(k=='bulb'){const[x,y,nx,ny]=armBulb(l,pts,j),r=7+min(3,adLv(l,j));
+  q.lineCap='round';for(const[w,c2]of[[6,INK],[2.5,col(0)]]){q.strokeStyle=c2;q.lineWidth=w;q.beginPath();q.moveTo(nx,ny);q.lineTo(x,y);q.stroke()}
+  dot(x,y,r+7,l.rest?'rgba(0,0,0,0)':'rgba(255,233,150,.3)',q);dot(x,y,r+2,INK,q);dot(x,y,r,l.rest?'#cfd4d8':'#fff3a8',q);dot(x-2,y-2,2,'#fff',q);return}if(k!='pincer')return;const{p:e,q:a}=armPoint(l,pts,j),open=l.snap>time?.1:.55+.2*Math.sin(time*4);q.lineCap='round';for(const[W2,C2]of[[10,INK],[5,col(0)]]){q.strokeStyle=C2;q.lineWidth=W2;for(const m of[-1,1]){q.beginPath();q.moveTo(...e);q.quadraticCurveTo(e[0]+cos(a+m*(open+.35))*16,e[1]+sin(a+m*(open+.35))*16,e[0]+cos(a+m*open*.3)*24,e[1]+sin(a+m*open*.3)*24);q.stroke()}}});
  if(star(l))dot(...pts[0],6,'#b388ff',q)}
 /* one smooth tapering arm: it ripples, its tip curls, and a tentacle has suckers underneath */
 function organic(q,l,pts,col,th){const n=pts.length,whip=l.d=='whip',e=l.ext??1,a0=n>1?atan2(pts[1][1]-pts[0][1],pts[1][0]-pts[0][0]):P.a+l.a,P_=[[pts[0][0]-cos(a0)*SP*.8,pts[0][1]-sin(a0)*SP*.8],...pts],path=[];
@@ -1269,6 +1271,8 @@ function nestDraw(n,i){const R=hr(n);const col=HUES[n.c],at=a=>{const r=wallR(i,
 /* ---------- Night: only a little light ---------- */
 const dk=document.createElement('canvas'),dg=dk.getContext('2d');
 /* the bulb hangs on a stalk over your brow */
+const armBulb=(l,pts,j)=>{const{p,q}=armPoint(l,pts,j);return[p[0]+cos(q)*17,p[1]+sin(q)*17,p[0],p[1]]};
+const armBulbs=()=>S.limbs.flatMap(l=>!isArm(l)||l.rest||!l.w?.length||!healthy(l)?[]:(l.ad||[]).map((k,j)=>k=='bulb'?[...armBulb(l,l.w,j).slice(0,2),adLv(l,j)]:null).filter(Boolean));
 const lampPos=()=>{const R=rad(),a=P.a-.75;return[P.x+cos(a)*(R+17),P.y+sin(a)*(R+17)]};
 function lampDraw(){const R=rad(),[x,y]=lampPos(),sx=P.x+cos(P.a-.9)*R*.8,sy=P.y+sin(P.a-.9)*R*.8,mx=P.x+cos(P.a-1.2)*(R+19),my=P.y+sin(P.a-1.2)*(R+19),b=atan2(my-y,mx-x);
  g.lineCap='round';for(const[w,col]of[[6,INK],[2.5,'#fff']]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(sx,sy);g.quadraticCurveTo(mx,my,x,y);g.stroke()}
@@ -1277,9 +1281,10 @@ function night(nd){const w=ceil(W/3),h=ceil(H/3);if(dk.width!=w||dk.height!=h){d
  const at=(x,y)=>[W/2+(x-cam.x)*Z,H/2+(y-cam.y)*Z];dg.globalCompositeOperation='source-over';dg.clearRect(0,0,w,h);dg.fillStyle=S.nvis?`rgba(0,26,16,${.2*nd})`:`rgba(1,2,10,${.985*nd})`;dg.fillRect(0,0,w,h);dg.globalCompositeOperation='destination-out';
  const hole=(x,y,r,a)=>{const[X,Y]=at(x,y),q=r*Z/3;const G=dg.createRadialGradient(X/3,Y/3,q*.2,X/3,Y/3,q);G.addColorStop(0,`rgba(0,0,0,${a})`);G.addColorStop(1,'rgba(0,0,0,0)');dg.fillStyle=G;dg.fillRect(X/3-q,Y/3-q,q*2,q*2)};
  if(inside()){const n=S.nests[P.in],[X,Y]=at(n.x,n.y);dg.save();dg.beginPath();dg.arc(X/3,Y/3,(hr(n)+20)*Z/3,0,T);dg.clip();hole(n.x,n.y,hr(n)*1.5,.6);hole(P.x,P.y,90,.8);for(const[k,x,y]of n.it)if(k=='lamp')hole(n.x+x*hr(n),n.y+y*hr(n),150,.95);dg.restore()}
- else{hole(P.x,P.y,108+45*addons('eye')+sin(time*7)*3+sin(time*2.3)*5,.82);if(S.lamp){hole(...lampPos(),290+sin(time*3)*4,.97)}for(const c of crit)if(c.k=='angler'&&!c.gone)hole(c.x+cos(c.a)*c.R*1.7+sin(c.a)*c.R*.9,c.y+sin(c.a)*c.R*1.7-cos(c.a)*c.R*.9,45,.9);for(const n of S.nests)if(dist(n.x,n.y,P.x,P.y)<FAR){hole(n.x,n.y,hr(n)*.8,n.it.some(q=>q[0]=='lamp')?.6:.22)}}
+ else{hole(P.x,P.y,108+45*addons('eye')+sin(time*7)*3+sin(time*2.3)*5,.82);if(S.lamp){hole(...lampPos(),290+sin(time*3)*4,.97)}for(const[x,y,lv]of armBulbs())hole(x,y,230+55*lv+sin(time*3+x)*4,.95);for(const c of crit)if(c.k=='angler'&&!c.gone)hole(c.x+cos(c.a)*c.R*1.7+sin(c.a)*c.R*.9,c.y+sin(c.a)*c.R*1.7-cos(c.a)*c.R*.9,45,.9);for(const n of S.nests)if(dist(n.x,n.y,P.x,P.y)<FAR){hole(n.x,n.y,hr(n)*.8,n.it.some(q=>q[0]=='lamp')?.6:.22)}}
  g.drawImage(dk,0,0,w*3,h*3);
  if(S.lamp){const[X,Y]=at(...lampPos()),G=g.createRadialGradient(X,Y,2,X,Y,34*Z);G.addColorStop(0,`rgba(255,244,180,${.85*nd})`);G.addColorStop(1,'rgba(255,233,150,0)');g.fillStyle=G;g.fillRect(X-34*Z,Y-34*Z,68*Z,68*Z)}
+for(const[bx,by]of armBulbs()){const[X,Y]=at(bx,by),G=g.createRadialGradient(X,Y,2,X,Y,30*Z);G.addColorStop(0,`rgba(255,244,180,${.8*nd})`);G.addColorStop(1,'rgba(255,233,150,0)');g.fillStyle=G;g.fillRect(X-30*Z,Y-30*Z,60*Z,60*Z)}
  /* and eyes in the black: only the night hunters', right where their eyes are */
  g.shadowColor=RED;g.shadowBlur=12;g.fillStyle=RED;g.globalAlpha=nd;g.beginPath();for(const c of crit)if(c.night&&!c.gone&&hunter(c.k)&&sin(c.t*1.3)>-.9&&dist(c.x,c.y,P.x,P.y)<(inside()?330:520))for(const[ex,ey,r]of c.eyep||[]){const[X,Y]=at(ex,ey);disc(g,X,Y,max(2,r*.75*Z))}g.fill();g.shadowBlur=0;g.globalAlpha=1}
 
@@ -1472,7 +1477,7 @@ function partsBox(l){const h=l.on&&hostOf(l)||l,ix=S.limbs.indexOf(h),seen=new S
   else{add+=btn(`q:${ix}:tsp:one`,'+ Spike',third(1),0,spikeRoom()<1?'Full':'')+btn(`q:${ix}:tsp:side`,'+ Side pair',third(2),0,spikeRoom()<2?'Full':'');
    if(!A.includes('pincer')&&!adWait(h)&&healthy(h)>=6&&!tipSpike(h))add+=btn(`q:${ix}:ad:pincer`,'+ Pincers',ADD.pincer.c)}}
  else if(isArm(h)){add+=btn(`q:${ix}:tipspike`,'+ Spike',limbCost('thorn',2));
-  if(armFree(h)-adWait(h)>0)add+=btn(`q:${ix}:ad:pincer`,'+ Pincers',ADD.pincer.c)+btn(`q:${ix}:ad:mouth`,'+ Mouth',{p:40,f:40})+btn(`q:${ix}:ad:shooter`,'+ Shooter',SHOOTER)}
+  if(armFree(h)-adWait(h)>0)add+=btn(`q:${ix}:ad:pincer`,'+ Pincers',ADD.pincer.c)+btn(`q:${ix}:ad:mouth`,'+ Mouth',{p:40,f:40})+btn(`q:${ix}:ad:shooter`,'+ Shooter',SHOOTER)+btn(`q:${ix}:ad:bulb`,'+ Light bulb',LAMP)}
  if(adWait(h))note+=` ${adWait(h)} growing now.`;
  return out+(add?`<div class="upart"><div class="ups">${add}</div></div>`:'')+(note?`<p>${note}</p>`:'')}
 /* every mouth you own, each with its own upgrades */
@@ -1586,7 +1591,7 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
  else if(ws.mode=='grow'){const l=ws.sel;h=`<p id="w-say"><b>How much ${l.d=='paddle'?'bigger':'longer'}?</b> ${DES[l.d].n}.</p>${slider(l,ws.draft.n)}<p id="w-cost">${draftCost()}</p><div class="btns"><button class="go" data-a="lockg">Lock it in</button><button data-a="back">Cancel</button></div>`}
  else{const l=ws.sel,d=DES[l.d],lv=partLv(l),A=l.ad||[],spike=l.d=='thorn';
   const M=mounted(l),arm=isArm(l),ix=S.limbs.indexOf(l);if(ws.accFor!==ix){ws.accFor=ix;ws.acc=''}
-  const onArm=(arm||l.d=='tentacle')&&A.length?(isArm(l)||l.d=='tentacle'?A.map((k,j)=>{const on=(S.plan||[]).some(o=>o.job.t=='adup'&&o.job.id===l.id&&o.job.k===j),c=adCost(l,j);return card('adup:'+j,`${AD_NAME[k]}${A.length>1?' '+(j+1):''}, level ${adLv(l,j)+1}`,on?'Growing now.':`${k=='mouth'?'Bites 40% harder, chews faster, reaches further.':k=='shooter'?'Hits 40% harder and fires faster.':'Strikes 40% harder, grips bigger prey.'} Burns ${chip(.012)} more. Takes ${growSecs(c)}s.`,chips(c),on)+(arm?whereRow(l,j):'')}).join(''):''):'';
+  const onArm=(arm||l.d=='tentacle')&&A.length?(isArm(l)||l.d=='tentacle'?A.map((k,j)=>{const on=(S.plan||[]).some(o=>o.job.t=='adup'&&o.job.id===l.id&&o.job.k===j),c=adCost(l,j);return card('adup:'+j,`${AD_NAME[k]}${A.length>1?' '+(j+1):''}, level ${adLv(l,j)+1}`,on?'Growing now.':`${k=='bulb'?'Lights further.':k=='mouth'?'Bites 40% harder, chews faster, reaches further.':k=='shooter'?'Hits 40% harder and fires faster.':'Strikes 40% harder, grips bigger prey.'} Burns ${chip(.012)} more. Takes ${growSecs(c)}s.`,chips(c),on)+(arm?whereRow(l,j):'')}).join(''):''):'';
   const tipOk=l.d=='tentacle'&&freeTips().includes(l);
   const spikes=M.map((t,j)=>card('limb:'+S.limbs.indexOf(t),`Spike${M.length>1?' '+(j+1):''}, level ${partLv(t)}`,'Make this spike longer, stronger or tougher.','Upgrade',false)).join('')
    +(arm?buy('tipspike','Spike on the arm','Uses no slot. Add as many as you like.',limbCost('thorn',2)):'');
@@ -1657,7 +1662,7 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='gut'){if(order(GUT[k].toLowerCase(),gutCost(k),{t:'gut',k}))done()}
  else if(a=='gdrop'){if(sure!=id){ws.sure=id;return wsUI()}S.gut[ws.q]=0;wsMode('gutlist');save()}else if(a=='limb')wsMode('limb',{sel:S.limbs[+k]});
  else if(a=='pow'){if(order(`stronger ${DES[l.d].n.toLowerCase()}`,powCost(l),{t:'e',id:lid(l),ids:pairOf(l).map(lid)}))done()}
- else if(a=='ad'){l.ad=l.ad||[];const waiting=(S.plan||[]).filter(o=>o.job.t=='ad'&&o.job.id===l.id&&l.id).length,room=isArm(l)?armFree(l)-waiting>0:l.ad.length+waiting<addSlots(l),price=k=='mouth'?{p:40,f:40}:k=='shooter'?SHOOTER:ADD[k].c;if(room&&order(k=='mouth'?'arm mouth':k=='shooter'?'projectile shooter':ADD[k].n.toLowerCase(),price,{t:'ad',id:lid(l),k})){if(isArm(l)){const j=(l.ad||[]).length+waiting;(l.aat=l.aat||[])[j]=max(0,1-j/max(2,armSlots(l)));(l.aside=l.aside||[])[j]=j%2?1:-1;if(j>0){ws.pos={ix:S.limbs.indexOf(l),j,k};ws.acc=''}}done();if(ws.pos)$('#w-body').scrollTop=0}}
+ else if(a=='ad'){l.ad=l.ad||[];const waiting=(S.plan||[]).filter(o=>o.job.t=='ad'&&o.job.id===l.id&&l.id).length,room=isArm(l)?armFree(l)-waiting>0:l.ad.length+waiting<addSlots(l),price=k=='mouth'?{p:40,f:40}:k=='shooter'?SHOOTER:k=='bulb'?LAMP:ADD[k].c;if(room&&order(k=='mouth'?'arm mouth':k=='shooter'?'projectile shooter':k=='bulb'?'light bulb on your arm':ADD[k].n.toLowerCase(),price,{t:'ad',id:lid(l),k})){if(isArm(l)){const j=(l.ad||[]).length+waiting;(l.aat=l.aat||[])[j]=max(0,1-j/max(2,armSlots(l)));(l.aside=l.aside||[])[j]=j%2?1:-1;if(j>0){ws.pos={ix:S.limbs.indexOf(l),j,k};ws.acc=''}}done();if(ws.pos)$('#w-body').scrollTop=0}}
  else if(a=='kids'){ws.kid=ws.kid===+k?-1:+k;wsUI()}
  else if(a=='kid'){const t=S.limbs[+k];wsMode('limb',{sel:t,acc:'on',accFor:+k,adFor:+k,adj:+id.split(':')[2]})}
  else if(a=='aside'){(l.aside=l.aside||[])[+k]=-sideOf(l,+k);save();wsUI()}
