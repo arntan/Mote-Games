@@ -270,7 +270,7 @@ function limbPts(l,x,y,a,owner,sway){
    e=[w[i][0]+(w[j][0]-w[i][0])*t,w[i][1]+(w[j][1]-w[i][1])*t];q=m>1?atan2(w[j][1]-o[1],w[j][0]-o[0]):a+h.a;if((l.at??.6)<.97){const t=q;q=t+outerOf(h)*(l.side||1)*1.2;e=[e[0]+cos(t+outerOf(h)*(l.side||1)*1.57)*5,e[1]+sin(t+outerOf(h)*(l.side||1)*1.57)*5]}}}
   l.dir=q+(l.fan||0);q+=l.fan||0;for(let i=0;i<32&&earth(e[0]+cos(q)*len,e[1]+sin(q)*len+2);i++)q+=cos(q)>0?-.1:.1;return l.s.map((_,i)=>[e[0]+cos(q)*TH*(i+1),e[1]+sin(q)*TH*(i+1)])}const r=rAt(l.a)*.8;let px=x+cos(a+l.a)*r,py=y+sin(a+l.a)*r,tw=0;
  if(l.d=='thorn'){const q=a+aimOf(l.s);let end=null;return l.s.map((_,i)=>{let X=px+cos(q)*TH*(i+1),Y=py+sin(q)*TH*(i+1);if(end)return end;if(owner!=null){const[sx,sy]=side(X,Y,owner,3);if(abs(sx-X)+abs(sy-Y)>.5)return end=[sx,sy]}return[X,Y]})}
- const soft=l.d=='tentacle'||l.d=='whip',blockers=soft&&sway?solidFor(l):[];return l.s.map((h,i)=>{if(sway){tw+=sin(time*(l.d=='paddle'?5:soft?1.6:2.6)-i*.6+l.a*2)*(l.d=='plate'?.015:l.d=='paddle'?.09:soft?.022:isArm(l)?.02+.02*(l.sw||0):.05)}
+ const soft=l.d=='tentacle'||l.d=='whip',blockers=soft&&sway?solidFor(l):[];return l.s.map((h,i)=>{if(sway){tw+=sin(time*(l.d=='paddle'?5:soft?.8:1.3)-i*.6+l.a*2)*(l.d=='plate'?.015:l.d=='paddle'?.09:soft?.022:isArm(l)?.02+.02*(l.sw||0):.05)}
  /* swimming: front limbs reach ahead like a dive, the rest stream back; further out bends more */
  let bend=0;if(sway&&l.sw>.01){const k=isArm(l)?.9:soft?.95:l.d=='paddle'?.22:0;if(k){const P_=poseOf(l);if(P_!='c'){const ahead=P_?P_=='f':cos(l.a)>.25,goal=ahead?Math.sign(sin(l.a))*.14:Math.PI-Math.sign(sin(l.a))*.22;bend=norm(goal-h)*k*l.sw*Math.pow((i+1)/l.s.length,.75)*(1-min(1,abs(l.aim||0)));if(isArm(l))bend+=Math.sign(sin(l.a))*.42*l.sw*sin(Math.PI*(i+1)/l.s.length)*(1-min(1,abs(l.aim||0)))}}}
  const out_=sway&&l.rest?.08:soft&&sway?l.ext??1:1,q=a+h+(tw+bend+(sway&&(soft||isArm(l))?(l.lag||0)*(i+1)/l.s.length*(soft?1:.6):0))*(soft?out_*out_*.5:1)+(l.aim||0)*min(1,(i+1)/3)*out_+poseOff(l)*min(1,(i+1)/3)+(soft&&sway?crack(l,i):0)+(1-out_)*(i+.5)*(sin(l.a)<0?-.85:.85);const seg=sway&&l.rest?SP*.42:l.d=='paddle'?SP*2/max(2,l.s.length):l.d=='tentacle'||l.d=='whip'?SP*(.34+.66*(sway?l.ext??1:1)):SP;const ox=px,oy=py;px+=cos(q)*seg;py+=sin(q)*seg;if(owner!=null)[px,py]=side(px,py,owner,3);
@@ -285,9 +285,9 @@ function propSpikes(){let moved=false;for(const l of S.limbs){if(l.d!='thorn'||l
 function solidFor(l){const out=[],me=S.limbs.indexOf(l);S.limbs.forEach((o,j)=>{if(o===l||!o.w||o.on&&o.on===l.id||(o.d=='tentacle'||o.d=='whip')&&j>me)return;
  let px,py;for(const p of o.w){out.push(p);if(px!==undefined)out.push([(p[0]+px)/2,(p[1]+py)/2]);[px,py]=p}});return out}
 /* a whip crack: draw back, snap through past the target, settle. The wave runs from root to tip. */
-const LASH=.6;
-function crack(l,i){if(!(l.lash>0))return 0;const t=LASH-l.lash-i*.028;if(t<=0)return 0;const w=l.lashSide||1;
- if(t<.2)return-w*1.1*sin(t/.2*Math.PI/2);if(t<.3)return w*(-1.1+2*(t-.2)/.1);return w*.9*max(0,1-(t-.3)/.25)}
+const LASH=1.2,soften=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+function crack(l,i){if(!(l.lash>0))return 0;const t=LASH-l.lash-i*.05;if(t<=0)return 0;const w=l.lashSide||1;
+ return w*(-.8*soften(t/.4)+1.4*soften((t-.4)/.3)-.6*soften((t-.7)/.45))}
 const POSE={f:.45,c:1.571,r:2.69},poseOf=l=>l.on?'':l.d=='tentacle'||l.d=='whip'?l.pose||'f':isArm(l)?l.pose||'':'';
 const poseOff=l=>{const p=poseOf(l);return p?norm((sin(l.a)<0?-1:1)*POSE[p]-l.s[0]):0},face=l=>l.s[0]+poseOff(l);
 /* how far a soft limb bends toward something; it gives up on things behind it */
@@ -311,15 +311,19 @@ function moveLimbs(dt){orphans();
   if(l.d=='tentacle'||l.d=='whip'){const full=max(1,healthy(l)*SP),tip_=S.limbs.some(t=>t.on&&t.on==l.id),hunts=true;let far=0;
    if(l.d=='tentacle')for(const f of food){const d=dist(P.x,P.y,f.x,f.y)-rad();if(d<full+30&&edible(f)&&abs(norm(atan2(f.y-P.y,f.x-P.x)-P.a-face(l)))<2&&(!far||d<far))far=max(1,d)}
    if(hunts&&crit.some(c=>dist(P.x,P.y,c.x,c.y)-rad()<full+c.R+30))far=full;
-   if(far){l.until=time+.5;l.far=clamp(far/full,.2,1)}const goal=ws||dc?1:(l.until||0)>time?l.far??1:0,e=l.ext??0;l.ext=ws||dc?1:clamp(goal,e-dt*2.4,e+dt*3.2)}if(isArm(l)&&!ws&&healthy(l)>1){const reach=healthy(l)*SP+rad()+50;let b,bd=reach;if(l.ad?.includes('mouth'))for(const f of food){const d=dist(P.x,P.y,f.x,f.y);if(d<bd&&d>rad()*2&&edible(f)){bd=d;b=f}}if(!b&&l.ad?.includes('pincer'))for(const c of crit){const d=dist(P.x,P.y,c.x,c.y)-c.R;if(d<bd){bd=d;b=c}}if(b)aim=clamp(norm(atan2(b.y-P.y,b.x-P.x)-P.a-face(l)),-1.6,1.6);const t=aimAt.get(l);if(t&&!t.gone)aim=clamp(norm(atan2(t.y-P.y,t.x-P.x)-P.a-l.s[0]),-.7,.7)}
+   if(far){l.until=time+.5;l.far=clamp(far/full,.2,1)}const goal=ws||dc?1:(l.until||0)>time?l.far??1:0,e=l.ext??0;l.ext=ws||dc?1:clamp(goal,e-dt*1.2,e+dt*1.6)}if(isArm(l)&&!ws&&healthy(l)>1){const reach=healthy(l)*SP+rad()+50;let b,bd=reach;if(l.ad?.includes('mouth'))for(const f of food){const d=dist(P.x,P.y,f.x,f.y);if(d<bd&&d>rad()*2&&edible(f)){bd=d;b=f}}if(!b&&l.ad?.includes('pincer'))for(const c of crit){const d=dist(P.x,P.y,c.x,c.y)-c.R;if(d<bd){bd=d;b=c}}if(b)aim=clamp(norm(atan2(b.y-P.y,b.x-P.x)-P.a-face(l)),-1.6,1.6);const t=aimAt.get(l);if(t&&!t.gone)aim=clamp(norm(atan2(t.y-P.y,t.x-P.x)-P.a-l.s[0]),-.7,.7)}
   if(l.d=='tentacle'&&!ws&&healthy(l)>1){let b,bd=(28+healthy(l)*9)*mult(l)+healthy(l)*SP;for(const f of food){const d=dist(P.x,P.y,f.x,f.y);if(d<bd&&d>rad()*2&&edible(f)){bd=d;b=f}}if(b)aim=reach2(l,b)}
   if(l.d=='tentacle'&&!ws&&healthy(l)>1){let b,bd=healthy(l)*SP+40;for(const c of crit){const d=dist(P.x,P.y,c.x,c.y)-c.R;if(d<bd){bd=d;b=c}}l.lash=max(0,(l.lash||0)-dt);l.cd=max(0,(l.cd||0)-dt);
-   if(b){aim=reach2(l,b);if(aim&&!l.rest&&!resting(l)&&!holds.get(l)?.length&&l.cd<=0&&(l.ext??0)>.6){l.lash=LASH;l.cd=1.3;l.lashSide=Math.sign(norm(atan2(b.y-P.y,b.x-P.x)-P.a-face(l)-(l.aim||0)))||(sin(l.a)<0?1:-1);note(520,.08,.04,'square',140)}}}
+   if(b){aim=reach2(l,b);if(aim&&!l.rest&&!resting(l)&&!holds.get(l)?.length&&l.cd<=0&&(l.ext??0)>.6){l.lash=LASH;l.cd=2.2;l.lashSide=Math.sign(norm(atan2(b.y-P.y,b.x-P.x)-P.a-face(l)-(l.aim||0)))||(sin(l.a)<0?1:-1);note(520,.08,.04,'square',140)}}}
   l.sw=ws?0:(l.sw||0)+(clamp((hypot(P.vx,P.vy)-12)/110,0,1)-(l.sw||0))*min(1,dt*3.5);
   if(isArm(l)){l.lag=ws?0:clamp((l.lag||0)+norm((l.pa??P.a)-P.a),-1,1)*Math.exp(-dt*4);l.pa=P.a}
-  if(l.d=='tentacle'||l.d=='whip'){l.aim=(l.aim||0)+clamp((aim-(l.aim||0))*min(1,dt*5),-dt*1.8,dt*1.8);
+  if(l.d=='tentacle'||l.d=='whip'){l.aim=(l.aim||0)+clamp((aim-(l.aim||0))*min(1,dt*2.5),-dt*.9,dt*.9);
    /* soft limbs trail behind a turn instead of snapping round with the body */
-   l.lag=ws?0:clamp((l.lag||0)+norm((l.pa??P.a)-P.a),-1.3,1.3)*Math.exp(-dt*4);l.pa=P.a}else l.aim=(l.aim||0)+(aim-(l.aim||0))*min(1,dt*8);l.fl=max(0,(l.fl||0)-dt);if(dt>0){l.pw=l.w;P.ldt=dt}l.w=limbPts(l,P.x,P.y,P.a,ws?null:nestAt(P.x,P.y),true)}}
+   l.lag=ws?0:clamp((l.lag||0)+norm((l.pa??P.a)-P.a),-1.3,1.3)*Math.exp(-dt*4);l.pa=P.a}else l.aim=(l.aim||0)+(aim-(l.aim||0))*min(1,dt*4);l.fl=max(0,(l.fl||0)-dt);if(dt>0){l.pw=l.w;P.ldt=dt}l.w=limbPts(l,P.x,P.y,P.a,ws?null:nestAt(P.x,P.y),true);if((l.d=='tentacle'||l.d=='whip')&&!l.on&&!ws&&!dc&&dt>0)flow(l,dt)}}
+function flow(l,dt){const old=l.rel;if(old&&old.length==l.w.length){const k=1-Math.exp(-dt*(l.lash>0?10:6));let ox=P.x,oy=P.y;
+ l.w=l.w.map((p,i)=>{let X=P.x+old[i][0]+(p[0]-P.x-old[i][0])*k,Y=P.y+old[i][1]+(p[1]-P.y-old[i][1])*k;
+  if(i){const len=hypot(p[0]-l.w[i-1][0],p[1]-l.w[i-1][1]),d=hypot(X-ox,Y-oy)||1;X=ox+(X-ox)/d*len;Y=oy+(Y-oy)/d*len}ox=X;oy=Y;return[X,Y]})}
+ l.rel=l.w.map(p=>[p[0]-P.x,p[1]-P.y])}
 /* A bite bruises a section first. Biting a bruised section, or a huge bite, takes it for good. */
 function biteLimb(l,i,dmg,who,sever){l.fl=.25;if(l.d=='thorn'){l.wr=l.wr||[];i=max(0,min(i,l.s.length-1));l.wr[i]=(l.wr[i]||0)+dmg;note(120,.08,.05,'square',80);flash(dmg*.4);if(sever||l.wr[i]>=wearMax(l))snapAt(l,i,who);return}if(l.d=='plate'&&star(l))dmg*=.6;const h=healthy(l);
  if(sever&&!l.t&&i<l.s.length)return lose(l,max(0,i),who);
@@ -831,7 +835,7 @@ function pinch(c){if(c.thrown||BEAST[c.k].floor&&BEAST[c.k].root)return;for(cons
   const fit=clamp((c.R/rad()-.5)/.6,0,1)*(.45+.55*c.hp/c.m);if(fit>.08){const dt_=P.ldt||.016,[sx,sy]=steer(),dir=(sx||sy?atan2(-sy,-sx):atan2(c.y-P.y,c.x-P.x))+Math.sin(time*1.7+c.t)*1.3,tug=speed()*.75*fit*(.7+.3*Math.sin(time*6+c.t)),f=tug*6*dt_;P.vx+=cos(dir)*f;P.vy+=sin(dir)*f;c.x+=cos(dir)*7*fit;c.y+=sin(dir)*7*fit;c.a=dir;if((c.tug||0)<time){c.tug=time+3;float(c.x,c.y-c.R-26,'Struggling!','#ffe278')}}c.vx=c.vy=c.kx=c.ky=0;c.cd=max(c.cd||0,.5);c.slow=.3;slam(c,at);if(c.gone){H[j]=null;return}}
  if(!HARD[c.k]&&(c.pn||0)<time){c.pn=time+.7;l.snap=time+.18;hurt(c,(8+(l.e||0)*3)*(1+.5*star(l))*(1+.4*adLv(l,j)),at[0],at[1],false);pop(at[0],at[1],4,'#fff',90);note(150,.08,.07,'square',70);if(c.gone)H[j]=null}})}}
 function fight(c){if(c.gone||c.hide||dead||inside())return;const spots=c.k=='crab'?c.arms.flatMap(m=>m.p.map(p=>[p[0],p[1],8*c.sc])):[];spots.push([c.x,c.y,c.R]);
- S.limbs.forEach((l,n)=>{if(!l.w||resting(l))return;if(l.d=='thorn')return spikeHit(c,l,n,spots);if((c['l'+n]||0)>time)return;for(let i=healthy(l)-1;i>=0;i--){const sw=swept(l.pw?.[i],l.w[i],spots);if(sw){const w=sw[0];c['l'+n]=time+.35;if(l.d!='paddle')resist(c);const cracking=l.lash>0&&l.d=='tentacle';hurt(c,power(l)*(cracking?1.5:1),w[0],w[1]);if(cracking)pop(w[0],w[1],4,'#fff',90);const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')&&!HARD[c.k]){c.venom=4;c.vd=5*mult(l)}if(l.d=='blade'&&star(l)&&!HARD[c.k]){c.venom=3;c.vd=max(c.vd||0,4)}if(A.includes('hook'))c.slow=1.5;if(l.d=='tentacle'&&star(l))c.slow=.9;break}}});
+ S.limbs.forEach((l,n)=>{if(!l.w||resting(l))return;if(l.d=='thorn')return spikeHit(c,l,n,spots);if((c['l'+n]||0)>time)return;for(let i=healthy(l)-1;i>=0;i--){const sw=swept(l.pw?.[i],l.w[i],spots);if(sw){const w=sw[0];c['l'+n]=time+.35;if(l.d!='paddle')resist(c);const cracking=l.d=='tentacle'&&l.lash>0&&l.lash<LASH-.4&&l.lash>LASH-.95;hurt(c,power(l)*(cracking?1.5:1),w[0],w[1]);if(cracking)pop(w[0],w[1],4,'#fff',90);const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')&&!HARD[c.k]){c.venom=4;c.vd=5*mult(l)}if(l.d=='blade'&&star(l)&&!HARD[c.k]){c.venom=3;c.vd=max(c.vd||0,4)}if(A.includes('hook'))c.slow=1.5;if(l.d=='tentacle'&&star(l))c.slow=.9;break}}});
  const d=dist(c.x,c.y,P.x,P.y);if(S.mouth){const M=mouthPts().find(M=>dist(c.x,c.y,M[0],M[1])<c.R+mouthR()+2*(M[4]||0));if(M&&(c.pt||0)<time){c.pt=time+.35;const soft=tooth('h')<(HARD[c.k]||1);if(soft&&(c.said||0)<time){c.said=time+1.2;float(M[0],M[1]-18,'Too hard!','#ffe278');note(900,.07,.06,'square',500);pop(M[0],M[1],4,'#ffe278',70)}if(!soft){hurt(c,biteDmg()*(1+.4*(M[4]||0))*(1+.5*(shp().f-1))*(1+.15*bsize()),M[0],M[1],true);pop(M[0],M[1],3,'#fff',80)}}}
  if(P.dash>0&&d<c.R+rad()&&(c.dt||0)<time){c.dt=time+.4;hurt(c,6*(1+.15*bsize()),P.x,P.y)}
  {
@@ -1047,7 +1051,7 @@ function organic(q,l,pts,col,th){const n=pts.length,whip=l.d=='whip',e=l.ext??1,
  for(let i=0;i<P_.length-1;i++){const A=P_[max(0,i-1)],B=P_[i],C=P_[i+1],D=P_[min(P_.length-1,i+2)];for(let k=0;k<5;k++){const t=k/5;path.push([cr(A[0],B[0],C[0],D[0],t),cr(A[1],B[1],C[1],D[1],t),i])}}
  let end=P_[P_.length-1];path.push([end[0],end[1],n-1]);let dir=atan2(end[1]-P_[n-1][1],end[0]-P_[n-1][0]);
  for(let k=1;k<=(whip?6:9);k++){dir+=(whip?.22:.3)*(1.2-e*.7)*(l.a<0?-1:1);end=[end[0]+cos(dir)*2.6,end[1]+sin(dir)*2.6];path.push([end[0],end[1],n-1])}
- const m=path.length,w=path.map((p,k)=>(whip?1.2+3.6*(1-k/m):2+6*(1-k/m)**.8)*th),at=path.map((p,k)=>{const o=path[max(0,k-1)],r=path[min(m-1,k+1)],an=atan2(r[1]-o[1],r[0]-o[0]),wave=sin(k*.18-time*1.8+l.a*2)*(whip?1.4:2)*min(1,k/14);return[p[0]-sin(an)*wave,p[1]+cos(an)*wave,p[2],an]});
+ const m=path.length,w=path.map((p,k)=>(whip?1.2+3.6*(1-k/m):2+6*(1-k/m)**.8)*th),at=path.map((p,k)=>{const o=path[max(0,k-1)],r=path[min(m-1,k+1)],an=atan2(r[1]-o[1],r[0]-o[0]),wave=sin(k*.18-time*.9+l.a*2)*(whip?1.4:2)*min(1,k/14);return[p[0]-sin(an)*wave,p[1]+cos(an)*wave,p[2],an]});
  q.fillStyle=INK;q.beginPath();at.forEach((p,k)=>disc(q,p[0],p[1],w[k]+2.2));q.fill();
  for(let i=0;i<n;i++){q.fillStyle=col(i);q.beginPath();at.forEach((p,k)=>{if(p[2]==i)disc(q,p[0],p[1],w[k])});q.fill()}
  if(!whip)for(let k=6;k<m-8;k+=5){const p=at[k],side_=l.a<0?-1:1;dot(p[0]-sin(p[3])*w[k]*.55*side_,p[1]+cos(p[3])*w[k]*.55*side_,w[k]*.3,'#ff9fb0',q)}
