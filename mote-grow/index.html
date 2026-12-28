@@ -135,13 +135,16 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #spin{position:fixed;right:14px;bottom:112px;width:24px;height:24px;border-radius:50%;border:4px solid #ffffff55;border-top-color:#fff;animation:spin .8s linear infinite;pointer-events:none;z-index:29;filter:drop-shadow(0 0 2px #08263a)}
 #spin[hidden]{display:none}@keyframes spin{to{transform:rotate(360deg)}}
 #w-body .hk{display:block;width:100%;text-align:left;background:#fdecee;border-radius:12px;padding:6px 10px;margin:4px 0;min-height:44px;font-size:13px}#w-body .pose{display:flex;gap:6px;align-items:center;margin:0 0 8px}#w-body .pose span{font-weight:700;margin-right:2px}#w-body .pose button{flex:1;min-height:44px;margin:0;border:2px solid #07263a;border-radius:12px;background:#e4eef1;color:#07263a;font-weight:700}#w-body .pose button.on{background:#07263a;color:#fff}
+#w-foot{display:flex;gap:8px;align-items:stretch}#w-foot #w-done{flex:1;width:auto}#w-rush{flex:1;min-height:44px;margin-top:6px;border:0;border-radius:24px;background:#e8710a;color:#fff;font-family:inherit;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#w-rush[hidden]{display:none}#w-rush:active{filter:brightness(1.15)}
+#w-body .upart{border:2px solid #07263a22;border-radius:14px;padding:6px;margin:0 0 6px}#w-body .upart.on{border-color:#07263a}#w-body .upart .pn{display:block;border:0;background:none;padding:0 4px 4px;min-height:28px;font:700 14px inherit;font-family:inherit;color:#07263a;text-align:left}#w-body .upart .pn small{font-weight:400}
+#w-body .ups{display:flex;flex-wrap:wrap;gap:6px}#w-body .ups button{flex:1 1 90px;min-height:48px;border:0;border-radius:12px;background:#e4eef1;color:#07263a;font-family:inherit;padding:4px}#w-body .ups button:disabled{opacity:.55}#w-body .ups b{display:block;font-size:13px}#w-body .ups span{display:flex;justify-content:center;gap:3px;font-size:12px}#w-body .ups s{text-decoration:none;border-radius:8px;padding:0 5px;color:#fff;font-weight:700}#w-body .ups s.rp{background:#c9334f}#w-body .ups s.rf{background:#2f8f3e}#w-body .ups s.rc{background:#7a5cc0}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
 <div id="pill" hidden></div><div id="toast" role="status"><span></span></div>
 <button id="b-fire" hidden></button><button id="nestbox" hidden></button>
 <div id="acts"><button id="b-eat" hidden>Eat</button><button id="b-shape" hidden>Shape new body</button><button id="b-repair" hidden></button><button id="b-sleep" hidden>Sleep till morning</button><button id="b-found" hidden>New nest here</button><button id="b-deco" hidden>Decorate</button><button id="b-work" hidden>Grow</button><button id="b-nest" hidden>Nest</button></div>
-<div id="ws"><div class="head"><h1 id="w-title">Grow</h1></div><div id="w-stats"></div><div id="w-plans"></div><div id="w-panel"><div id="w-tabs"><button data-a="tab:body">Body</button><button data-a="tab:mouth">Mouth</button><button data-a="tab:gut">Gut</button><button data-a="tab:limbs">Limbs</button></div><div id="w-body"></div><button id="w-done">Done</button></div></div>
+<div id="ws"><div class="head"><h1 id="w-title">Grow</h1></div><div id="w-stats"></div><div id="w-plans"></div><div id="w-panel"><div id="w-tabs"><button data-a="tab:body">Body</button><button data-a="tab:mouth">Mouth</button><button data-a="tab:gut">Gut</button><button data-a="tab:limbs">Limbs</button></div><div id="w-body"></div><div id="w-foot"><button id="w-rush" hidden>Hold to rush</button><button id="w-done">Done</button></div></div></div>
 <div id="deco"><div class="head"><h1>Your nest</h1><div id="d-food"></div></div><div id="d-panel"><div id="d-msg" role="status"></div><div id="d-t"></div><div id="d-row"><button id="d-w"></button><button id="d-f"></button><div id="d-c"></div></div><button id="d-done">Done</button></div></div>
 <div id="sheet" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
 <script>
@@ -916,7 +919,7 @@ const ms=mouthPts();P.chew=ms.map((_,i)=>(P.chew?.[i]||0)-dt);if(!S.mouth)return
   if(d<mr+f.r+2*(M[4]||0)){if(P.chew[mi]<=0&&gain(f.k,f.v,f.m,f.sm)){f.gone=true;P.chew[mi]=clamp(f.v/3,.5,2)/(1+.25*(M[4]||0))/biteRate()/chewUp(matOf(f))/(matOf(f)=='c'?1:solid(f.k));continue}f.x=M[0];f.y=M[1];f.l=max(f.l,3);continue}
   let pull=0;if(d<mr+22)pull=120;else for(const q of grab)if(q.n>0&&dist(f.x,f.y,q.p[0],q.p[1])<q.r){q.n--;pull=q.v;break}
   if(pull){f.x+=(M[0]-f.x)/d*min(d,pull*dt);f.y+=(M[1]-f.y)/d*min(d,pull*dt)}}}
-function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||stick||keys.ArrowUp))P.nap=false;if(started&&!dead){growTick(dt*(P.nap?2:1));mendTick(dt*(P.nap?2:1))}spawn(dt);
+function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||stick||keys.ArrowUp))P.nap=false;if(P.rush!=null){if(ws&&inside()&&!dead)rushTick(dt);else rushStop()}if(started&&!dead){growTick(dt*(P.nap?2:1));mendTick(dt*(P.nap?2:1))}spawn(dt);
  if((foodT-=dt)<0){foodT=.25;if(food.filter(f=>dist(f.x,f.y,P.x,P.y)<view()+100).length<round(22*rich(P.x)))addFood()}
  P.drag=max(0,(P.drag||0)-dt*.3);burrowHomes();
  for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=P[k]||0;for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=max(0,P[k]-dt);
@@ -1318,7 +1321,7 @@ const limbCost=(d=ws?.d,len=NEWSEG)=>{const c={p:30+18*max(0,used()-draftNew()-2
 const bodyCost=()=>{const m=1.9**bsize();return{p:round(150*m),f:round(200*m),c:round(30*m)}},nestCost=n=>{const m=2**(n.lv||0);return{p:120*m,f:250*m,c:50*m}};
 const local=e=>[cam.x+(e.clientX-W/2)/Z,cam.y+(e.clientY-H/2)/Z];
 function openWork(mode){if(dead||!inside())return;begin();ws={sel:null,mode:mode=='nest'?'nest':'body',draft:null,drag:null,ph:round(min(H*.58,480))};stick=null;keys={};P.vx=P.vy=0;P.a=-Math.PI/2;bankIt();$('#ws').style.setProperty('--ph',ws.ph+'px');document.body.classList.add('working');const u=mode!='nest'&&S.ui;if(u){const l=S.limbs[u.ix];Object.assign(ws,{mode:u.m=='limb'&&!l?'list':u.m,sel:u.m=='limb'&&l||null,acc:u.acc,kid:u.kid})}wsUI();if(u)$('#w-body').scrollTop=u.y}
-function closeWork(){dropDraft();if(ws&&ws.mode!='nest'){const m={body:'body',shape:'body',mouth:'mouth',m2:'mouth',gutlist:'gutlist',gut:'gutlist',limb:'limb'}[ws.mode]||'list';S.ui={m,ix:m=='limb'?S.limbs.indexOf(ws.sel):-1,acc:ws.acc,kid:ws.kid,y:$('#w-body').scrollTop}}ws=null;document.body.classList.remove('working');P.a=-.2;hud();save()}
+function closeWork(){rushStop();dropDraft();if(ws&&ws.mode!='nest'){const m={body:'body',shape:'body',mouth:'mouth',m2:'mouth',gutlist:'gutlist',gut:'gutlist',limb:'limb'}[ws.mode]||'list';S.ui={m,ix:m=='limb'?S.limbs.indexOf(ws.sel):-1,acc:ws.acc,kid:ws.kid,y:$('#w-body').scrollTop}}ws=null;document.body.classList.remove('working');P.a=-.2;hud();save()}
 /* a set is several spikes side by side: on the body they fan out, on an arm they line up */
 const MAXSPIKES=12,setOf=l=>l.set?S.limbs.filter(q=>q.set===l.set):[l];
 function spikeCopy(b,k,len){const o=ceil(k/2)*(k%2?1:-1),n={d:'thorn',a:b.a,set:b.set,t:b.t||0,e:b.e||0,k:0,ad:[],s:Array(len).fill(0)};
@@ -1449,6 +1452,39 @@ function healBanner(l){const w=hurtOf(l);if(!w)return'';const i=S.limbs.indexOf(
  return`<div class="hurt"><b>Hurt: ${w}</b>${hbar(l,i)}<div data-hw="${i}">${healText(l)}</div></div>`}
 const limbName=l=>{const same=S.limbs.filter(q=>q.d==l.d&&!(q.on&&hostOf(q)));return DES[l.d].n+(same.length>1?' '+(same.indexOf(l)+1):'')};
 const spikeName=t=>{const h=t.on&&hostOf(t),all=h?mounted(h):S.limbs.filter(q=>q.d=='thorn'&&!(q.on&&hostOf(q)));return'Spike '+(all.indexOf(t)+1)};
+/* every upgrade for a limb and what is on it, one tap each */
+const miniCost=c=>Object.entries(c).filter(q=>q[1]).map(([q,n])=>`<s class="r${q}">${round(n)}</s>`).join('');
+function partsBox(l){const h=l.on&&hostOf(l)||l,ix=S.limbs.indexOf(h),seen=new Set();
+ const btn=(a,name,cost,o,off)=>`<button data-a="${a}"${o||off?' disabled':''}><b>${name}</b><span>${o?'▲ '+round(progress(o)*100)+'%':off||miniCost(cost)}</span></button>`;
+ const job=(t,type,j)=>t.id&&(S.plan||[]).find(o=>o.job.t==type&&(o.job.id===t.id||o.job.ids?.includes(t.id))&&(j==null||o.job.k===j));
+ const limbRow=(t,name)=>{const i=S.limbs.indexOf(t),q=a=>`q:${i}:${a}`,m=t.d=='thorn'?mendCost(t):null;
+  return`<div class="upart${t==l?' on':''}"><button class="pn" data-a="limb:${i}">${hurtOf(t)?'<i class="ow">Hurt</i> ':''}${name} <small>level ${partLv(t)}${t.bud?', growing':''}</small></button><div class="ups">`
+  +(t.d=='fin'?'':btn(q('grow'),t.d=='paddle'?'Bigger':'Longer',t.s.length<MAXSEG?growCost(t):0,job(t,'grow'),t.s.length<MAXSEG?'':'Max'))
+  +btn(q('pow'),'Stronger',powCost(t),job(t,'e'))+btn(q('hard'),'Tougher',hardCost(t),job(t,'hard'))
+  +(t.d=='paddle'?btn(q('stam'),'Stamina',powCost(t),job(t,'stam')):'')
+  +(m&&m.c?btn(q('mend'),'Mend',m):'')+(t.k?btn(q('repair'),'Repair',fixCost(t.k)):'')+'</div></div>'};
+ let out=limbRow(h,DES[h.d].n);const A=isArm(h)||h.d=='tentacle'?h.ad||[]:[];
+ A.forEach((k,j)=>{out+=`<div class="upart"><span class="pn">${AD_NAME[k]} <small>level ${adLv(h,j)+1}</small></span><div class="ups">${btn(`q:${ix}:adup:${j}`,'Stronger',adCost(h,j),job(h,'adup',j))}${isArm(h)?`<button data-a="q:${ix}:mv:${j}"><b>Move</b><span>free</span></button>`:''}</div>${isArm(h)&&ws.mv===j&&l==h?whereRow(h,j):''}</div>`});
+ const M=mounted(h);M.forEach((t,n)=>{if(t.pair){if(seen.has(t.pair))return;seen.add(t.pair)}out+=limbRow(t,t.pair?'Side spikes':'Spike'+(M.length>1?' '+(n+1):''))});
+ let add='',note='';
+ if(h.d=='tentacle'){const third=m=>{const c={...limbCost('thorn',2)};for(const q in c)c[q]=Math.ceil(c[q]*m/3);return c};
+  if(healthy(h)<6&&!M.length)note='Size 6 opens spikes and pincers.';
+  else{add+=btn(`q:${ix}:tsp:one`,'+ Spike',third(1),0,spikeRoom()<1?'Full':'')+btn(`q:${ix}:tsp:side`,'+ Side pair',third(2),0,spikeRoom()<2?'Full':'');
+   if(!A.includes('pincer')&&!adWait(h)&&healthy(h)>=6&&!tipSpike(h))add+=btn(`q:${ix}:ad:pincer`,'+ Pincers',ADD.pincer.c)}}
+ else if(isArm(h)){add+=btn(`q:${ix}:tipspike`,'+ Spike',limbCost('thorn',2));
+  if(armFree(h)-adWait(h)>0)add+=btn(`q:${ix}:ad:pincer`,'+ Pincers',ADD.pincer.c)+btn(`q:${ix}:ad:mouth`,'+ Mouth',{p:40,f:40})+btn(`q:${ix}:ad:shooter`,'+ Shooter',SHOOTER)}
+ if(adWait(h))note+=` ${adWait(h)} growing now.`;
+ return out+(add?`<div class="upart"><div class="ups">${add}</div></div>`:'')+(note?`<p>${note}</p>`:'')}
+/* hold to pour food into whatever is growing or healing: twice the food, faster the longer you hold */
+const rushable=()=>(S.plan||[]).some(o=>!stuck(o))||S.limbs.some(l=>hurtOf(l));
+function rushLabel(){const b=$('#w-rush');if(!b)return;b.hidden=!(ws&&inside()&&(P.rush!=null||rushable()));b.textContent=P.rush!=null?`Rushing ×${round(rushRate())}`:'Hold to rush'}
+const rushRate=()=>2+min(10,(P.rush||0)*2.5);
+function rushTick(dt){P.rush+=dt;const extra=(rushRate()-1)*dt,need=bodyNeeds(),B=S.carry,N=bank();
+ for(const q of['p','f','c'])if(S.gut[q]){const n=max(0,min(N[q],min(need[q],20)-B[q]));N[q]-=n;B[q]+=n}
+ const was={...B};growTick(extra);mendTick(extra);
+ for(const q of['p','f','c']){let used=max(0,was[q]-B[q]);const a=min(used,B[q]);B[q]-=a;N[q]=max(0,N[q]-(used-a))}
+ if((P.rushUI=(P.rushUI||0)-dt)<0){P.rushUI=.35;rushLabel();if(ws.mode=='limb'||ws.mode=='body'||ws.mode=='list'||ws.mode=='nest')wsUI()}}
+function rushStop(){if(P?.rush==null)return;P.rush=null;rushLabel();if(ws){wsUI();save()}}
 const adSel=l=>ws&&ws.mode=='limb'&&ws.acc=='on'&&ws.adFor===S.limbs.indexOf(l)&&l.ad?.[ws.adj]?ws.adj:null;
 function partPath(l){const h=l.on&&hostOf(l),j=adSel(l),part=[['list','Limbs']];
  if(h)part.push(['limb:'+S.limbs.indexOf(h),limbName(h)],['',spikeName(l)]);else if(l.d=='thorn')part.push(['','Body'],['',spikeName(l)]);else part.push([j==null?'':'limb:'+S.limbs.indexOf(l),limbName(l)]);
@@ -1544,23 +1580,17 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
   const tipOk=l.d=='tentacle'&&freeTips().includes(l);
   const spikes=M.map((t,j)=>card('limb:'+S.limbs.indexOf(t),`Spike${M.length>1?' '+(j+1):''}, level ${partLv(t)}`,'Make this spike longer, stronger or tougher.','Upgrade',false)).join('')
    +(arm?buy('tipspike','Spike on the arm','Uses no slot. Add as many as you like.',limbCost('thorn',2)):'');
-  h=`${statusBox(l)}<p class="facts"><strong>Level ${lv}</strong> · ${does(l)}${spike?'':` · ${healthy(l)}/${l.s.length} healthy`} · <u class="cal">${cps(limbCal(l))} cal/s</u></p><p class="about">${d.d} Level ${(floor(lv/5)+1)*5}: +25% and ${ABILITY[l.d]}.</p>`
+  h=`${statusBox(l)}<p class="facts"><strong>Level ${lv}</strong> · ${does(l)}${spike?'':` · ${healthy(l)}/${l.s.length} healthy`} · <u class="cal">${cps(limbCal(l))} cal/s</u></p>`
   +(arm&&ws.pos?.ix===ix?`<div class="att"><h3>Where should the ${AD_NAME[ws.pos.k].toLowerCase()} go?</h3>${whereRow(l,ws.pos.j)}<div class="btns"><button class="go" data-a="posok">Done placing</button></div></div>`:'')
-  +(spike&&mendCost(l).c>0?buy('mend','Mend the spike',`Its weakest point is at ${round(condition(l)*100)}%. At zero it breaks there.`,mendCost(l)):'')
-  +(l.k?buy('repair',`Repair ${l.k} hurt ${l.k>1?'sections':'section'}`,'Hurt sections do nothing until repaired.',fixCost(l.k)):'')
-  +card('rest',(l.rest?'Use this ':'Rest this ')+(spike?'appendage'+(l.rest?' again':''):'limb'+(l.rest?' again':'')),l.rest?'It is tucked in and mending. It does nothing until you use it.':'Tuck it in out of harm. It stops working, rarely gets hit, and heals much faster.',l.rest?'Resting':'Rest',false)
+  +partsBox(l)
   +spot(l)+picker(l)
   +((arm||l.d=='tentacle')&&!l.on?`<div class="pose"><span>Points</span>${[['f','Forward'],['c','Centre'],['r','Rear']].map(([k,n])=>`<button data-a="pose:${k}" class="${(poseOf(l)||(cos(l.a)>.5?'f':cos(l.a)<-.5?'r':'c'))==k?'on':''}">${n}</button>`).join('')}</div>`:'')
    +((l.ad||[]).includes('pincer')?`<div class="pose"><span>Pincers</span>${[['grab','Grab'],['feed','To mouth']].map(([k,n])=>`<button data-a="pm:${k}" class="${(l.pm||'grab')==k?'on':''}">${n}</button>`).join('')}</div><p>${l.pm=='feed'?'Flicks small catches and food bits into your mouth. Too big to grab, it just nips.':'Holds what it catches until you let go, then throws it.'}</p>`:'')
-  +'<div class="folds">'+(arm||l.d=='tentacle'?fold('att',arm?`Add ${dots(armSlots(l)-armFree(l),armSlots(l))}`:`Add ${dots(min(2,(l.ad||[]).length+mounted(l).length),2)}`,attachBox(l,buy,link)):'')
-  +(onArm?fold('on',`On arm (${A.length})`,onArm):'')
-  +(l.d=='tentacle'?fold('spk',`Spikes (${M.length})`,tentSpikes(l)):arm||M.length?fold('spk',`Spikes (${M.length})`,spikes):'')
-  +(spike?fold('tips',`Tips (${A.length} of ${addSlots(l)})`,(A.length<addSlots(l)?Object.entries(ADD).filter(([k])=>k!='pincer').map(([k,v])=>buy('ad:'+k,v.n,`${v.d} ${chip(.02)}`,v.c)).join(''):'<p>Full. A longer spike holds more.</p>')+(A.length?`<p>On it: ${A.map(k=>ADD[k].n.toLowerCase()).join(', ')}.</p>`:'')):'')
-  +'</div><h3>Upgrade</h3>'+((l.d=='fin'?'':l.s.length<MAXSEG?buy('grow',l.d=='paddle'?'Bigger':'Longer',tradeoff(l,()=>{for(let i=0;i<GROWSEG;i++)l.s.push(l.s[0])}),growCost(l)):card('none',l.d=='paddle'?'Bigger':'Longer',l.d=='paddle'?'As big as it gets.':'As long as it gets.','Max',true))
-   +buy('pow','Stronger',tradeoff(l,()=>l.e=(l.e||0)+1),powCost(l))
-   +(l.d=='paddle'?buy('stam','More stamina',`+25 stamina, so you can go fast for longer. Burns ${chip(.012)} more.`,powCost(l)):'')    +buy('hard','More durable',tradeoff(l,()=>l.t=(l.t||0)+1),hardCost(l)))
+  +(spike?'<div class="folds">'+fold('tips',`Tips (${A.length} of ${addSlots(l)})`,(A.length<addSlots(l)?Object.entries(ADD).filter(([k])=>k!='pincer').map(([k,v])=>buy('ad:'+k,v.n,`${v.d} ${chip(.02)}`,v.c)).join(''):'<p>Full. A longer spike holds more.</p>')+(A.length?`<p>On it: ${A.map(k=>ADD[k].n.toLowerCase()).join(', ')}.</p>`:''))+'</div>':'')
+  +card('rest',(l.rest?'Use this ':'Rest this ')+(spike?'appendage'+(l.rest?' again':''):'limb'+(l.rest?' again':'')),l.rest?'It is tucked in and mending. It does nothing until you use it.':'Tuck it in out of harm. It stops working, rarely gets hit, and heals much faster.',l.rest?'Resting':'Rest',false)
+  +((arm||l.d=='tentacle')&&(l.ad||[]).length?link('adoff','Take the appendages off (nothing back)'):'')
   +back('list')+link('drop','Remove this limb (nothing back)')}
- h=top()+h;b.innerHTML=h;b.querySelectorAll('canvas[data-i]').forEach(c=>icon(c,{d:c.dataset.i}));const key=ws.mode+(ws.q||'')+S.limbs.indexOf(ws.sel);b.scrollTop=key==ws.last?y:0;ws.last=key}
+ h=top()+h;b.innerHTML=h;rushLabel();b.querySelectorAll('canvas[data-i]').forEach(c=>icon(c,{d:c.dataset.i}));const key=ws.mode+(ws.q||'')+S.limbs.indexOf(ws.sel);b.scrollTop=key==ws.last?y:0;ws.last=key}
 /* your numbers, beside you */
 function upkeepAt(n){const was=S.size;S.size=n;const v=upkeep();S.size=was;return v}
 function shapeBars(){const q=shp(),row=(name,v,full,txt,good)=>`<div class="sb"><span>${name}</span><i><u style="${v<0?'right:50%':'left:50%'};width:${min(50,abs(v)/full*50)}%;background:${good==null?'#b9c5cc':good?'#2f9d57':'#e0435c'}"></u></i><b>${txt}</b></div>`,
@@ -1580,6 +1610,10 @@ const eggMax=()=>3+(S.nests[S.home].lv||0),eggsHere=()=>S.babies.filter(b=>b.nes
  const slide=e=>{if(!sl||e.pointerId!=sl.id||!ws)return;S.shape[sl.k]=+clamp(sl.v+(e.clientX-sl.x)/sl.w*.8,.8,1.6).toFixed(2);S.hp=min(S.hp,hpMax());moveLimbs(0);wsUI()};
  b.addEventListener('pointermove',slide);b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end)}
 $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;const id=btn.dataset.a,[a,k]=id.split(':'),l=ws.sel,done=()=>{wsUI();save()},sure=ws.sure;ws.sure=null;
+ /* a button in the parts list acts on its own part and leaves you where you are */
+ if(a=='q'){const[,ix,...rest]=id.split(':'),t=S.limbs[+ix];if(!t)return;if(rest[0]=='mv'){ws.mv=ws.mv===+rest[1]&&ws.sel==t?null:+rest[1];ws.sel=t;return wsUI()}
+  const y=$('#w-body').scrollTop,was=ws.sel;ws.sel=t;ws.sure=sure;$('#w-body').onclick({target:{closest:()=>({dataset:{a:rest.join(':')}})}});
+  if(ws&&ws.mode=='limb'&&ws.sel==t&&was!=t){ws.sel=was;wsUI()}if(ws&&ws.mode=='limb')$('#w-body').scrollTop=y;return}
  if(a=='new'){if(k=='thorn'&&S.limbs.filter(q=>q.d=='thorn').length>=12)return wsSay('<b>Twelve spikes is the most you can carry.</b>');if(k!='thorn'&&!slotOpen().length)return wsSay('<b>No free slot.</b> Grow your body for more.');wsMode('place',{d:k})}
  else if(a=='list'){const h=ws.draft&&onTent(ws.draft.l)&&hostOf(ws.draft.l);h?wsMode('limb',{sel:h}):wsMode('list')}else if(a=='back')wsMode('limb',{sel:l});
  else if(a=='set')setCount(+k);
@@ -1624,7 +1658,9 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='mup'){if(order('stronger jaws',mouthUp(),{t:'mup'}))done()}
  else if(a=='drop'){if(sure!=id){ws.sure=id;return wsUI()}S.limbs=S.limbs.filter(q=>q!=l);moveLimbs(0);wsMode('list');save()}
  else if(a=='egg'){if(eggsHere()>=eggMax())return wsSay('<b>This nest is full of eggs.</b>');if(spend(EGG)){S.babies.push(makeBaby(S.home));done()}}};
-$('#w-done').onclick=closeWork;$('#w-tabs').onclick=$('#w-body').onclick;
+$('#w-done').onclick=closeWork;
+$('#w-rush').onpointerdown=e=>{e.preventDefault();if(!ws||!inside())return;P.rush=0;P.rushUI=0;e.target.setPointerCapture?.(e.pointerId);rushLabel()};
+for(const ev of['pointerup','pointercancel','lostpointercapture'])$('#w-rush').addEventListener(ev,rushStop);addEventListener('blur',rushStop);$('#w-rush').oncontextmenu=e=>e.preventDefault();$('#w-tabs').onclick=$('#w-body').onclick;
 
 /* ---------- Decorating ---------- */
 function openDc(){if(dead||!inside())return;begin();dc={k:'flower'};stick=null;keys={};P.vx=P.vy=0;document.body.classList.add('deco');dcUI('Tap inside your wall to place it. Tap a thing to take it back.')}
