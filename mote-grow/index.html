@@ -128,7 +128,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .part{min-height:52px;padding:6px 8px;margin:0 0 6px;border-radius:14px;gap:8px}.part .ic{width:32px;height:32px;padding:6px;border-radius:9px}.part canvas{width:50px;height:40px}.part b{font-size:15px}.part em{font-size:12px;line-height:1.25}.part i{font-size:12px}#w-body .part s,#w-body .part u.tk{font-size:12px;padding:0 6px}
 #w-stats{gap:1px;font-size:11px;max-height:calc(100% - var(--ph) - 56px);overflow:hidden}#w-stats div{line-height:15px}
 .sp{touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}.shl{position:relative;height:10px;border-radius:5px;background:#cfdde3;margin:12px 13px}.shl u{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #08263a;box-sizing:border-box}#savetext{width:100%;font:12px monospace;padding:8px;border-radius:10px;border:2px solid var(--ink);user-select:text;-webkit-user-select:text}
-#gdchip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:30;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#fff;color:var(--ink);font:700 13px Rubik,sans-serif}
+#gdchip{width:46px;height:46px;border:0;border-radius:50%;background:var(--ink);display:grid;place-items:center;padding:0;flex:none}
 #gdchip[hidden]{display:none}
 .ver{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:0 0 8px;padding:8px}
 .ver img{width:72px;max-height:128px;object-fit:cover;border-radius:8px;flex:none}
@@ -1671,9 +1671,9 @@ const gdKeep=()=>{try{localStorage.setItem('mote-gd',JSON.stringify({tok:GD.tok,
 const gdLive=()=>!!GD.tok&&Date.now()<GD.exp;
 function gdLoadLib(){if(window.google?.accounts?.oauth2||GD.lib)return;GD.lib=document.createElement('script');GD.lib.src='https://accounts.google.com/gsi/client';GD.lib.async=true;GD.lib.onerror=()=>{GD.lib.remove();GD.lib=null};document.head.appendChild(GD.lib)}
 function gdConnect(){if(!GD.id){toast('Google Drive sign-in is not set up yet.');return}if(!window.google?.accounts?.oauth2){gdLoadLib();toast('Google is still loading. Tap again.');return}
- GD.tc=GD.tc||google.accounts.oauth2.initTokenClient({client_id:GD.id,scope:GD.scope,callback:r=>{if(!r?.access_token){GD.err='sign-in was not finished';gdChip();return}
-  GD.tok=r.access_token;GD.exp=Date.now()+(Math.max(120,+r.expires_in||3600)-60)*1000;GD.on=true;GD.err='';gdKeep();gdSync(true)},error_callback:()=>{GD.err='sign-in was not finished';gdChip()}});
- GD.tc.requestAccessToken({prompt:GD.on?'':'consent'})}
+gdClient().requestAccessToken({prompt:GD.on?'':'consent'})}
+function gdClient(){return GD.tc=GD.tc||google.accounts.oauth2.initTokenClient({client_id:GD.id,scope:GD.scope,callback:r=>{if(!r?.access_token){GD.err='sign-in was not finished';gdChip();return}
+  GD.tok=r.access_token;GD.exp=Date.now()+(Math.max(120,+r.expires_in||3600)-60)*1000;GD.on=true;GD.err='';gdKeep();gdSync(true)},error_callback:()=>{GD.err='sign-in was not finished';gdChip()}})}
 async function gdFetch(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+GD.tok}});if(r.status==401){GD.exp=0;gdKeep()}if(!r.ok)throw Error('Drive said '+r.status);return r}
 const GDAPI='https://www.googleapis.com/drive/v3/files',GDUP='https://www.googleapis.com/upload/drive/v3/files',FOLDER='application/vnd.google-apps.folder';
 const DEVICE=/iPhone/.test(navigator.userAgent)?'iPhone':/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1?'iPad':/Android/.test(navigator.userAgent)?'Android':'Computer';
@@ -1739,8 +1739,12 @@ async function showHistory(){if(!gdLive())return gdConnect();sheet('<h2>History<
 async function restore(f){if(GD.busy)return;GD.busy=true;
  try{const d=await(await gdBody(f.id)).json();if(d?.v!=7)throw Error('that version could not be read');const mine=pack();mine.dev=DEVICE;await gdSnap(mine,shot());
   d.at=Date.now();d.linked=1;useSave(d);GD.sig='';GD.play=d.play||0;await gdWrite(await gdFind());toast('Went back to that version.')}catch(e){toast('Drive: '+e.message)}GD.busy=false;gdChip()}
-function gdChip(){let c=$('#gdchip');if(!HOSTED)return;if(!c){c=document.createElement('button');c.id='gdchip';c.onclick=gdConnect;document.body.appendChild(c)}
- c.hidden=!(GD.on&&(!gdLive()||GD.err));c.textContent='Drive paused · tap'}
+const NOCLOUD='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 9.2 4.4 4.4 0 0 0 7 18z"/><path d="M3 3l18 18" stroke="#ff8a8f" stroke-width="2.6"/></svg>';
+function gdChip(){if(!HOSTED)return;let c=$('#gdchip');if(!c){c=document.createElement('button');c.id='gdchip';c.innerHTML=NOCLOUD;c.onclick=gdConnect;$('#rt').prepend(c)}
+ c.hidden=GD.on&&gdLive()&&!GD.err&&navigator.onLine!==false;c.setAttribute('aria-label',GD.on?'Not saving to Google Drive. Tap to reconnect':'Google Drive not connected. Tap to connect')}
+/* like PocketStage: quietly try to sign in again. A browser only lets Google's window open from a tap, so the first tap after opening tries too. */
+function gdSilent(tap){if(!HOSTED||!GD.on||gdLive()||document.hidden||navigator.onLine===false||!window.google?.accounts?.oauth2)return;
+ if(tap?GD.tapped:Date.now()-(GD.tried||0)<4*60000)return;if(tap)GD.tapped=true;GD.tried=Date.now();gdClient().requestAccessToken({prompt:'none'})}
 const ago=t=>{const s=Math.round((Date.now()-t)/1000);return s<90?s+'s ago':Math.round(s/60)+' min ago'};
 const gdText=()=>!GD.on?'Saved on this device only.':!gdLive()?'Google Drive is paused. Tap Reconnect to carry on saving.':GD.err?'Drive problem: '+GD.err:GD.at?'Saved to Google Drive '+ago(GD.at):'Google Drive connected';
 const saveRows=()=>(HOSTED?`<button data-a="gd">${!GD.on?'Connect Google Drive':gdLive()?'Save to Drive now':'Reconnect Google Drive'}</button>${GD.on?'<button data-a="hist">History</button>':''}`:'')+`<button data-a="copy">Copy my save</button><button data-a="paste">Load a copied save</button><p>${HOSTED?gdText():cloudText()}</p>`;
@@ -1757,9 +1761,11 @@ function moveAct(a){const t=$('#savetext');
  if(a=='doload'){let d=null;try{d=JSON.parse(t.value.trim())}catch(e){}if(d?.v!=7||!Array.isArray(d.limbs)){toast('That is not a complete Mote Grow save.');return true}d.at=Date.now();d.linked=1;useSave(d);toast('Save loaded.');cloudPush();gdSync();return true}
  return false}
 if(HOSTED){if(GD.on)gdLoadLib();setTimeout(gdLoadLib,1500);
- setInterval(()=>{gdChip();if(on&&!document.hidden&&GD.on)gdSync()},30000);
+ setInterval(()=>{gdSilent();gdChip();if(on&&!document.hidden&&GD.on)gdSync()},30000);
+ addEventListener('pointerup',e=>{if(!e.target.closest?.('#gdchip,[data-a=gd]'))gdSilent(true)},true);
+ addEventListener('online',()=>{gdSilent();if(GD.on)gdSync()});addEventListener('offline',gdChip);
  setTimeout(()=>{gdChip();if(GD.on)gdSync()},800);
- document.addEventListener('visibilitychange',()=>{if(GD.on)gdSync()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){GD.tapped=false;gdSilent()}if(GD.on)gdSync()});
  if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
 let on=false;function start(d){if(on)return;on=true;S=d?.v==7?d:load()||fresh();if(!S.fix2){const L=S.limbs.filter(l=>l.d!='thorn');if(L.length==1&&L[0].d=='paddle'){L[0].a=3.14;L[0].s=L[0].s.map(()=>3.14)}S.fix2=1}if(!S.fix1){S.limbs=S.limbs.filter(l=>l.d!='thorn'||l.s.length>=4);S.fix1=1}S.mouth.i=S.mouth.i??S.mouth.h??1;S.mouth.g=S.mouth.g??1;if(S.res){for(const q in S.res)S.carry[q]+=S.res[q];delete S.res}S.gut.c=max(1,S.gut.c||0);S.pouch=S.pouch||zero();for(const q in S.carry)if(!S.gut[q]){S.pouch[q]+=S.carry[q];S.carry[q]=0}S.m2=S.m2??null;for(const l of S.limbs)if(l.d=='thorn'&&l.ad?.includes('pincer')){S.nests[S.home].store.c+=15*l.ad.filter(k=>k=='pincer').length;l.ad=l.ad.filter(k=>k!='pincer')}for(const l of[...S.limbs,...(S.babies||[]).map(b=>b.limb)])if(l?.d=='whip')l.d='tentacle';{const gone=l=>l&&!DES[l.d];for(const l of S.limbs)if(gone(l))S.nests[S.home].store.p+=20+10*l.s.length;S.limbs=S.limbs.filter(l=>!gone(l));for(const b of S.babies||[])if(gone(b.limb))b.limb=null}for(const o of [...(S.plan||[])])if(o.label.startsWith('regrowing')){for(const q in o.paid)S.nests[o.nest].store[q]+=o.paid[q];S.plan.splice(S.plan.indexOf(o),1)}for(const l of S.limbs)if(isArm(l)&&l.ad?.length>2)l.ad.length=2;fixSlots();S.mouth.h??=S.mouth.t;for(const l of S.limbs)l.w=null;size();Z=max(.55,sqrt(W*H)/600);enter();if(S.hp<=0||dead){dead=true;deathSheet()}hud();if(!looping){looping=true;requestAnimationFrame(frame)}}
 const hr_=window.claude?.hot;hr_?.snapshot?.(()=>S?pack():{});hr_?.ready?hr_.ready(boot):boot(hr_?.data);
