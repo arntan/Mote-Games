@@ -168,11 +168,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #acts #b-diet::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3v7a2 2 0 004 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10'/%3E%3C/svg%3E")}
 #acts #b-travel{order:2;flex-direction:row;gap:6px;min-height:44px;min-width:0;padding:0 14px;border-width:1.5px;border-radius:22px;font-size:13px;font-weight:700;background:#17596b}
 #acts #b-travel::before{display:none}
+#tube{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 190px);display:flex;justify-content:center;gap:8px;pointer-events:none}#tube[hidden],.working #tube,.deco #tube{display:none}#tube button{pointer-events:auto;min-height:48px;padding:0 16px;border:2px solid #fff;border-radius:24px;background:#07263ae6;color:#fff;font-weight:800;font-size:14px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
 <div id="pill" hidden></div><div id="toast" role="status"><span></span></div>
-<button id="wallbox" hidden aria-label="Nest wall health"></button><button id="b-fire" hidden></button><button id="nestbox" hidden></button>
+<div id="tube" hidden><button id="tube-back">Hold to take back</button><button id="tube-stop">✕ Stop building</button></div><button id="wallbox" hidden aria-label="Nest wall health"></button><button id="b-fire" hidden></button><button id="nestbox" hidden></button>
 <div id="acts"><button id="b-eat" hidden>Eat</button><button id="b-shape" hidden>Shape new body</button><button id="b-repair" hidden></button><button id="b-sleep" hidden>Sleep till morning</button><button id="b-found" hidden>New nest here</button><button id="b-travel" hidden>Travel</button><button id="b-diet" hidden>Diet</button><button id="b-deco" hidden>Decorate</button><button id="b-work" hidden>Grow</button><button id="b-nest" hidden>Nest</button></div>
 <div id="ws"><div class="head"><h1 id="w-title">Grow</h1></div><div id="w-stats"></div><div id="w-plans"></div><div id="w-panel"><div id="w-tabs"><button data-a="tab:body">Body</button><button data-a="tab:mouth">Mouth</button><button data-a="tab:gut">Gut</button><button data-a="tab:limbs">Limbs</button></div><div id="w-body"></div><div id="w-foot"><button id="w-rush" hidden>Hold to rush</button><button id="w-done">Done</button></div></div></div>
 <div id="deco"><div class="head"><h1>Your nest</h1><div id="d-food"></div></div><div id="d-panel"><div id="d-msg" role="status"></div><div id="d-t"></div><div id="d-row"><button id="d-w"></button><button id="d-f"></button><div id="d-c"></div></div><button id="d-done">Done</button></div></div>
@@ -1246,7 +1247,7 @@ function mendTick(secs){P.mend=(P.mend||0)+secs;while(P.mend>=5){P.mend-=5;P.slo
  if(A?.wear>0&&S.gut[ARM[A.t].q]&&B[ARM[A.t].q]>=1){B[ARM[A.t].q]-=1;A.wear=max(0,A.wear-ARM[A.t].per)}}}
 /* a green number now and then, so you can see yourself healing out there */
 function regenShow(dt){if(!S.regen||dead||inside()||S.hp>=hpMax()){P.rgn=0;return}P.rgn=(P.rgn||0)+dt*(.15+.2*S.regen);if(P.rgn>=3){P.rgn-=3;float(P.x,P.y-rad()-22,'+3 life','#7be36a')}}
-function homeTick(dt){S.home=P.in;
+function homeTick(dt){S.home=P.in;gatherRocks(P.in);
  loadRocks(dt);if(total(S.pouch)+(S.haul||0)>.5){bankIt();float(P.x,P.y-30,'Stored',FOOD);note(620,.12,.04);save()}
  if(!P.meal&&(S.cal<calMax()-3&&['p','f'].some(q=>S.gut[q]&&!skipped(q)&&bank()[q]>=1)||total(hungerFor())>=1))P.meal=true;
  if(P.meal&&(P.pt=(P.pt||0)-dt)<0){P.pt=.24;const before=S.cal,q=EAT().order.find(q=>q!='c'&&S.gut[q]&&!skipped(q)&&bank()[q]>.05)||'p',n=calMax()-S.cal>.5?feed(biteRate()*2.4):0,got=S.cal-before;
@@ -1254,33 +1255,79 @@ function homeTick(dt){S.home=P.in;
   let took=0;if(!n){const want=hungerFor();for(const k of EAT().order){if(want[k]>.5)makeRoom(k,min(want[k],belly()*.12),targets(),bank());const room=max(0,belly()-total(S.carry)-rk()),m=min(want[k],room,belly()*.12);if(m>0){bank()[k]-=m;S.carry[k]+=m;if(m>.01){took+=m;if((P.said||0)<time){P.said=time+1.4;morsels(k,5);chomp(k);float(P.x,P.y-rad()-14,`Eating ${MAT[k]}`,'#ffe278')}}}}}
   if(!n&&!took&&!waiting())P.meal=false}}
 /* ---------- Days ---------- */
-/* ---------- Currents: swim the way once, ride it ever after ---------- */
-const layCost=(a,b)=>({p:max(50,round(dist(S.nests[a].x,S.nests[a].y,S.nests[b].x,S.nests[b].y)/80)*10)});
+/* ---------- Travel tubes: built by swimming them out, ridden ever after ---------- */
+const TUBE_LV=2,TUBE_PX=8; /* level 3 nest; one protein for every 8 steps of tube */
+const tubeCost=pts=>pts.reduce((a,p,i)=>i?a+dist(p[0],p[1],...pts[i-1]):0,0)/TUBE_PX;
+const tubeGuess=(a,b)=>max(10,round(dist(S.nests[a].x,S.nests[a].y,S.nests[b].x,S.nests[b].y)/TUBE_PX/10)*10);
 const routeTo=(a,b)=>(S.routes||[]).find(r=>r.a==a&&r.b==b||r.a==b&&r.b==a);
-function startLay(b){const a=P.in,c=layCost(a,b);if(S.lay||routeTo(a,b)||!spendN(c))return;S.lay={a,b,cost:c.p,pts:[[round(S.nests[a].x),round(S.nests[a].y)]]};closeWork();toast(`Laying a current. Swim to Nest ${b+1} the way you want to travel.`);save()}
-function stopLay(){if(!S.lay)return;bank().p+=S.lay.cost;delete S.lay;save()}
-function ride(b){const r=routeTo(P.in,b);if(!r)return;const pts=r.a==P.in?r.pts.slice():r.pts.slice().reverse();closeWork();P.ride={pts,i:0,b};toast(`Riding the current to Nest ${b+1}.`);[330,440,660].forEach((f,i)=>setTimeout(()=>note(f,.3,.05),i*90))}
+const tubeStock=L=>S.nests[L.a].store.p+S.pouch.p+S.carry.p;
+function drawStock(L,v){L.spent+=v;for(const src of[S.nests[L.a].store,S.pouch,S.carry]){const m=min(src.p,v);src.p-=m;v-=m}}
+function startLay(b){const a=P.in,n=S.nests[a];if(S.lay||routeTo(a,b))return;if((n.lv||0)<TUBE_LV)return wsSay('<b>A tube needs a level 3 nest to start from.</b>');S.lay={a,b,spent:0,pts:[[round(n.x),round(n.y)]]};if(tubeStock(S.lay)<1){delete S.lay;return wsSay('<b>You need protein to build a tube.</b>')}closeWork();toast(`Building a tube. Swim to Nest ${b+1} the way you want to travel.`);save()}
+function stopLay(){if(!S.lay)return;S.nests[S.lay.a].store.p+=S.lay.spent;delete S.lay;save()}
+function ride(b){const pts=tubePath(P.in,b);if(!pts)return;closeWork();P.ride={pts,i:0,b};toast(`Riding the tube to Nest ${b+1}.`);[330,440,660].forEach((f,i)=>setTimeout(()=>note(f,.3,.05),i*90))}
 function rideStep(dt){const q=P.ride;let go=900*dt;const ox=P.x,oy=P.y;while(go>0&&q.i<q.pts.length){const[x,y]=q.pts[q.i],d=dist(P.x,P.y,x,y);if(d<=go){P.x=x;P.y=y;go-=d;q.i++}else{P.x+=(x-P.x)/d*go;P.y+=(y-P.y)/d*go;go=0}}
  P.vx=(P.x-ox)/(dt||1);P.vy=(P.y-oy)/(dt||1);if(hypot(P.vx,P.vy)>1)P.a=atan2(P.vy,P.vx);P.inv=max(P.inv,.3);
  if(q.i>=q.pts.length){P.ride=null;P.vx=P.vy=0;save()}}
-function layTick(){const L=S.lay;if(!L||dead)return;const last=L.pts[L.pts.length-1];
- if(P.in===L.b){const n=S.nests[L.b];L.pts.push([round(n.x),round(n.y)]);(S.routes??=[]).push({a:L.a,b:L.b,pts:L.pts});delete S.lay;toast('The current is laid. Ride it from either nest.');[330,415,494,659].forEach((f,i)=>setTimeout(()=>note(f,.4,.055),i*110));save();return}
- if(dist(P.x,P.y,...last)<60)return;
- /* doubling back cuts the loop out */
- for(let j=0;j<L.pts.length-3;j++)if(dist(P.x,P.y,...L.pts[j])<50){L.pts.length=j+1;return}
- L.pts.push([round(P.x),round(P.y)])}
-function travelMarks(){const all=(S.routes||[]).concat(S.lay?[S.lay]:[]),X=x=>W/2+(x-cam.x)*Z,Y=y=>H/2+(y-cam.y)*Z;
- for(const r of all)for(let i=1;i<r.pts.length;i++){const[ax,ay]=r.pts[i-1],[bx,by]=r.pts[i];if(Math.max(X(ax),X(bx))<-20||Math.min(X(ax),X(bx))>W+20||Math.max(Y(ay),Y(by))<-20||Math.min(Y(ay),Y(by))>H+20)continue;
-  const n=Math.ceil(dist(ax,ay,bx,by)/30);for(let k=0;k<n;k++){const u=(k+(time*1.4)%1)/n,x=ax+(bx-ax)*u,y=ay+(by-ay)*u;if(nestAt(x,y)>=0)continue;g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;g.beginPath();g.arc(X(x+sin(k*2.4+i+time*3)*7),Y(y+cos(k*1.7+i+time*2)*7),(2+(k+i)%3)*Z,0,T);g.stroke()}}
- if(S.lay&&!ws&&!dead){const n=S.nests[S.lay.b],dx=X(n.x)-W/2,dy=Y(n.y)-H/2,k=min(1,(W/2-60)/(abs(dx)||1),(H/2-190)/(abs(dy)||1)),x=W/2+dx*k,y=H/2+dy*k-(k<1?0:hr(n)*Z+24),txt=`Lay to Nest ${S.lay.b+1} · ${spanM(dist(n.x,n.y,P.x,P.y))}`;
+/* near the tube you can stop building, or reel some of it back in */
+const tubeNear=()=>!!S.lay&&S.lay.pts.some(([x,y])=>dist(x,y,P.x,P.y)<520);
+function tubeReel(){const L=S.lay;if(!P.reel||time<(P.reelAt||0))return;P.reelAt=time+.07;const a=L.pts.length>1?L.pts.pop():null;if(a){const back=min(L.spent,dist(...a,...L.pts[L.pts.length-1])/TUBE_PX);L.spent-=back;S.nests[L.a].store.p+=back}
+ if(L.pts.length<2){S.nests[L.a].store.p+=L.spent;delete S.lay;P.reel=0;toast('The tube is all taken back.');save()}}
+function tubeBar(){const e=$('#tube'),show=!!S.lay&&!ws&&!dc&&!dead&&!paused&&(P.reel||tubeNear());e.hidden=!show;if(!show){if(P.reel)P.reel=0;return}const t=S.lay.off?'Resume building':'✕ Stop building',b=$('#tube-stop');if(b.textContent!=t)b.textContent=t}
+/* where two different tubes cross, they make a junction */
+function segX(a,b,c,d){const rx=b[0]-a[0],ry=b[1]-a[1],sx=d[0]-c[0],sy=d[1]-c[1],den=rx*sy-ry*sx;if(!den)return null;const t=((c[0]-a[0])*sy-(c[1]-a[1])*sx)/den,u=((c[0]-a[0])*ry-(c[1]-a[1])*rx)/den;return t>=0&&t<=1&&u>=0&&u<=1?{t,u,p:[a[0]+rx*t,a[1]+ry*t]}:null}
+let netKey='',net=null;
+function network(){const rs=S.routes||[],key=S.nests.length+':'+rs.map(r=>r.a+'-'+r.b+'-'+r.pts.length+'-'+r.pts[1]).join();if(key==netKey&&net)return net;netKey=key;
+ const pt=[],adj=[],node=p=>{adj.push([]);return pt.push(p)-1},link=(i,j)=>{const d=dist(...pt[i],...pt[j]);adj[i].push([j,d]);adj[j].push([i,d])};
+ const hub=S.nests.map(n=>node([n.x,n.y])),ids=rs.map(r=>r.pts.map(node)),cuts=rs.map(r=>r.pts.map(()=>[])),junc=[],pairs=[];
+ for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const A=rs[i].pts,B=rs[j].pts;for(let a=1;a<A.length;a++)for(let b=1;b<B.length;b++){const x=segX(A[a-1],A[a],B[b-1],B[b]);if(!x)continue;const m=node(x.p);cuts[i][a].push([x.t,m]);cuts[j][b].push([x.u,m]);pairs.push([rs[i].a,rs[j].a]);
+   /* tubes leaving the same nest are not crossing there */
+   if(S.nests.every(n=>dist(n.x,n.y,...x.p)>hr(n)*1.5)&&junc.every(q=>dist(...q,...x.p)>60))junc.push(x.p)}}
+ rs.forEach((r,i)=>{for(let a=1;a<r.pts.length;a++){let last=ids[i][a-1];for(const[,m]of cuts[i][a].sort((p,q)=>p[0]-q[0])){link(last,m);last=m}link(last,ids[i][a])}link(hub[r.a],ids[i][0]);link(hub[r.b],ids[i][r.pts.length-1]);pairs.push([r.a,r.b])});
+ return net={pt,adj,hub,junc,pairs}}
+/* the shortest way through the tubes from one nest to another, or nothing */
+function tubePath(a,b){const{pt,adj,hub}=network(),D=pt.map(()=>1e12),from=[],done=[];D[hub[a]]=0;
+ for(;;){let u=-1;for(let i=0;i<D.length;i++)if(!done[i]&&D[i]<1e12&&(u<0||D[i]<D[u]))u=i;if(u<0)return null;if(u==hub[b])break;done[u]=1;for(const[v,d]of adj[u])if(D[u]+d<D[v]){D[v]=D[u]+d;from[v]=u}}
+ const out=[];for(let u=hub[b];u!=null;u=from[u])out.push(pt[u]);return out.reverse()}
+/* every nest on a network keeps one store between them. Saving copies it out per nest, so each carries the pool's
+   number: same number, same store (count it once); different numbers, add them together. */
+function linkStores(){if(!S.routes?.length)return;const up=S.nests.map((n,i)=>i),find=i=>up[i]==i?i:up[i]=find(up[i]);for(const[a,b]of network().pairs)up[find(a)]=find(b);
+ const groups=new Map;S.nests.forEach((n,i)=>{const k=find(i);(groups.get(k)||groups.set(k,[]).get(k)).push(n)});
+ for(const g_ of groups.values()){if(g_.length<2)continue;const seen=new Set,to=g_[0].store;let id=g_[0].pool;for(const n of g_){const key=n.pool??n;if(seen.has(key)){n.store=to;continue}seen.add(key);if(n.store!==to&&n!==g_[0]){for(const q in n.store)to[q]=(to[q]||0)+n.store[q];n.store=to}}
+  if(id==null)id=S.poolN=(S.poolN||0)+1;for(const n of g_)n.pool=id}}
+/* rocks in any joined nest are yours at whichever one you are in */
+function gatherRocks(i){const me=S.nests[i];for(const n of S.nests)if(n!==me&&n.store===me.store&&n.rocks){me.rocks=(me.rocks||0)+n.rocks;n.rocks=0}}
+/* the finished tube you are touching, and the spot on it */
+function nearSeg(pts,x,y){let best={d:1e9};for(let i=1;i<pts.length;i++){const[ax,ay]=pts[i-1],[bx,by]=pts[i],dx=bx-ax,dy=by-ay,t=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1),px=ax+dx*t,py=ay+dy*t,d=dist(x,y,px,py);if(d<best.d)best={d,i,x:px,y:py}}return best}
+function onTube(){let best=null;for(const r of S.routes||[]){const q=nearSeg(r.pts,P.x,P.y);if(q.d<60&&(!best||q.d<best.d))best={...q,r}}return best}
+/* a nest built on tubes is plugged into every one that runs through it */
+function plugIn(k){const n=S.nests[k],out=[],c=[round(n.x),round(n.y)];for(const r of S.routes||[]){const q=nearSeg(r.pts,n.x,n.y);if(q.d>hr(n)*.8){out.push(r);continue}
+  out.push({a:r.a,b:k,pts:[...r.pts.slice(0,q.i).filter(p=>dist(...p,...c)>40),c]},{a:k,b:r.b,pts:[c,...r.pts.slice(q.i).filter(p=>dist(...p,...c)>40)]})}
+ S.routes=out;netKey='';linkStores()}
+const tubesInto=i=>(S.routes||[]).filter(r=>r.a==i||r.b==i).length;
+function layTick(){const L=S.lay;if(!L||dead)return;tubeReel();if(L.off||P.reel)return;const last=L.pts[L.pts.length-1],say=s=>{if((P.tubeSay||0)<time){P.tubeSay=time+4;toast(s)}};
+ if(P.in===L.b&&dist(P.x,P.y,...last)<hr(S.nests[L.b])*2+80){const n=S.nests[L.b],end=[round(n.x),round(n.y)];drawStock(L,min(tubeStock(L),dist(...last,...end)/TUBE_PX));L.pts.push(end);(S.routes??=[]).push({a:L.a,b:L.b,pts:L.pts});delete S.lay;linkStores();toast('Tube built. These nests now share one store.');[330,415,494,659].forEach((f,i)=>setTimeout(()=>note(f,.4,.055),i*110));save();return}
+ const d=dist(P.x,P.y,...last);if(d<60)return;
+ if(d>260)return say('Go back to the end of your tube to carry on building.');
+ if(tubeStock(L)<d/TUBE_PX)return say('Out of protein. The tube waits here.');
+ drawStock(L,d/TUBE_PX);L.pts.push([round(P.x),round(P.y)])}
+/* tubes sit in the world, behind you and everything that swims */
+function tubesDraw(x0,x1,y0,y1){const all=(S.routes||[]).concat(S.lay?[S.lay]:[]);if(!all.length)return;g.save();g.lineJoin='round';
+ for(const r of all){if(!r.pts.some(([x,y])=>x>x0-300&&x<x1+300&&y>y0-300&&y<y1+300))continue;g.save();g.beginPath();g.rect(x0-99,y0-99,x1-x0+198,y1-y0+198);for(const n of[S.nests[r.a],S.nests[r.b]])for(const q of rooms(n)){g.moveTo(q.x+q.R,q.y);g.arc(q.x,q.y,q.R,0,T)}g.clip('evenodd');
+  const path=()=>{g.beginPath();r.pts.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y))};g.lineCap='round';
+  for(const[w,c]of[[46,INK],[40,'rgba(205,245,255,.85)'],[32,'rgba(60,150,175,.75)']]){g.strokeStyle=c;g.lineWidth=w;path();g.stroke()}
+  g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=40;g.lineCap='butt';g.setLineDash([3,45]);path();g.stroke();g.setLineDash([]);g.restore()}
+ if(S.routes?.length>1)for(const[x,y]of network().junc){dot(x,y,30,INK);dot(x,y,27,'rgba(205,245,255,.95)');dot(x,y,17,'#3c96af')}
+ g.restore()}
+function travelMarks(){const X=x=>W/2+(x-cam.x)*Z,Y=y=>H/2+(y-cam.y)*Z;
+ if(S.lay&&!ws&&!dead){const n=S.nests[S.lay.b],dx=X(n.x)-W/2,dy=Y(n.y)-H/2,k=min(1,(W/2-60)/(abs(dx)||1),(H/2-190)/(abs(dy)||1)),x=W/2+dx*k,y=H/2+dy*k-(k<1?0:hr(n)*Z+24),txt=`${S.lay.off?'Paused: tube':'Tube'} to Nest ${S.lay.b+1} · ${spanM(dist(n.x,n.y,P.x,P.y))} · ${floor(tubeStock(S.lay))} P`;
   g.font='800 13px system-ui';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(txt).width+22,bx=clamp(x,w/2+6,W-w/2-6);g.fillStyle='#8be36a';g.beginPath();g.roundRect(bx-w/2,y-13,w,26,13);g.fill();g.fillStyle=INK;g.fillText(txt,bx,y+1);g.textBaseline='alphabetic'}}
-function travelPanel(){const a=P.in,others=S.nests.map((n,i)=>[n,i]).filter(([n,i])=>i!=a&&!(n.b<1));
- let h='<div class="upart"><b class="pn">Fast travel</b>';
- if(!others.length)h+='<small>Build a second nest, then lay a current between them.</small>';
- else{h+='<div class="ups">'+others.map(([n,i])=>{const d=dist(n.x,n.y,S.nests[a].x,S.nests[a].y),where=`${spanM(d)} ${n.x<S.nests[a].x?'toward the shore':'toward the deep'}`;
-   if(routeTo(a,i))return`<button data-a="ride:${i}"><b>Ride to Nest ${i+1}</b><small>${where}</small><small>Free</small></button>`;
-   if(S.lay)return S.lay.b==i||S.lay.a==i?`<button data-a="laystop"><b>Stop laying</b><small>Nest ${S.lay.a+1} to ${S.lay.b+1}</small><small>Protein back</small></button>`:'';
-   return`<button data-a="lay:${i}"><b>Lay to Nest ${i+1}</b><small>${where}</small>${chips(layCost(a,i))}</button>`}).join('')+'</div><small>Pay once, swim the way yourself, then ride it both ways.</small>'}
+function travelPanel(){const a=P.in,me=S.nests[a],ok=(me.lv||0)>=TUBE_LV,others=S.nests.map((n,i)=>[n,i]).filter(([n,i])=>i!=a&&!(n.b<1));
+ let h=`<div class="upart"><b class="pn">Travel tubes${tubesInto(a)?`: ${tubesInto(a)} entering`:''}</b>`;
+ if(!others.length)h+=`<small>Build a second nest, then run a tube to it.${ok?'':' Tubes start from a level 3 nest.'}</small>`;
+ else{h+='<div class="ups">'+others.map(([n,i])=>{const where=`${spanM(dist(n.x,n.y,me.x,me.y))} ${n.x<me.x?'toward the shore':'toward the deep'}`;
+   if(tubePath(a,i))return`<button data-a="ride:${i}"><b>Ride to Nest ${i+1}</b><small>${where}</small><small>Free</small></button>`;
+   if(S.lay)return S.lay.b==i||S.lay.a==i?`<button data-a="laystop"><b>Take the tube down</b><small>Nest ${S.lay.a+1} to ${S.lay.b+1}</small><small>${floor(S.lay.spent)} protein back</small></button>`:'';
+   return`<button data-a="lay:${i}"${ok?'':' disabled'}><b>Build tube to Nest ${i+1}</b><small>${where}</small>${ok?`<small>about ${tubeGuess(a,i)} protein</small>`:'<small>Needs a level 3 nest</small>'}</button>`}).join('')+`</div><small>${ok?'Swim it out yourself. Protein goes into it as it grows.':`This nest is level ${(me.lv||0)+1}. Upgrade it to level 3 to start a tube.`}</small>`}
  return h+'</div>'}
 function clock(dt){const was=S.t;S.t+=dt;const at=q=>was<q&&S.t>=q;
  if(at(DAY)){toast('The light is going. Get home.');note(220,1,.07,'triangle',110)}
@@ -1301,14 +1348,15 @@ function deathSheet(){const bs=S.babies;if(!bs.length)return sheet(`<h2>Your lin
 function become(i){const b=S.babies.splice(i,1)[0],n=S.nests[b.nest];S.life++;S.m2=null;delete S.mouth2;S.plan=[];S.reshape=0;setTimeout(()=>{fixSlots()},0);S.size=b.size||0;S.hp=hpMax();S.cal=calMax();S.st=stMax();S.gut={...(b.gut||{p:1,f:1,c:1})};S.gut.c=max(1,S.gut.c||0);S.home=b.nest;S.limbs=[...flipper(),...(b.limb?[{...b.limb}]:[])];S.shape={f:1,b:1,w:1};S.mouth={t:1,h:1};S.carry=zero();S.pouch=zero();S.x=n.x;S.y=n.y;enter();if(S.t>=DAY)dawn();close()}
 
 /* ---------- Nests ---------- */
-const canNest=()=>!inside()&&!dead&&S.nests.length<6&&nearNest()[1]>900&&P.x>SHORE+200;
+const canNest=()=>!inside()&&!dead&&S.nests.length<6&&nearNest()[1]>(onTube()?420:900)&&P.x>SHORE+200;
 const can=c=>Object.keys(c).every(q=>bank()[q]>=c[q]-.001),pay=c=>{for(const q in c)bank()[q]=max(0,bank()[q]-c[q])},price=c=>Object.entries(c).map(([q,n])=>`${n} ${MAT[q]}`).join(' + ')||'Free',lack=c=>Object.entries(c).filter(([q,n])=>bank()[q]<n-.001).map(([q,n])=>`${ceil(n-bank()[q])} more ${MAT[q]}`).join(' and ');
 const haveN=q=>bank()[q]+S.carry[q]+S.pouch[q],canN=c=>Object.keys(c).every(q=>haveN(q)>=c[q]-.001),lackN=c=>Object.entries(c).filter(([q,n])=>haveN(q)<n-.001).map(([q,n])=>`${ceil(n-haveN(q))} more ${MAT[q]}`).join(' and ');
 function spendN(c){if(!canN(c)){note(150,.15,.05,'square',110);wsSay(`<b>You need ${lackN(c)}.</b> Bring it to this nest.`);return false}for(const q in c){let need=c[q];for(const src of[bank(),S.pouch,S.carry]){const m=min(src[q],need);src[q]-=m;need-=m}}[330,415,494].forEach((f,i)=>setTimeout(()=>note(f,.4,.05),i*110));return true}
 const eggCost=()=>{const v=max(30,round(60*upkeep()));return{p:v,f:v}},foundCost=()=>{const e=eggCost();return{p:NESTCOST.p+e.p,f:NESTCOST.f+e.f}};
 const canAfford=c=>Object.keys(c).every(q=>S.carry[q]+S.pouch[q]>=c[q]);
-function foundNest(){const cost=foundCost();if(!canAfford(cost))return toast(`A new nest and its egg cost ${price(cost)}, carried with you.`);const n=newNest(P.x);n.y=min(n.y,max(HR*.8,P.y));n.b=0;n.egg=1;for(const q in cost){const m=min(S.pouch[q],cost[q]);S.pouch[q]-=m;S.carry[q]-=cost[q]-m}S.nests.push(n);toast('Building your nest. Stay close.');note(220,.4,.06,'triangle',330);save()}
-function enter(){P={x:S.x,y:S.y,vx:0,vy:0,a:-.2,inv:2,dash:0,dcd:0,swing:0,sid:0,trail:[],in:-1};P.in=nestAt(P.x,P.y);for(let i=0;i<4;i++)P.trail.push({x:P.x,y:P.y});shots=[];food=[];crit=[];bits=[];severed=[];ink=[];parts=[];floats=[];bulges=[];grass=new Map;flora=new Map;highs=new Map;P.held=0;dead=false;cam={x:P.x,y:P.y};for(let i=0;i<16;i++)addFood(true);moveLimbs(0)}
+const canFound=c=>{const t=onTube();return Object.keys(c).every(q=>S.carry[q]+S.pouch[q]+(t?S.nests[t.r.a].store[q]:0)>=c[q])};
+function foundNest(){const cost=foundCost(),t=onTube();if(!canFound(cost))return toast(`A new nest and its egg cost ${price(cost)}, carried with you.`);const n=newNest(P.x);n.y=min(n.y,max(HR*.8,P.y));if(t){n.x=t.x;n.y=max(HR*.8,t.y)}n.b=0;n.egg=1;for(const q in cost){let need=cost[q];for(const src of[t&&S.nests[t.r.a].store,S.pouch,S.carry]){if(!src)continue;const m=min(src[q],need);src[q]-=m;need-=m}}S.nests.push(n);if(t)plugIn(S.nests.length-1);toast('Building your nest. Stay close.');note(220,.4,.06,'triangle',330);save()}
+function enter(){linkStores();P={x:S.x,y:S.y,vx:0,vy:0,a:-.2,inv:2,dash:0,dcd:0,swing:0,sid:0,trail:[],in:-1};P.in=nestAt(P.x,P.y);for(let i=0;i<4;i++)P.trail.push({x:P.x,y:P.y});shots=[];food=[];crit=[];bits=[];severed=[];ink=[];parts=[];floats=[];bulges=[];grass=new Map;flora=new Map;highs=new Map;P.held=0;dead=false;cam={x:P.x,y:P.y};for(let i=0;i<16;i++)addFood(true);moveLimbs(0)}
 const save=()=>{if(!S||!P)return;if(!dead){S.x=P.x;S.y=P.y}S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}};
 const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,pair:l.pair,bud:l.bud,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pm:l.pm,pose:l.pose,ad:l.ad||[],al:l.al||[],mm:l.mm}))});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s?.v==7?s:null}catch(e){return null}}
@@ -1458,7 +1506,7 @@ function scenery(x0,x1,y0,y1){
  const tint=(c,k)=>mix(mix(c,k,deep),'#f0d28a',shore*.7);
  const bed=(dy,col)=>{g.fillStyle=col;g.beginPath();const a=floor(x0/6)*6;g.moveTo(a,y1+50);for(let x=a;x<=x1+6;x+=6)g.lineTo(x,baseY(x)+dy);g.lineTo(x1+12,y1+50);g.fill()};
  bed(-4,INK);bed(0,tint(BANDS[0].col,'#4b3f6b'));bed(BANDS[0].to,tint(BANDS[1].col,'#342c52'));bed(BANDS[1].to,tint(BANDS[2].col,'#261f40'));bed(BANDS[2].to,mix(BANDS[3].col,'#1d1a33',deep));
- caveDraw(x0,x1,y0,y1);burrows(x0,x1,y0,y1);rocksDraw(x0,x1,y0,y1);chasmBubbles(x0,x1,y0,y1);
+ caveDraw(x0,x1,y0,y1);burrows(x0,x1,y0,y1);rocksDraw(x0,x1,y0,y1);chasmBubbles(x0,x1,y0,y1);tubesDraw(x0,x1,y0,y1);
  for(let i=floor(x0/70)-1;i<=x1/70+1;i++){const t=tuft(i);if(t){t.y=floorY(t.x);plantDraw(t,i)}}
  floraDraw(x0,x1,y0,y1)}
 /* what stands in the distance says where you are */
@@ -1842,7 +1890,7 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
  const nest=ws.mode=='nest',tab={body:'body',shape:'body',mouth:'mouth',m2:'mouth',gutlist:'gut',gut:'gut'}[ws.mode]||'limbs';
  $('#w-title').textContent=ws.page=='diet'?'Diet':nest?'Nest':'Grow';$('#w-tabs').hidden=nest;for(const t of $('#w-tabs').children)t.setAttribute('aria-pressed',t.dataset.a=='tab:'+tab);const drawing=ws.mode=='place'||ws.mode=='grow';ws.ph=drawing?(ws.draft?.l?.d=='thorn'?round(min(H*.64,450)):ws.mode=='grow'||ws.draft?300:250):round(min(H*.58,480));$('#ws').style.setProperty('--ph',ws.ph+'px');$('#w-tabs').hidden=nest||drawing||ws.mode=='shape';$('#w-tabs [data-a="tab:limbs"]').classList.toggle('sore',S.limbs.some(l=>hurtOf(l)));wsStats();let h='';const top=()=>drawing||ws.mode=='shape'?'':(S.reshape&&ws.mode=='body'?card('reshape','Shape your new body','You grew. Set its shape.','Free',false):'');
  if(ws.page=='diet')h=dietPage();else if(nest){const n=S.nests[P.in];
-  h=`<p id="w-say"><b>This nest, level ${(n.lv||0)+1}</b> Its own store, used for eating and upgrades.</p><p>${chips({p:floor(B.p),f:floor(B.f),c:floor(B.c)})}${n.rocks>=1?` ${floor(n.rocks)} rocks`:''}</p>`
+  h=`<p id="w-say"><b>This nest, level ${(n.lv||0)+1}</b> ${S.nests.filter(m=>m.store===n.store).length>1?'Store shared with every nest joined by tube.':'Its own store, used for eating and upgrades.'}</p><p>${chips({p:floor(B.p),f:floor(B.f),c:floor(B.c)})}${n.rocks>=1?` ${floor(n.rocks)} rocks`:''}</p>`
   +card('egg','Lay an egg here',`Hatches at dawn with part of you. Costs more the more you burn. This nest has ${eggsHere()} of ${eggMax()}.${eggsHere()<eggMax()&&!can(eggCost())?` Bring ${lack(eggCost())} to this nest.`:''}${S.babies.length?'':' If you die now, it is over.'}`,chips(eggCost()),eggsHere()>=eggMax()||!can(eggCost()))
   +travelPanel()+wallPanel(n)+Object.entries(NUP).filter(([k,u])=>(n[k]||0)<u.max).map(([k,u])=>buy('w'+k,u.max>1?`${u.n} ${(n[k]||0)+1}`:u.n,u.d,upCost(n,k))).join('')+buy('nest',`Nest to level ${(n.lv||0)+2}`,'Every room wider, faster healing and one more egg.',nestCost(n))}
  else if(ws.mode=='body'){h=`<p id="w-say"><b>Body, size ${bsize()+1}</b> You burn <u class="cal">${cps(upkeep())} cal/s</u> in all.</p>`
@@ -1993,7 +2041,7 @@ function wallHud(){const e=$('#wallbox');let n=null;if(!ws&&!dc&&!dead){const[m,
  const sig=sl.map(q=>(q.open?'x':ceil(q.left*100))+(struck(n,q.s)?'!':'')).join();if(sig==wallSig)return;wallSig=sig;
  const pt=(a,r)=>`${(60+cos(a)*r).toFixed(1)},${(60+sin(a)*r).toFixed(1)}`,any=sl.some(q=>struck(n,q.s));
  e.innerHTML=`<svg viewBox="0 0 120 120" width="116" height="116">${sl.map(q=>{const t=-Math.PI/2+q.s*T/6,a=t-T/12+.03,b=t+T/12-.03,bad=q.open||q.left<.5;return`<polygon points="${pt(a,58)} ${pt(b,58)} ${pt(b,20)} ${pt(a,20)}" fill="${q.open?'#ff3b5c':wcol(q.left)}"/><text x="${(60+cos(t)*38).toFixed(1)}" y="${(64+sin(t)*38).toFixed(1)}" fill="${q.open||q.left<=.3?'#fff':'#07263a'}">${q.open?'OPEN':ceil(q.left*100)}</text>`}).join('')}</svg><small style="color:${wcol(low.open?0:low.left)}">${fine?'Wall full':(any?'Under attack<br>':'')+low.n+': '+(low.open?'OPEN':ceil(low.left*100)+'%')}</small>`}
-function hud(){if(!P)return;wallHud();const set=(q,t)=>{const e=$(q);if(e.textContent!=t)e.textContent=t};
+function hud(){if(!P)return;wallHud();tubeBar();const set=(q,t)=>{const e=$(q);if(e.textContent!=t)e.textContent=t};
  set('#zone',zone(P.x));set('#when',`Day ${S.day}\n${depthM(P.y)} m deep, ${landM(P.x)} m from land`);set('#moon',moon()[0]);const hp=max(0,ceil(S.hp)),en=ceil(S.cal);$('#hp i').style.width=hp/hpMax()*100+'%';$('#hp').className=hp<hpMax()*.35?'low':'';set('#hp b',`Life ${hp}`);$('#en i').style.width=S.cal/calMax()*100+'%';$('#en').className=S.cal<25?'low':'';set('#en b',$('#stat').classList.contains('open')?`Calories ${en}  (-${cps(upkeep())}/s)`:`Cal ${en} · -${cps(upkeep())}/s`);$('#st i').style.width=S.st/stMax()*100+'%';set('#st b','Stamina');
  const raw=total(S.carry)+rk(),cap=max(belly(),raw);document.querySelectorAll('#bl i').forEach((e,i)=>e.style.width=S.carry['pfc'[i]]/cap*100+'%');set('#bl b',`Belly ${round(min(raw,belly()))} of ${belly()}`+(sackFood()>=1?`, pouch ${round(sackFood())}`:'')+(rk()>=1||S.haul?`, rocks ${floor(rk())}${S.haul?` +${floor(S.haul)}`:''}`:''));
  const fd=$('#food'),leg='<s style="color:#ff8fa0">protein</s> <s style="color:#8be36a">fibre</s> <s style="color:#c3a8ff">calcium</s>';if(fd.innerHTML!=leg)fd.innerHTML=leg;
@@ -2001,7 +2049,7 @@ function hud(){if(!P)return;wallHud();const set=(q,t)=>{const e=$(q);if(e.textCo
  wsStats();
  const n=isNight(),q=n?(S.t-DAY-DUSK)/NIGHT:S.t/(DAY+DUSK);$('#dial').style.setProperty('--p',(100-q*100).toFixed(1)+'%');$('#dial').className=n?'night':S.t>DAY?'dusk':'';
  const free=started&&!ws&&!dc&&!dead,pill=$('#pill');pill.hidden=!(free&&S.t>=DAY);if(!pill.hidden)set('#pill',n?`Night, dawn in ${ceil(LEN-S.t)}s`:`Dark in ${ceil(DAY+DUSK-S.t)}s`);
- const home=!ws&&!dc&&!dead&&inside();$('#b-diet').hidden=$('#b-work').hidden=$('#b-deco').hidden=$('#b-nest').hidden=!home;$('#b-sleep').hidden=!(home&&started&&isNight());$('#b-travel').hidden=!(home&&S.nests.some((n,i)=>i!=P.in&&routeTo(P.in,i)));{const t='Sleep till morning';if($('#b-sleep').textContent!=t)$('#b-sleep').textContent=t}{const e=$('#grow'),o=(S.plan||[]).find(q=>!stuck(q))||(S.plan||[]).find(q=>!q.off)||S.plan?.[0];e.hidden=!o;if(o)set('#grow',`${stuck(o)?'Paused':P.nap?'Sleeping':'Growing'}: ${o.label} ${round(progress(o)*100)}%${stuck(o)&&!o.off?', '+stuck(o):''}`)}{const e=$('#burn'),on=!dead&&!S.noBurnWarn&&overBurn();e.hidden=!on;if(on)set('#burn span',`⚠ Burning ${cps(upkeep())}/s, gut gives ${cps(digestMax())}/s at most`)}{const f=$('#b-fire'),on=S.fire!==false,has=addons('shooter')>0;f.hidden=!has||dead||!!ws||!!dc;if(has){const h_=`Auto fire ${on?'on':'off'}<small>${floor(rk())} rock${floor(rk())==1?'':'s'}</small>`;if(f.innerHTML!=h_)f.innerHTML=h_;f.classList.toggle('off',!on);f.setAttribute('aria-pressed',on)}}$('#b-eat').textContent=P.meal?'Stop eating':'Eat';$('#b-eat').hidden=true;$('#b-shape').hidden=!(home&&S.reshape);$('#b-found').hidden=!(free&&canNest()&&canAfford(foundCost()));const fb=$('#b-found');if(!fb.hidden){const h=`New nest + egg<span>${chips(foundCost())}</span>`;if(fb.innerHTML!=h)fb.innerHTML=h}
+ const home=!ws&&!dc&&!dead&&inside();$('#b-diet').hidden=$('#b-work').hidden=$('#b-deco').hidden=$('#b-nest').hidden=!home;$('#b-sleep').hidden=!(home&&started&&isNight());$('#b-travel').hidden=!(home&&S.nests.some((n,i)=>i!=P.in&&tubePath(P.in,i)));{const t='Sleep till morning';if($('#b-sleep').textContent!=t)$('#b-sleep').textContent=t}{const e=$('#grow'),o=(S.plan||[]).find(q=>!stuck(q))||(S.plan||[]).find(q=>!q.off)||S.plan?.[0];e.hidden=!o;if(o)set('#grow',`${stuck(o)?'Paused':P.nap?'Sleeping':'Growing'}: ${o.label} ${round(progress(o)*100)}%${stuck(o)&&!o.off?', '+stuck(o):''}`)}{const e=$('#burn'),on=!dead&&!S.noBurnWarn&&overBurn();e.hidden=!on;if(on)set('#burn span',`⚠ Burning ${cps(upkeep())}/s, gut gives ${cps(digestMax())}/s at most`)}{const f=$('#b-fire'),on=S.fire!==false,has=addons('shooter')>0;f.hidden=!has||dead||!!ws||!!dc;if(has){const h_=`Auto fire ${on?'on':'off'}<small>${floor(rk())} rock${floor(rk())==1?'':'s'}</small>`;if(f.innerHTML!=h_)f.innerHTML=h_;f.classList.toggle('off',!on);f.setAttribute('aria-pressed',on)}}$('#b-eat').textContent=P.meal?'Stop eating':'Eat';$('#b-eat').hidden=true;$('#b-shape').hidden=!(home&&S.reshape);$('#b-found').hidden=!(free&&canNest()&&canFound(foundCost()));const fb=$('#b-found');if(!fb.hidden){const h=`${onTube()?'Nest on the tube':'New nest + egg'}<span>${chips(foundCost())}</span>`;if(fb.innerHTML!=h)fb.innerHTML=h}
  const fix=repairCost(),rb=$('#b-repair');rb.hidden=true;if(!rb.hidden){const h=`${can(fix)?'Repair':canFixSome()?'Repair part':'Repair'}<span>${Object.entries(fix).filter(([,n])=>n).map(([q,n])=>`<s class="r${q}">${n} ${MAT[q]}</s>`).join('')}</span>`;if(rb.dataset.h!==h){rb.dataset.h=h;rb.innerHTML=h}rb.classList.toggle('short',!can(fix))}}
 function sheet(h,locked){paused=true;stick=null;keys={};$('#box').innerHTML=h;$('#sheet').hidden=false;$('#sheet').dataset.locked=locked?1:'';$('#box').scrollTop=0}
 function close(){paused=false;$('#sheet').hidden=true;hud();save()}
@@ -2013,7 +2061,8 @@ $('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
  else if(d.a=='wipe')sheet(`<h2>Start over?</h2><p>This erases your creature, nests and stores. It can't be undone from this menu.</p><div class="row"><button class="go" data-a="keep">Keep playing</button></div><button class="tiny" data-a="reset">Yes, erase and start over</button>`);else if(d.a=='keep')menu();else if(d.a=='reset'){S=fresh();if(CL.ready)S.linked=1;started=false;enter();close();toast('A new line begins.')}};
 $('#sheet').onclick=e=>{if(e.target.id=='sheet'&&!$('#sheet').dataset.locked)close()};
 $('#burn button').onclick=()=>{S.noBurnWarn=1;save();hud();toast('Warning off. Turn it back on from the menu.')};
-$('#menu').onclick=()=>{begin();if(!dead)menu()};$('#b-work').onclick=()=>openWork();$('#b-shape').onclick=()=>{openWork();if(!ws)return;S.reshape=0;S.shape=S.shape||{f:1,b:1,w:1};wsMode('shape');save()};$('#b-nest').onclick=()=>openWork('nest');$('#b-diet').onclick=()=>openWork('diet');$('#b-travel').onclick=()=>{if(!inside())return;const to=S.nests.map((n,i)=>i).filter(i=>i!=P.in&&routeTo(P.in,i));if(to.length==1){begin();ride(to[0])}else openWork('nest')};$('#b-deco').onclick=openDc;$('#b-found').onclick=()=>{begin();foundNest()};
+$('#menu').onclick=()=>{begin();if(!dead)menu()};$('#b-work').onclick=()=>openWork();$('#b-shape').onclick=()=>{openWork();if(!ws)return;S.reshape=0;S.shape=S.shape||{f:1,b:1,w:1};wsMode('shape');save()};$('#b-nest').onclick=()=>openWork('nest');$('#b-diet').onclick=()=>openWork('diet');$('#tube-stop').onclick=()=>{if(!S.lay)return;S.lay.off=S.lay.off?0:1;save()};
+$('#tube-back').onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(!S.lay)return;S.lay.off=1;P.reel=1;P.reelAt=0;e.target.setPointerCapture?.(e.pointerId)};for(const ev of['pointerup','pointercancel','lostpointercapture'])$('#tube-back').addEventListener(ev,()=>{if(P?.reel){P.reel=0;save()}});$('#tube-back').oncontextmenu=e=>e.preventDefault();$('#b-travel').onclick=()=>{if(!inside())return;const to=S.nests.map((n,i)=>i).filter(i=>i!=P.in&&tubePath(P.in,i));if(to.length==1){begin();ride(to[0])}else openWork('nest')};$('#b-deco').onclick=openDc;$('#b-found').onclick=()=>{begin();foundNest()};
 $('#b-repair').onclick=()=>{wake();begin();if(!inside())return;const c=repairCost();if(!total({p:0,f:0,c:0,...c}))return;const r=fixSome(S.limbs);if(!r){note(150,.15,.05,'square',110);return toast(`Not enough for even part of it. You need ${lack(c)} more for all of it.`)}[330,415,494].forEach((f,i)=>setTimeout(()=>note(f,.12,.05),i*70));toast(r==2?'All repaired.':'Partly repaired. Bring more for the rest.');save();hud()};
 $('#b-fire').onclick=()=>{wake();begin();S.fire=S.fire===false;save();hud()};
 $('#b-eat').onclick=()=>{wake();begin();if(inside())P.meal=!P.meal};
