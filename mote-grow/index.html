@@ -614,9 +614,9 @@ function beadPack(m){const n=q=>floor((m[q]||0)/10),key=['p','f','c'].map(q=>n(q
 function beads(m,x,y,R){dot(x,y,R+2.5,INK);dot(x,y,R,'#fff3c4');const B=beadPack(m),k=min(1,R/B.R);for(const o of B.dots){const X=x+o.x*k,Y=y+o.y*k,q=o.r*k;if(o.r>=14){dot(X,Y,q,INK);dot(X,Y,q-1.5,'#ffc21f');dot(X,Y,q-4,o.col);dot(X,Y,q*.25,'#fff')}else{dot(X,Y,q,o.col);if(o.r>=10)dot(X,Y,q*.35,'#fff')}}}
 const sackR=()=>sackFood()>0?max(min(34,9+sqrt(sackFood())*1.5),min(52,beadPack(S.pouch).R)):0;
 /* every food gives energy; what you carry home are the building materials */
-function gain(k,v,m,sm){const add=zero();
+/* protein is halved from the Trench outward; fibre and calcium are a bit richer everywhere */ const protCut=x=>1-.5*clamp((x-DROP+3000)/2800,0,1),MORE=1.3; function gain(k,v,m,sm){const add=zero();
  if(k=='bag'){if(!pouchRoom()&&total(S.carry)>=belly()-rk())return false;Object.assign(add,m)}else{if(!edible({k}))return false;v*=1+suckBonus();if(k=='scrap')add[S.gut.f?'f':'p']=v*.25;else add[MATOF[k]]=v*(k=='meat'?.6:k=='green'?1:k=='pod'?.8:k=='lime'?.6:.8);if(k=='meat')add.c=sm?v*.22:0;if(k=='lime')add.c=v*.18}
- if(k!='bag')for(const q in add)add[q]*=gutYield(q);for(const q in add)if(k=='bag'||!skipped(q))take(q,add[q]);chomp(['p','f','c'].reduce((a,q)=>add[q]>add[a]?q:a,'p'));if(sackFood()>0)tip('sack','Spare food goes in your pouch and is stored at a nest. Its beads show what is inside: red protein, green fibre, purple calcium, bigger for 10, 100 and 1000, with a white centre at 10000 and a gold ring at 100000. Bites can hole it or tear it off: swim back to pick it up.');return true}
+ if(k!='bag')for(const q in add)add[q]*=gutYield(q)*(q=='p'?protCut(P.x):MORE);for(const q in add)if(k=='bag'||!skipped(q))take(q,add[q]);chomp(['p','f','c'].reduce((a,q)=>add[q]>add[a]?q:a,'p'));if(sackFood()>0)tip('sack','Spare food goes in your pouch and is stored at a nest. Its beads show what is inside: red protein, green fibre, purple calcium, bigger for 10, 100 and 1000, with a white centre at 10000 and a gold ring at 100000. Bites can hole it or tear it off: swim back to pick it up.');return true}
 /* digestion: calories are topped up first, the rest is kept as nutrients */
 function digest(dt){for(const q of EAT().order){if(q=='c'||!S.gut[q]||skipped(q))continue;const per=CALS[q]*gutEff(q),n=min(S.carry[q],dt*gutRate(q),max(0,calMax()-S.cal)/per);if(n>0){S.carry[q]-=n;S.cal=min(calMax(),S.cal+n*per)}}}
 function spill(n,x,y){const have=sackFood();n=min(n,have);if(n<=0)return;const share=n/total(S.pouch),lost=zero();for(const q in lost){lost[q]=S.pouch[q]*share;S.pouch[q]-=lost[q]}
@@ -648,7 +648,7 @@ function digging(dt){seeing();if(S.dig){S.tun=S.tun||{};for(const k in S.dig){co
  if(!did){if(hard&&(P.spent||0)<time){P.spent=time+1.4;float(P.x,P.y-R-16,`Too hard! Needs hardness ${hard.h}`,'#ffe278');tip('rock','Darker layers and harder rocks need harder crushing teeth, and give more calcium.');note(900,.07,.06,'square',500);pop(bx,by,5,hard.dust,110)}return}
  if((P.rg=(P.rg||0)+dt*did.ry)>=1){P.rg-=1;if(rk()<rockRoom()&&belly()-total(S.carry)-rk()>=1)S.rk=rk()+1;else S.haul=min(150,(S.haul||0)+1);float(bx,by-34,'+1 rock','#dfe6ea')}
  const rate=({1:.35,2:.45,3:.55,5:.7,8:.9,10:1,100:1.6}[did.h]||.35)*chewUp('c');/* harder ground is richer */
- take('c',dt*rate);P.got=(P.got||0)+dt*rate;if(P.got>=1){P.got-=1;nom()}
+ take('c',dt*rate*MORE);P.got=(P.got||0)+dt*rate*MORE;if(P.got>=1){P.got-=1;nom()}
  if((P.grit=(P.grit||0)-dt)<0){P.grit=.16;P.gulp=.14;pop(bx,by,5,random()<.3?'#c3a8ff':did.dust,110);note(70+random()*40,.07,.05,'square',50)}}
 /* does a body this size at this spot overlap the ground? counts the points that do */
 const stuckIn=(x,y)=>{const r=rad()*.8,hit=(u,v)=>earth(u,v)||!!rockAt(u,v);let n=hit(x,y)?1:0;for(let k=0;k<8;k++)if(hit(x+cos(k*.785)*r,y+sin(k*.785)*r))n++;return n};
