@@ -21,6 +21,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .part u.tk,u.tk{text-decoration:none;color:#fff;border-radius:9px;padding:0 6px;font-weight:700}
 </style></head><body>
 <canvas id="c" aria-label="Game area. Drag to swim."></canvas>
+<div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Drag further to go fast. Tap Grow at home to change your body.</p></div>
 <style>
 #top{position:fixed;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;color:#fff}
 #stat{background:var(--ink);border-radius:16px;padding:9px 14px 10px;width:196px}#stat b{display:block;font-size:17px;line-height:1.2}#stat span{display:block;font-size:13px}
@@ -307,9 +308,26 @@ button[data-a^="swap"]{-webkit-user-select:none;user-select:none;-webkit-touch-c
 #box .tip li::before{flex:none;width:20px;height:20px;border-radius:50%;color:#fff;font-weight:800;font-size:13px;line-height:20px;text-align:center}
 #box .tip li.pro::before{content:'+';background:#2f8f3e}
 #box .tip li.con::before{content:'\2212';background:#c9334f}
+#w-body .tsegs{display:flex;gap:3px;align-items:flex-end;margin:4px 0 6px}
+#w-body .tsegs>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px}
+#w-body .tsegs .on{display:flex;justify-content:center;height:22px}
+#w-body .tsegs .on svg{width:22px;height:22px;fill:none;stroke:#e8710a;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#w-body .tsegs i{position:relative;display:block;width:100%;height:calc(34px - var(--k)*2px);min-height:16px;box-sizing:border-box;border:2.5px solid #07263a;border-radius:12px;background:#fff;overflow:hidden}
+#w-body .tsegs u{position:absolute;left:0;right:0;bottom:0;background:#2a9d5c}
+#w-body .tsegs b{font-size:12px;line-height:1}
+#w-body .tsegs .next i{border-style:dashed}
+#w-body .tsegs .next u{background:#9fe3d8}
+#w-body .tsegs .next b{color:#1f7a8c}
+#w-body .segs em{display:block;font-style:normal;font-size:12px;font-weight:700}
+#w-body .ups .mini{gap:2px;width:100%;padding:0 6px;box-sizing:border-box}
+#w-body .ups .mini i{min-width:0;font-style:normal;font-weight:800;border:2px solid #07263a;border-radius:9px;background:#fff;line-height:16px}
+/* the welcome is a wash over the whole scene, not a card: nothing for it to sit on top of, and it goes when you first move */
+#intro{left:0;right:0;top:-40px;bottom:0;border-radius:0;background:#06182a99;padding:calc(env(safe-area-inset-top,0px) + 275px) 24px 0;text-shadow:0 2px 10px #000b;z-index:auto;transition:opacity 1s}
+#intro h1{font-size:50px;margin:0 0 8px}
+#intro p{font-size:17px}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
-<div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Drag further to go fast. Tap Grow at home to change your body.</p></div>
+
 <div id="pill" hidden></div><div id="toast" role="status"><span></span></div>
 <div id="tube" hidden><button id="tube-back">Hold to take back</button><button id="tube-stop">✕ Stop building</button><button id="tube-io"></button></div><button id="b-travel" hidden>Fast travel</button><button id="wallbox" hidden aria-label="Nest wall health"></button><button id="b-fire" hidden></button><button id="nestbox" hidden></button>
 <div id="acts"><div id="layrow" hidden><div id="laytip" role="status" hidden></div><button id="b-lay" aria-label="Lay an egg. Press and hold."></button></div><button id="b-eat" hidden>Eat</button><button id="b-shape" hidden>Shape new body</button><button id="b-repair" hidden></button><button id="b-sleep" hidden>Sleep till morning</button><button id="b-found" hidden>New nest here</button><button id="b-seed-kelp" class="seed" hidden></button><button id="b-seed-berry" class="seed" hidden></button><button id="b-seed-coral" class="seed" hidden></button><button id="b-seed-trap" class="seed" hidden></button><button id="b-diet" hidden>Diet</button><button id="b-deco" hidden>Decorate</button><button id="b-work" hidden>Grow</button><button id="b-nest" hidden>Nest</button></div>
@@ -507,7 +525,7 @@ function wallPanel(n){const sl=sideList(n),max_=sl.reduce((a,q)=>a+q.max,0),cur=
  for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const near=!has(x,y)&&rm.length<7&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>has(x+a,y+b)),no=near&&blocked(n,n.x+x*R*GRID,n.y+y*R*GRID);
   const side_=y<0?'above':y>0?'below':x<0?'left':'right';if(no)why[side_]=no;
   cells+=has(x,y)?'<span class="room"></span>':n.rb&&n.rb.g[0]==x&&n.rb.g[1]==y?'<span class="room wip"></span>':!near?'<span></span>':no?`<button class="no" data-a="noroom:${x}_${y}" aria-label="Blocked, ${no}">✕</button>`:`<button data-a="room:${x}_${y}" aria-label="Add a room here">+</button>`}
- const roomsBox=`<div class="upart"><b class="pn">Rooms: ${rm.length} of 7</b><div class="rgrid">${cells}</div><small>${n.rb?`Building, <span id="rbpct">${floor(n.rb.t*100)}</span>%. Stay close.`:`Tap + to add a room. Uses any material in the nest, eaten or not. ${chips(cost)}${canN(cost)?'':` <s class="rp">You need ${lackN(cost)}.</s>`}`}${Object.keys(why).length?`<br>✕ ${Object.entries(why).map(([k,v])=>`${k}: ${v}`).join(', ')}.`:''}</small></div>`;
+ const roomsBox=`<div class="upart"><b class="pn">Rooms: ${rm.length} of 7</b><div class="rgrid">${cells}</div><small>${n.rb?`Building, <span id="rbpct">${floor(n.rb.t*100)}</span>%. Stay close.`:`Hold + to add a room. Uses any material in the nest, eaten or not. ${chips(cost)}${canN(cost)?'':` <s class="rp">You need ${lackN(cost)}.</s>`}`}${Object.keys(why).length?`<br>✕ ${Object.entries(why).map(([k,v])=>`${k}: ${v}`).join(', ')}.`:''}</small></div>`;
  return[h,roomsBox]}
 
 const nearNest=()=>{let b=0,d=1e9;S.nests.forEach((n,i)=>{const q=dist(n.x,n.y,P.x,P.y);if(q<d){d=q;b=i}});return[S.nests[b],d,b]};
@@ -2410,7 +2428,8 @@ function limbDraw(q,l,pts,sel){const n=l.s.length,h=n-l.k,th=1+min(3,l.t)*.14;if
  /* the worse a section is, the darker: pink, maroon, brown, then near-black flecked with red */
  const col=i=>{if(l.fl>0&&!ws)return RED;const v=sevAt(l,i,h);return v<0?(sel?FOOD:'#fff'):HURTC[v]};
  const flecks=()=>pts.forEach((p,i)=>{if(i<n&&sevAt(l,i,h)==4){const r=2.6*th;dot(p[0]-r*.5,p[1]-r*.4,r*.8,'#e3242b',q);dot(p[0]+r*.9,p[1]+r*.7,r*.5,'#e3242b',q)}});
- if(l.d=='tentacle'||l.d=='whip'){organic(q,l,pts,col,th);flecks();if((l.ad||[]).includes('pincer')&&pts.length){const e=pts[pts.length-1],o=pts[max(0,pts.length-2)],a=pts.length>1?atan2(e[1]-o[1],e[0]-o[0]):P.a+l.a,open=l.snap>time?.1:.55+.2*Math.sin(time*4);q.lineCap='round';
+ if(l.d=='tentacle'||l.d=='whip'){organic(q,l,pts,col,th);flecks();
+   if(l.d=='tentacle'&&pieced(l)){q.strokeStyle=INK;q.lineWidth=2.6;q.lineCap='round';for(let p=1;p<pCount(l);p++){const at=pStart(l,p);if(at<1||at>=pts.length)break;const a=pts[at-1],b=pts[at],c=atan2(b[1]-a[1],b[0]-a[0]),x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,w=(7.5-4*at/l.s.length)*th;q.beginPath();q.moveTo(x-sin(c)*w,y+cos(c)*w);q.lineTo(x+sin(c)*w,y-cos(c)*w);q.stroke()}}if((l.ad||[]).includes('pincer')&&pts.length){const e=pts[pts.length-1],o=pts[max(0,pts.length-2)],a=pts.length>1?atan2(e[1]-o[1],e[0]-o[0]):P.a+l.a,open=l.snap>time?.1:.55+.2*Math.sin(time*4);q.lineCap='round';
    for(const[W2,C2]of[[10,INK],[5,col(0)]]){q.strokeStyle=C2;q.lineWidth=W2;for(const m of[-1,1]){q.beginPath();q.moveTo(...e);q.quadraticCurveTo(e[0]+cos(a+m*(open+.35))*16,e[1]+sin(a+m*(open+.35))*16,e[0]+cos(a+m*open*.3)*24,e[1]+sin(a+m*open*.3)*24);q.stroke()}}}return}
  if(l.d=='paddle'){fan(q,l,pts,col,th);flecks();return}
  const arm_=isArm(l);if(arm_){armShape(q,l,pts,col,th);flecks()}
@@ -2707,7 +2726,7 @@ function aether(){g.save();g.setTransform(DPR,0,0,DPR,0,0);const x=W/2-SIDE/2,y=
  g.restore()}
 /* a soft light under the chosen limb; a warmer, breathing one under the chosen segment */
 /* a thin, hot orange rim hugging whatever is chosen: one segment of an arm, or the whole limb. The limb is painted over it after */
-function aura(l){if(!l.w?.length)return;const beat=calm?.5:.5+.5*sin(time*3),HOT='#ff7a00';
+function aura(l){if(!l.w?.length||adSel(l)!=null)return;const beat=calm?.5:.5+.5*sin(time*3),HOT='#ff7a00';
  g.save();g.lineCap=g.lineJoin='round';g.shadowColor=HOT;g.shadowBlur=(6+3*beat)*DPR;
  if(isArm(l)){const n=l.w.length,th=1+min(3,l.t)*.14,w=(l.d=='shell'?15:13.5)*th,a0=n>1?heading(l.w[0],l.w[1]):P.a+l.a,all=[[l.w[0][0]-cos(a0)*SP,l.w[0][1]-sin(a0)*SP],...l.w],
    one=ws.seg!=null&&ws.seg<pCount(l)?ws.seg:null,G=segsOf(l);
@@ -2811,8 +2830,12 @@ function spikeAt(l,w,x,y){const h=hostOf(l),k=w.reduce((b,p,i)=>dist(x,y,...p)<d
 const spread=()=>{const[a,b]=[...ws.pts.values()];return{d:hypot(a[0]-b[0],a[1]-b[1])||1,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}};
 /* keep the spot of water w under the screen point (sx,sy) at zoom z */
 const holdView=(w,sx,sy,z)=>{ws.man={z,x:w[0]-(sx-W/2)/z,y:w[1]-(sy-H/2)/z};Z=z;cam.x=ws.man.x;cam.y=ws.man.y};
+/* something fixed to a limb, under your finger */
+function adAt(x,y){let best=null,bd=max(20,30/Z);for(const l of S.limbs){if(!l.w?.length||!(isArm(l)||l.d=='tentacle'))continue;(l.ad||[]).forEach((k,j)=>{const A=armPoint(l,l.w,j),d=dist(x,y,A.p[0]+cos(A.q)*14,A.p[1]+sin(A.q)*14);if(d<bd){bd=d;best={l,j}}})}return best}
+function pickAd({l,j}){const ix=S.limbs.indexOf(l);wsMode('limb',{sel:l,acc:'on',accFor:ix,adFor:ix,adj:j});$('#w-body .upart.app.on')?.scrollIntoView({block:'center'})}
 function pickAt(x,y){let hit=null,at=0,bd=max(14,28/Z);for(const l of S.limbs)(l.w||[]).forEach((w,i)=>{const d=dist(x,y,w[0],w[1]);if(d<bd){bd=d;hit=l;at=i}});
  if(ws.mode!='place'){const a=slotOpen().find(a=>dist(x,y,...slotXY(a))<max(12,26/Z));if(a!=null)return wsMode('add',{slot:a})}
+ if(ws.mode!='place'){const ad=adAt(x,y);if(ad)return pickAd(ad)}
  if(hit){if(ws.mode=='limb'&&ws.sel==hit&&isArm(hit)){ws.seg=pOf(hit,at);wsUI();$('#w-body').scrollTop=0}else wsMode('limb',{sel:hit})}else if(ws.mode=='limb'){if(ws.seg!=null){ws.seg=null;wsUI()}else wsMode('list')}}
 function wsDown(e){if(ws.page=='diet')return;const[x,y]=local(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}
  if(!ws.pts||e.isPrimary){ws.pts=new Map;ws.pin=ws.tap=null}ws.pts.set(e.pointerId,[e.clientX,e.clientY]);
@@ -2842,7 +2865,7 @@ function wsUp(e){ws.pts?.delete(e.pointerId);if(ws.pin){if(ws.pts.size<2)ws.pin=
  const t=ws.tap;if(t&&t.id==e.pointerId){ws.tap=null;if(!t.moved&&e.type=='pointerup')pickAt(...t.w);return}
  const D=ws.drag;if(!D||D.id!=e.pointerId)return;ws.drag=null;if(D.orient){save();return wsUI()}if(D.place){if(ws.draft)note(330,.12,.06);return wsUI()}if(ws.draft?.kind=='new'&&ws.draft.l.s.length<2){dropDraft();wsSay('Keep your finger down and pull further.')}wsUI()}
 function wsOverlay(){const L=ws.sel;if(ws.mode=='add'){const[x,y]=slotXY(ws.slot);g.strokeStyle='#ffe278';g.lineWidth=2;g.beginPath();g.arc(x,y,13+sin(time*5)*2,0,T);g.stroke()}if(ws.mode=='limb'&&L?.w?.length){const j=adSel(L),beat=sin(time*5);g.save();g.lineCap=g.lineJoin='round';
- if(j!=null){const A=armPoint(L,L.w,j),x=A.p[0]+cos(A.q)*12,y=A.p[1]+sin(A.q)*12;g.fillStyle='rgba(255,226,120,.35)';g.strokeStyle='#ffe278';g.lineWidth=4;g.beginPath();g.arc(x,y,19+beat*3,0,T);g.fill();g.stroke()}
+ if(j!=null){const A=armPoint(L,L.w,j),x=A.p[0]+cos(A.q)*12,y=A.p[1]+sin(A.q)*12;g.strokeStyle='#ff7a00';g.lineWidth=2.6;g.shadowColor='#ff7a00';g.shadowBlur=(8+3*beat)*DPR;g.beginPath();g.arc(x,y,19+beat,0,T);g.stroke();g.stroke()}
  g.restore()}if(ws.pos&&ws.mode=='limb'&&L?.w&&S.limbs[ws.pos.ix]===L){const A=armPoint(L,L.w,ws.pos.j);g.strokeStyle='#ffe278';g.lineWidth=3;g.setLineDash([5,5]);g.beginPath();g.arc(A.p[0]+cos(A.q)*14,A.p[1]+sin(A.q)*14,15+sin(time*5)*2,0,T);g.stroke();g.setLineDash([])}if(L?.w&&L.ad?.includes('shooter')&&ws.mode=='limb'){const{side,mid}=arcOf(L),p=armPoint(L,L.w,L.ad.indexOf('shooter')).p,c=P.a+side*mid;g.fillStyle='rgba(255,226,120,.22)';g.beginPath();g.moveTo(p[0],p[1]);g.arc(p[0],p[1],90,c-.785,c+.785);g.fill()}if(ws.mode=='shape'){for(const h of handles()){dot(h.x,h.y,10,INK);dot(h.x,h.y,7.5,{f:'#ffe278',w:'#7ee8c9',b:'#9db4ff'}[h.k])}return}if(!['nest','grow','limb','mouth'].includes(ws.mode)&&!ws.draft){const hot=ws.mode=='place'||ws.mode=='m2';if(ws.mode=='place'&&ws.d=='thorn'){g.strokeStyle=FOOD;g.lineWidth=3;g.setLineDash([5,7]);g.beginPath();g.arc(P.x,P.y,rad()*1.4+8,0,T);g.stroke();g.setLineDash([])}if(ws.mode=='place'&&ws.d=='thorn')for(const t of freeTips()){const w=t.w?.[healthy(t)-1];if(w){const r=9+sin(time*5);dot(w[0],w[1],r+2,INK);dot(w[0],w[1],r,FOOD)}}for(const a of ws.mode=='place'&&ws.d=='thorn'?[]:slotOpen()){const[X,Y]=slotXY(a),r=hot?8+sin(time*5):6;dot(X,Y,r+2,INK);dot(X,Y,r,hot?FOOD:'#9fdcff');g.strokeStyle=INK;g.lineWidth=1.8;g.beginPath();g.moveTo(X-3.5,Y);g.lineTo(X+3.5,Y);g.moveTo(X,Y-3.5);g.lineTo(X,Y+3.5);g.stroke()}}
  g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=2;g.setLineDash([4,7]);
  if(ws.mode=='grow'&&ws.sel.w&&!ws.drag){const t=ws.sel.w[ws.sel.w.length-1];g.beginPath();g.arc(t[0],t[1],22+sin(time*5)*3,0,T);g.stroke()}g.setLineDash([])}
@@ -2985,12 +3008,12 @@ function partsBox(l){const h=l.on&&hostOf(l)||l,ix=S.limbs.indexOf(h),seen=new S
  const job=(t,type,j)=>t.id&&(S.plan||[]).find(o=>o.job.t==type&&(o.job.id===t.id||o.job.ids?.includes(t.id))&&(j==null||o.job.k===j));
  const limbRow=(t,name)=>{const i=S.limbs.indexOf(t),q=a=>`q:${i}:${a}`,m=t.d=='thorn'?mendCost(t):null;
   return`<div class="upart ${t.d=='thorn'?'app':'limbup'}${t==l?' on':''}"><button class="pn" data-a="limb:${i}">${ico(t.d=='thorn'?(t.pair?'side':'one'):'limb')}${hurtOf(t)?'<i class="ow">Hurt</i> ':''}${name} <small>strength ${partLv(t)}${t.bud?', growing':''} · ${t.d=='thorn'?'':pieced(t)?fleshMax(t)+(t.d=='tentacle'?' HP a segment, ':' HP a piece, '):round(segHp(t))+' HP, '}hardness ${hardness(t)}</small></button><div class="ups">`
-  +(isArm(t)?`<button data-a="${q('segs')}"><b>Segments</b><span>${segsOf(t).map(v=>v-1).join(' · ')}</span></button>`:t.d=='fin'||t.d=='tentacle'?'':btn(q('grow'),t.d=='paddle'?'Bigger':'Longer',t.s.length<maxSeg(t)?growCost(t):0,job(t,'grow'),t.s.length<maxSeg(t)?'':'Max'))
+  +(isArm(t)?`<button data-a="${q('segs')}"><b>Segments</b><span class="mini">${segsOf(t).map(v=>`<i style="flex:${v-1}">${v-1}</i>`).join('')}</span></button>`:t.d=='fin'||t.d=='tentacle'?'':btn(q('grow'),t.d=='paddle'?'Bigger':'Longer',t.s.length<maxSeg(t)?growCost(t):0,job(t,'grow'),t.s.length<maxSeg(t)?'':'Max'))
   +btn(q('pow'),'Stronger',powCost(t),job(t,'e'))+btn(q('hard'),HARDPART[t.d]?'Harder':'More HP',hardCost(t),job(t,'hard'))
   +(t.d=='paddle'?btn(q('stam'),'Stamina',powCost(t),job(t,'stam')):'')
   +(m&&m.c?btn(q('mend'),'Mend',m):'')+(t.k?btn(q('repair'),'Repair',fixCost(t.k)):'')+'</div></div>'};
  let out=limbRow(h,DES[h.d].n);const A=isArm(h)||h.d=='tentacle'?h.ad||[]:[];
- A.forEach((k,j)=>{out+=`<div class="upart app"><span class="pn">${ico(k)}${AD_NAME[k]} <small>strength ${adLv(h,j)+1} · ${hardAd(k)?'hardness '+adHard(h,j):'soft'+(h.ah?.[j]?', +'+h.ah[j]+' HP':'')}</small></span><div class="ups">${btn(`q:${ix}:adup:${j}`,'Stronger',adCost(h,j),job(h,'adup',j))}${btn(`q:${ix}:adhd:${j}`,hardAd(k)?'Harder':'More HP',adHdCost(h,j),job(h,'adhd',j))}${isArm(h)?`<button data-a="q:${ix}:mv:${j}"><b>Move</b><span>free</span></button>`:''}</div>${isArm(h)&&ws.mv===j&&l==h?whereRow(h,j):''}</div>`});
+ A.forEach((k,j)=>{out+=`<div class="upart app${adSel(h)===j&&l==h?' on':''}"><span class="pn">${ico(k)}${AD_NAME[k]} <small>strength ${adLv(h,j)+1} · ${hardAd(k)?'hardness '+adHard(h,j):'soft'+(h.ah?.[j]?', +'+h.ah[j]+' HP':'')}</small></span><div class="ups">${btn(`q:${ix}:adup:${j}`,'Stronger',adCost(h,j),job(h,'adup',j))}${btn(`q:${ix}:adhd:${j}`,hardAd(k)?'Harder':'More HP',adHdCost(h,j),job(h,'adhd',j))}${isArm(h)?`<button data-a="q:${ix}:mv:${j}"><b>Move</b><span>free</span></button>`:''}</div>${isArm(h)&&ws.mv===j&&l==h?whereRow(h,j):''}</div>`});
  const M=mounted(h);M.forEach((t,n)=>{if(t.pair){if(seen.has(t.pair))return;seen.add(t.pair)}out+=limbRow(t,t.pair?'Side spikes':'Spike'+(M.length>1?' '+(n+1):''))});
  let add='',note='';
  if(h.d=='tentacle'){const third=m=>{const c={...limbCost('thorn',2)};for(const q in c)c[q]=Math.ceil(c[q]*m/3);return c};
@@ -3059,14 +3082,21 @@ function limbTick(secs){const nest=inside()?1:.35;for(const l of S.limbs){if(!pi
   if(l.d=='tentacle'&&l.s.length<MAXSEG&&!l.dm.some(v=>v>0)){l.gr=(l.gr||0)+secs;if(l.gr>=growTime(l)){l.gr=0;l.s.push(l.s[0]??l.a);l.w=null;l.rel=null;float(P.x,P.y-30,'Tentacle grew','#8be36a');save()}}
   fixPieces(l)}}
 const growTime=l=>40*1.35**max(0,l.s.length-NEWSEG);
+/* a tentacle drawn as its row of segments, base first. Not picked one by one: it shows their health, what is fixed where, and the one on its way */
+function segStrip(l){const n=pCount(l),icon=k=>`<svg class="pi" viewBox="0 0 24 24" aria-hidden="true">${PI[k]}</svg>`,on=Array.from({length:n},()=>'');
+ if((l.ad||[]).includes('pincer'))on[n-1]+=icon('pincer');
+ for(const t of mounted(l))on[min(n-1,pOf(l,round((t.at??1)*(l.s.length-1))))]+=icon('one');
+ let h=on.map((a,p)=>{const m=fleshMax(l,p),v=max(0,m-l.dm[p]);return`<div style="--k:${p}"><span class="on">${a}</span><i><u style="height:${round(100*v/m)}%"></u></i><b>${round(v)}</b></div>`}).join('');
+ if(l.s.length<MAXSEG){const t=growTime(l),g_=min(1,(l.gr||0)/t);h+=`<div class="next" style="--k:${n}"><span class="on"></span><i><u style="height:${round(100*g_)}%"></u></i><b>${l.dm.some(v=>v>.5)?'wait':ceil(t-(l.gr||0))+'s'}</b></div>`}
+ return`<div class="tsegs" role="img" aria-label="${n} segments">${h}</div>`}
 function pieceStatus(l){fixPieces(l);let h='',hurt=0;
  const left=p=>{const f=max(0,fleshMax(l,p)-l.dm[p]),a=l.d=='shell'&&!l.molt?shellMax(l,p)-l.am[p]:0,m=fleshMax(l,p)+(l.d=='shell'?shellMax(l,p):0);return{f:round(f),a:round(a),v:round(100*(f+a)/m)}};
  if(isArm(l)){const n=pCount(l),one=n<2?0:ws?.seg!=null&&ws.seg<n?ws.seg:null;
-  if(n>1)h+=`<div class="segs">${segsOf(l).map((d,p)=>`<button data-a="seg:${p}" class="${ws?.seg===p?'on':''}"><b>${pName(l,p)}</b><span class="bar"><span style="width:${left(p).v}%"></span></span>${l.br[p]?'<small>dead</small>':''}</button>`).join('')}</div>`;
+  if(n>1)h+=`<div class="segs">${segsOf(l).map((d,p)=>`<button data-a="seg:${p}" class="${ws?.seg===p?'on':''}"><b>${pName(l,p)}</b><span class="bar"><span style="width:${left(p).v}%"></span></span><em>${left(p).f+left(p).a} HP</em>${l.br[p]?'<small>dead</small>':''}</button>`).join('')}</div>`;
   if(one!=null){const q=left(one);h+=`<p class="sm">Flesh ${q.f} of ${fleshMax(l,one)}${l.d=='shell'?` · Armour ${q.a} of ${shellMax(l,one)}`:''}</p>`}else h+='<p class="sm">Tap a segment for its numbers. Press and hold to angle it.</p>'}
- else{let have=0,all=0;for(let p=0;p<pCount(l);p++){have+=max(0,fleshMax(l,p)-l.dm[p]);all+=fleshMax(l,p)}h+=`<p class="sm">${round(have)} of ${all} HP across ${pCount(l)} segments</p>`}
+ else h+=segStrip(l);
  hurt=l.dm.some(v=>v>.5);if(hurt)h+=`<p class="sm">${!S.gut.p?'Not healing: you have no protein gut.':S.carry.p<=0?'Not healing: no protein in your belly.':'Healing slowly. Rest it in a nest to heal fastest.'}</p>`;
- if(l.d=='tentacle'&&l.s.length<MAXSEG)h+=`<p class="sm">${hurt?'Growth waits until it has healed.':`Next segment in ${ceil(growTime(l)-(l.gr||0))}s.`}</p>`;
+ if(l.d=='tentacle'&&l.s.length<MAXSEG&&hurt)h+='<p class="sm">Growth waits until it has healed.</p>';
  if(l.d=='shell'){const c=moltCost(l);h+=l.molt?`<p class="bad">Molting: the new shell hardens in ${ceil(l.molt)}s. The arm is soft until then.</p>`:l.am.some(v=>v>0)?`<div class="btns"><button class="go" data-a="molt">Molt: ${chips(c)}</button></div>`:''}
  for(const o of plansFor(l)){const g=growInfo(o);h+=`<p class="${g.bad?'bad':''}">▲ ${o.label[0].toUpperCase()+o.label.slice(1)} ${g.pc}%: ${g.t}</p><p class="sm">${g.need}</p>`}
  return h}
@@ -3311,7 +3341,7 @@ $('#w-body').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('#w-rush').onpointerdown=e=>{e.preventDefault();if(!ws||!inside())return;P.rush=0;P.rushUI=0;e.target.setPointerCapture?.(e.pointerId);rushLabel()};
 for(const ev of['pointerup','pointercancel','lostpointercapture'])$('#w-rush').addEventListener(ev,rushStop);addEventListener('blur',rushStop);$('#w-rush').oncontextmenu=e=>e.preventDefault();$('#w-tabs').onclick=$('#w-body').onclick;
 /* ---------- spending: a tap says what it is, a press and hold buys it ---------- */
-const HOLD_MS=550,HOLD_SHORT=220,buyId=id=>{const p=(id||'').split(':');return p[0]=='q'?p.slice(2):p},isBuy=b=>{const[a,k]=buyId(b.dataset.a);if(!a)return false;return/^(grow|pow|hard|stam|mend|repair|adup|adhd|tsp|ad|tipspike|mouth|body|stomach|pskin|ptether|arm|suck|resist|regen|eyes|brain|lamp|nvis|mup|gut|egg|layer|nspike|nest|tubespd|ftup|fixall)$/.test(a)||a.startsWith('tup-')||a[0]=='w'&&!!NUP[a.slice(1)]};
+const HOLD_MS=550,HOLD_SHORT=220,buyId=id=>{const p=(id||'').split(':');return p[0]=='q'?p.slice(2):p},isBuy=b=>{const[a,k]=buyId(b.dataset.a);if(!a)return false;return/^(room|grow|pow|hard|stam|mend|repair|adup|adhd|tsp|ad|tipspike|mouth|body|stomach|pskin|ptether|arm|suck|resist|regen|eyes|brain|lamp|nvis|mup|gut|egg|layer|nspike|nest|tubespd|ftup|fixall)$/.test(a)||a.startsWith('tup-')||a[0]=='w'&&!!NUP[a.slice(1)]};
 function buyInfo(b){const[a,k,j]=buyId(b.dataset.a),p=(b.dataset.a||'').split(':'),part=p[0]=='q'?S.limbs[+p[1]]:ws?.sel;
  const name=b.querySelector('b')?.textContent||b.textContent.trim(),ad=part?.ad?.[+k];
  const d=a=='grow'?(part?.d=='paddle'?'A bigger paddle swims faster. Burns more calories.':'Longer reaches further and opens slots. Turns slower and burns more.')
@@ -3323,6 +3353,7 @@ function buyInfo(b){const[a,k,j]=buyId(b.dataset.a),p=(b.dataset.a||'').split(':
   :a=='ad'?(k=='pincer'?ADD.pincer.d:k=='mouth'?'An extra mouth that eats what the arm reaches.':k=='shooter'?'Shoots rocks from your supply.':'Lights the dark around you.')
   :a=='mouth'?(k=='out'?'Moves this mouth out to a new arm. It keeps its teeth.':{t:'Jaws swallow faster, bite harder and take a slightly wider bite, in food, soil and rock.',i:'Incisors eat protein faster.',g:'Grinders eat fibre faster.',h:`Crushers eat calcium faster, crack shells and bite harder rock and soil, and the further your teeth are above its hardness the faster you eat it. Each level adds 1 hardness (your best now: ${hardest()}). The shore soil needs 10.`}[j]||'')
   :a=='ftup'?'Jump straight from this nest to any nest joined by tube.':a=='tubespd'?`Travel through your tubes ${b.querySelector('small')?.textContent}.`:b.querySelector('em')?.textContent||'';
+ if(a=='room')return{name:'New room',d:'Adds a room on this side of your nest.',cost:Object.entries(roomCost(S.nests[P.in]))};
  const cost=[...b.querySelectorAll('s[data-n]')].map(x=>[x.dataset.q,+x.dataset.n]);return{name,d,cost}}
 function showInfo(b){const{name,d,cost}=buyInfo(b),short=cost.map(([q,n])=>[q,ceil(n-stockFor(q,b.dataset.a))]).filter(x=>x[1]>0);let t=$('#info');if(!t){t=document.createElement('div');t.id='info';t.setAttribute('role','status');document.body.append(t)}
  const line=l=>l.map(([q,n])=>`<s class="r${q}">${round(n)} ${MAT[q]}</s>`).join('');
@@ -3393,7 +3424,7 @@ function close(){paused=false;$('#sheet').hidden=true;hud();save()}
 function menu(tab){const how=tab==='how',tabs=`<div class="mtabs"><button data-a="tabgame" aria-pressed="${!how}">Game</button><button data-a="tabhow" aria-pressed="${how}">How it works</button></div>`;const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
  if(how)return sheet(`${tabs}<h2>How it works</h2><h3>Moving</h3><p>Drag to swim. Drag further to go fast, which uses stamina, the blue bar. Run it out and you are winded until you catch your breath. There is no tap or button to dash. Let go and you stay put. Inside a nest you always move at full speed, for free.</p><p>Pinch to zoom out and back. Grow eyes to see further.</p><h3>Eating</h3><p>Food only goes in at your mouth. Your mouths and teeth set what you can bite, and your gut turns it into calories. Every part burns them, and at zero you lose life. At a nest you eat by yourself. Diet sets what gets eaten first and how your belly is shared.</p><h3>Growing</h3><p>At a nest, tap Grow. Tap a price for details, press and hold it to buy. Growth takes time and food. Hurt limbs heal faster if you rest them.</p><h3>Fighting</h3><p>Shelled creatures only give way to hard teeth, a spike or a hard knock. Spikes hurt with speed: ram, spin, or let something charge you. Pincers grab: lift your finger to throw, or set them to feed your mouth.</p><h3>Digging</h3><p>Swim into the ground to chew through it. Darker layers and harder rocks need harder crushing teeth, and give more calcium.</p><h3>Nests</h3><p>To start another, swim well away and carry the price, then stay still and press and hold your creature. Confirm to build. It comes with an egg. While laying a tube, a button at the bottom builds the nest at its end. Predators can break sections of the wall, so watch their health and fight what gets in. In the Nest panel, add layers, armour plating and wall spikes, or tap Repair now to mend faster. Repair costs half what the wall cost to build, for the part that is damaged. Eggs hatch at dawn, and you carry on as one of your babies if you die.</p><h3>Garden</h3><p>At body size 3 you can grow a Brain. Then eating plants turns up seeds. Swim down to open sea bed and tap Plant. Kelp gives fibre, berry bushes protein, coral calcium.</p><h3>Tubes</h3><p>A level 3 nest can build a quick tube: swim it out to lay it, and end it at another nest or a new one. Joined nests share one store. Swim out of a nest through a tube mouth, or tap Enter tube beside one, then steer along it. An unfinished tube is amber and can’t be entered until it joins a second nest. Buy Fast travel at a level 3 nest to jump from there using the map.</p><h3>The sea</h3><p>The shore is to the left. To the right the floor drops away, and it gets more dangerous the further and deeper you go. Nights are worse, and a new moon is the worst.</p><div class="row"><button class="go" data-a="close">Keep swimming</button></div>`);
  sheet(`${tabs}<h2>Life ${S.life}, day ${S.day}</h2><p>Furthest from land: ${landM(max(S.best*10,0))} m. ${S.babies.length} ${S.babies.length==1?'baby':'babies'} waiting.</p><h3>Your nests</h3><p>${S.nests.map((n,i)=>`${esc(nestName(i))}: ${way(n)}`).join('<br>')}</p>
- <div class="row"><button class="go" data-a="close">Keep swimming</button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button>${saveRows()}${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button class="tiny" data-a="wipe">Start over</button><small class="ver">Version: 29 Dec, 10.13pm</small></div>`)}
+ <div class="row"><button class="go" data-a="close">Keep swimming</button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button>${saveRows()}${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button class="tiny" data-a="wipe">Start over</button><small class="ver">Version: 29 Dec, 10.18pm</small></div>`)}
 $('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a?.startsWith('pick:')){const act=d.a.slice(5);close();if(ws){ws.picked=act;$('#w-body').onclick({target:{closest:()=>({dataset:{a:act}})}})}return}if(d.a=='tabhow'||d.a=='tabgame')return menu(d.a=='tabhow'?'how':'');if(d.a=='nsave')return saveName();if(moveAct(d.a))return;if(d.a=='noft'){const t=$('#box .sm');t.innerHTML='<b>Too far to jump.</b> A nest on the way has no fast travel. Buy it there, on a level 3 nest.';note(150,.15,.05,'square',110);return}if(d.a?.startsWith('go:')){close();begin();return ride(+d.a.slice(3))}if(d.baby!=null)become(+d.baby);else if(d.a=='admin')adminSwap();else if(d.a=='testmid'){close();adminSwap(1)}else if(d.a=='close')close();else if(d.a=='mute'){S.mute=!S.mute;save();menu()}else if(d.a=='tips'){S.noTips=S.noTips?0:1;save();menu()}else if(b.dataset.a=='burnw'){S.noBurnWarn=S.noBurnWarn?0:1;save();menu()}
  else if(d.a=='wipe')sheet(`<h2>Start over?</h2><p>This erases your creature, nests and stores. It can't be undone from this menu.</p><div class="row"><button class="go" data-a="keep">Keep playing</button></div><button class="tiny" data-a="reset">Yes, erase and start over</button>`);else if(d.a=='keep')menu();else if(d.a=='reset'){S=fresh();if(CL.ready)S.linked=1;started=false;enter();close();toast('A new line begins.')}};
 $('#sheet').onclick=e=>{if(e.target.id=='sheet'&&!$('#sheet').dataset.locked)close()};
