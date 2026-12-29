@@ -589,8 +589,8 @@ function moveSack(dt){const R=sackR();let lx=P.x,ly=P.y;P.trail.forEach((q,i)=>{
 const PLANTS={grass:{h:[30,45],y:14},kelp:{h:[130,110],y:30},pod:{h:[34,16],y:12},lime:{h:[22,14],y:14},anemone:{h:[28,16],y:12},snapper:{h:[34,14],y:36},lasher:{h:[60,30],y:30},spore:{h:[30,14],y:32}};
 const PLANT_MIX={shore:'grass grass lime pod',shallows:'grass grass grass lime pod kelp',reef:'anemone anemone lime lime pod grass',kelp:'kelp kelp kelp kelp grass pod',sand:'grass lime lime pod',deep:'pod pod lime anemone grass',vents:'lime lime lime anemone pod',abyss:'pod lime anemone anemone'},
  BARE={shore:.55,shallows:.4,home:.4,reef:.25,kelp:.14,sand:.6,deep:.32,vents:.38,abyss:.42};
-function tuft(i){const fixed=i==4||i==-6,r=rng(S.seed,i,77),q=r(),X=i*70,b=biome(X);if(q<BARE[b]-(rich(X)-1)*.1&&!fixed)return null;const x=X+r()*50;if(x<SHORE||abs(floorY(x+12)-floorY(x-12))>30)return null;let t=grass.get(i);if(!t){let type;
- if(fixed)type='lime';else if(b=='home')type=q<.68?'grass':q<.79?'kelp':q<.88?'pod':q<.94?'lime':'anemone';else type=pick2(r,PLANT_MIX[b].split(' '));
+function tuft(i){const fixed=i==4||i==-6,r=rng(S.seed,i,77),q=r(),X=i*70,b=biome(X);if(q<BARE[b]-(rich(X)-1)*.1&&!fixed)return null;const x=X+r()*50;if(x<SHORE||abs(floorY(x+12)-floorY(x-12))>30)return null;const soft=x<SHALLOW;let t=grass.get(i);if(!t){let type;
+ if(soft)type='grass';else if(fixed)type='lime';else if(b=='home')type=q<.68?'grass':q<.79?'kelp':q<.88?'pod':q<.94?'lime':'anemone';else type=pick2(r,PLANT_MIX[b].split(' '));
  if(!fixed&&abs(x)>900&&r()<HOSTILE[b])type=pick2(r,['snapper','lasher','spore']);const p=PLANTS[type];t={x,y:floorY(x),h:p.h[0]+r()*p.h[1],left:1,i,type};grass.set(i,t)}return t}
 const leaf=t=>t.type=='anemone'?'meat':t.type=='grass'||t.type=='kelp'||t.type=='lasher'?'green':t.type=='lime'||t.type=='spore'?'lime':'pod';
 /* push into the ground with your mouth and it gives way, leaving a tunnel your size */
@@ -1258,9 +1258,9 @@ function rapStruck(){if(RX.ph=='thrash'){RX.hit=0;return}const R=RX,[hx,hy]=rapH
  if(!dmg)return;S.rapHurt=(S.rapHurt||0)+dmg;R.hit=.12;pop(at[0],at[1],6,'#ff8f8f',120);note(160,.07,.07,'square',90);if(R.ph=='prowl'||R.ph=='rest'&&R.sus<1){if(R.ph=='prowl')rapWake()}if(rapLeft()<=0)rapFall()}
 function rapFall(){const R=RX;S.rapDead=1;R.ph='leave';R.t=0;R.dir=-1;R.kick=R.crouch=R.lift=0;rapRoar();toast('You brought down the raptor!',1);for(let i=0;i<80;i++){const a=random()*T,v=60+random()*220;food.push({k:'meat',x:R.x+random()*240-60,y:40+random()*100,vx:cos(a)*v,vy:sin(a)*v*.4,v:40,r:7,l:90})}save()}
 /* small harmless things in the shallows; nothing that bites follows you up there */
-function shallowTick(dt){if(P.x>=SHALLOW+600)return;crit=crit.filter(c=>!(c.x<SHALLOW&&hunter(c.k)));
+function shallowTick(dt){if(P.x>=SHALLOW+2600)return;crit=crit.filter(c=>!(c.x<SHALLOW&&c.k!='anchovy'));
  if((shT-=dt)>0)return;shT=.8;const v=view(),n=k=>crit.filter(c=>c.k==k).length;
- for(const[k,max_,group]of[['anchovy',14,6],['shrimp',4,1],['seahorse',3,1],['starfish',3,1],['snail',2,1],['hermit',2,1]]){if(n(k)>=max_)continue;const x=P.x+(random()<.5?-1:1)*(v*.6+random()*220);if(x<SHORE+40||x>SHALLOW)continue;const y=40+random()*max(10,floorY(x)-90);for(let i=0;i<group;i++)spawnCrit(k,x+(i?random()*70-35:0),y+(i?random()*40-20:0),1)}}
+ for(const[k,max_,group]of[['anchovy',40,10]]){if(n(k)>=max_)continue;const x=P.x+(random()<.5?-1:1)*(v*.6+random()*220);if(x<SHORE+40||x>SHALLOW)continue;const y=40+random()*max(10,floorY(x)-90);for(let i=0;i<group;i++)spawnCrit(k,x+(i?random()*70-35:0),y+(i?random()*40-20:0),1)}}
 const rapHead=()=>{const x=RX.x+RX.dir*RX.hx;return[x,min(RX.hy,baseY(x)+sandDeep(x)-110)]};
 /* it is busy with you, as opposed to strolling about its patch */
 const rapBusy=()=>!!RX&&RX.ph!='prowl';
@@ -2012,7 +2012,7 @@ function scenery(x0,x1,y0,y1){
  floraDraw(x0,x1,y0,y1)}
 /* what stands in the distance says where you are */
 function backdrop(i){const r=rng(S.seed,i,5),x=i*300+r()*200,h=60+r()*200,y=floorY(x),b=biome(x),stroke=(col,w,f)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();f();g.stroke()},blob=(col,f)=>{g.fillStyle=col;g.beginPath();f();g.fill()};
- if(b=='shore'){stroke('rgba(120,80,40,.45)',11,()=>{g.moveTo(x-50,y-4);g.lineTo(x+40,y-18-r()*20);g.moveTo(x,y-12);g.lineTo(x+14,y-40)});blob('rgba(255,255,255,.55)',()=>{for(let k=0;k<4;k++)disc(g,x+60+k*16,y-3,5+r()*6)})}
+ if(x<SHALLOW){}else if(b=='shore'){stroke('rgba(120,80,40,.45)',11,()=>{g.moveTo(x-50,y-4);g.lineTo(x+40,y-18-r()*20);g.moveTo(x,y-12);g.lineTo(x+14,y-40)});blob('rgba(255,255,255,.55)',()=>{for(let k=0;k<4;k++)disc(g,x+60+k*16,y-3,5+r()*6)})}
  else if(b=='shallows'){blob('rgba(255,255,230,.12)',()=>{g.moveTo(x,0);g.lineTo(x+40,0);g.lineTo(x+120,y);g.lineTo(x+40,y);g.closePath()})}
  else if(b=='reef'){const col=['rgba(255,90,120,.4)','rgba(255,150,60,.4)','rgba(170,110,230,.4)'][floor(r()*3)],br=(X,Y,a,l,d)=>{const X2=X+cos(a)*l,Y2=Y+sin(a)*l;stroke(col,d*3+2,()=>{g.moveTo(X,Y);g.lineTo(X2,Y2)});if(d){br(X2,Y2,a-.5,l*.72,d-1);br(X2,Y2,a+.45,l*.72,d-1)}};br(x,y,-1.57,30+h*.18,3)}
  else if(b=='kelp'){for(let n=0;n<3;n++){const X=x+n*44-40,H=y*(.45+r()*.4);stroke('rgba(20,70,20,.33)',12,()=>{g.moveTo(X,y);for(let k=1;k<=9;k++)g.lineTo(X+sin(time*.7+k*.8+n+i)*k*4,y-(y-H)*k/9)})}}
