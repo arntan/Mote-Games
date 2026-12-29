@@ -286,7 +286,7 @@ const SHOOTER={p:50,c:40},AD_NAME={mouth:'Mouth',pincer:'Pincers',shooter:'Proje
 const addons=k=>S.limbs.reduce((a,l)=>a+(l.ad||[]).filter((q,i)=>q==k&&i<addSlots(l)).length,0);
 const resting=l=>!!(l.rest||l.on&&S.limbs.some(h=>h.id===l.on&&h.rest));
 const sum=(d,f)=>S.limbs.reduce((a,l)=>a+(l.d==d&&!resting(l)?f(l):0),0);
-const speedBonus=()=>{const b=sum('paddle',l=>healthy(l)*(.65-.35*cos(l.a))*mult(l))*.09;return b>4.5?4.5+(b-4.5)*.1:b};/* every paddle counts in full up to about four big ones */
+const speedBonus=()=>{/* one paddle only gives so much, however big: speed comes from having several */const b=sum('paddle',l=>{const c=healthy(l)*(.65-.35*cos(l.a))*mult(l)*.09;return c>1.4?1.4+(c-1.4)*.1:c});return b>4.5?4.5+(b-4.5)*.1:b};/* every paddle counts in full up to about four big ones */
 const BULK={meat:.9,fin:0,shell:1.2,paddle:.2,blade:1,plate:1.2,whip:.6,thorn:1,tentacle:.6,sucker:.7,spring:.5},bulk=()=>(S.armor?(S.armor.t=='shell'?1.2:.3)*S.armor.lv:0)+S.limbs.reduce((a,l)=>a+(l.d=='tentacle'||l.d=='whip'?.4+.6*(l.ext??1):1)*l.s.length*(1+.04*max(0,l.s.length-NEWSEG))*(BULK[l.d]??.8)*(1+(['shell','plate','thorn','blade'].includes(l.d)?.4:l.d=='tentacle'||l.d=='whip'?.08:.2)*(.15*(l.t||0)+.05*(l.e||0)))+(l.sk?.length||0)*1.5,0),waterSpeed=()=>1/(1+.01*max(0,bulk()-4)),waterTurn=()=>(1+.25*sum('fin',l=>(l.k?.5:1)*mult(l)))/(1+.035*max(0,bulk()-4)),speed=()=>waterSpeed()*112*(1+speedBonus())*(1+.25*((shp().f+shp().b)/2-1)-.2*(shp().w-1));
 const suckBonus=()=>.08*(S.suck||0);
 /* energy burned, per second and per day */
@@ -1360,7 +1360,7 @@ function biteJaws(){const[hx,hy]=rapHead(),d=RX.dir,ax=hx-d*20,ay=baseY(hx)-20,b
  for(let i=floor((min(ax,bx)-r)/CELL);i<=(max(ax,bx)+r)/CELL;i++){const x=(i+.5)*CELL;if(x<SHORE+40||x>RAPOUT)continue;const top=baseY(x);for(let j=floor(top/CELL);(j+.5)*CELL<=min(max(ay,by)+r,top+rapDepth(x));j++){const y=(j+.5)*CELL,k=i+','+j;if(S.tun[k]||y<top-CELL/2)continue;const t=clamp(((x-ax)*vx+(y-ay)*vy)/L2,0,1);if(dist(x,y,ax+vx*t,ay+vy*t)>r)continue;
    S.tun[k]=1;(S.rtun=S.rtun||{})[k]=1;if(random()<.12)pop(x,y,5,x<SOILX&&x>GUARD&&y-top>180?SOIL.dust:SAND.dust,220)}}}
 /* the spin is a cross: its body from top to bottom, and the tail sweeping low and far to both sides */
-const crossBoxes=(k=1)=>{const x=RX.x,f=baseY(x),b=f+(RX.sink||0)+60,box=(w,top,bot)=>{const m=(top+bot)/2,h=(bot-top)/2;return[x-w*k,m-h*k,x+w*k,m+h*k]};return[box(TAILR,f-130,b),box(320,f-560,b+280)]},TAILR=900,SPINR=430,whirlAt=()=>[RX.x,baseY(RX.x)-90],RAPWALK=230,POUNCER=180,STOMPR=190,stompAt=()=>{const x=RX.x+RX.dir*70;/* always under its own feet */return[x,baseY(x)+(RX.sink||0)-20]};
+const TAILR=900,SPINR=430,whirlAt=()=>[RX.x,baseY(RX.x)-90],RAPWALK=230,POUNCER=180,STOMPR=190,stompAt=()=>{const x=RX.x+RX.dir*70;/* always under its own feet */return[x,baseY(x)+(RX.sink||0)-20]};
 /* the foot punches a bowl out of whatever it lands on, short of the rock */
 function crater(cx){const fy=floorY(cx),rx=210,ry=170;S.tun=S.tun||{};for(let i=floor((cx-rx)/CELL);i<=(cx+rx)/CELL;i++){const x=(i+.5)*CELL,u=(x-cx)/rx;if(abs(u)>1||x<SHORE+40||x>RAPOUT)continue;const top=baseY(x),low=min(fy+ry*sqrt(1-u*u),top+rapDepth(x));
   for(let j=floor(top/CELL);(j+.5)*CELL<=low;j++){const y=(j+.5)*CELL,k=i+','+j;if(S.tun[k]||y<top-CELL/2)continue;S.tun[k]=1;(S.rtun=S.rtun||{})[k]=1;if(random()<.3)pop(x,y,6,x<SOILX&&x>GUARD&&y-top>180?SOIL.dust:SAND.dust,320)}}}
@@ -1456,7 +1456,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
  if(R.ph=='turn'){aim(380,-420,8);R.open=.2;if(!R.flipped&&R.t>=TURN/2){R.flipped=1;R.x+=R.dir*RAPPIVOT*2*RS;R.dir*=-1}if(R.t>=TURN){R.peek=0;rapGoto(R.back||'stalk')}return}
  if(R.ph=='wind'){if(rapDocile())R.t-=dt/3;const k=ATK[R.atk],w=clamp(R.t/k.wind,0,1);
   if(R.atk=='lunge'){ease0('crouch',1,7);aim(240,-800,7);R.open=w}
-  else if(R.atk=='flurry'){ease0('crouch',.5,7);aim(480,-560,7);R.open=w*.6}
+  else if(R.atk=='flurry'){ease0('crouch',1.6,7);aim(480,-560,7);R.open=w*.6}
   else if(R.atk=='pounce'){ease0('crouch',1.35,6);aim(260,-520,6);R.open=w;if(w>.6)shake=max(shake,.12)}
    else if(R.atk=='stomp'){ease0('crouch',.15,8);aim(380,-560,7);R.open=w;R.stamp=Math.sin(min(1,w*1.15)*Math.PI/2)}
    else if(R.atk=='tail'){ease0('crouch',1.25,5);aim(300,-600,5);R.open=.2+w*.4;R.flip=-.42*w*w*(3-2*w);if(w>.6)shake=max(shake,.12)}
@@ -1474,7 +1474,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
     const q=!FL&&!hidden?rapPow():0;if(q){if(!rapHurtMe(RAPDMG.pounce*q))return;fling(P.x+R.dir*1000*q,1.2,450,'It pounced on you!')}
     R.ph='rest';R.t=0}return}
   if(R.atk=='spin'){R.open=.7;ease0('crouch',.8,8);aim(460,-430,8);R.flip=0;stomp();
-   if(!R.done&&v>.12){const q=!FL&&!hidden?rapPow():0;if(q){R.done=1;if(!rapHurtMe(RAPDMG.spin*q))return;fling(P.x+(Math.sign(P.x-R.x)||R.dir)*1400*q,1.3,500,'The spin swept you away!')}}
+   if(!R.done&&v>.12){if(!FL&&!hidden)R.best=max(R.best||0,rapPow());const q=R.best||0;if(q&&(q==1||v>=.9)){R.done=1;if(!rapHurtMe(RAPDMG.spin*q))return;fling(P.x+(Math.sign(P.x-R.x)||R.dir)*1400*q,1.3,500,'The spin swept you away!')}}
    for(let i=0;i<3;i++){const q=random()*T;pop(R.x+cos(q)*SPINR*.8,baseY(R.x)-20+sin(q)*30,2,SAND.dust,240)}shake=max(shake,.4);
    if(v>=1){R.ph='rest';R.t=0;R.done=0}return}
   if(R.atk=='stomp'){R.stamp=1-e;R.open=.6;if(v>=1){const fx=stompAt()[0],fy=baseY(fx);let hit=0;shake=1.3;note(48,.45,.3,'sine',24);navigator.vibrate?.(120);for(let i=0;i<36;i++)pop(fx+random()*800-400,fy-random()*50,2,i%3?SAND.dust:'#fff',320);crater(fx);
@@ -1483,7 +1483,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
     if(!hit&&!R.twice&&!rapDocile()){R.twice=1;rapGoto('wind');R.t=-.7}/* a beat to get clear before the second one winds up */else{R.ph='rest';R.t=0}}return}
   if(R.atk=='flurry'){/* a charge behind ten swipes; it comes round after you once, and keeps coming */
    if(!R.landedTurn&&(P.x-R.x)*R.dir<-140&&v<.75){R.dir*=-1;R.landedTurn=1}
-   R.x=clamp(R.x+R.dir*720*dt,GUARD+200,RAPREACH+300);R.step+=dt*12;R.walk=1;R.open=.5;ease0('crouch',.4,8);aim(520,-470,8);stomp();
+   R.x=clamp(R.x+R.dir*720*dt,GUARD+200,RAPREACH+300);R.step+=dt*12;R.walk=1;R.open=.5;ease0('crouch',2.2,11);aim(560,-430,8);stomp();
    const n=min(10,floor(v*10)+1);if(n>(R.swipes||0)){R.swipes=n;const[cx,cy]=rapAt(R.x+205,-28),rel=(P.x-R.x)*R.dir;note(170+n*25,.07,.1,'square',90);shake=max(shake,.25);for(let i=0;i<6;i++)pop(cx+R.dir*(40+random()*160),cy+random()*160-80,2,'#fff',260);
     const q=!FL&&!hidden?rapPow():0;if(q){const more=R.landed;R.landed=1;if(!rapHurtMe(RAPDMG.claw*q,more))return;if(n<=3||n==10)R.kb=R.dir*(n==10?1900:750)*q}}
    if(v>=1){R.ph='rest';R.t=0}return}
@@ -1493,7 +1493,9 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
    R.flip=v<.7?-.42+(1.32*P0+.42)*Math.pow(sect(.04,.7),2.4):v<.82?(1.32+.06*sect(.7,.82))*P0:(1.38+.62*sm(sect(.82,1)))*P0;
    R.lift=v<.45?430*sin(sect(0,.45)*P0/2):v<.7?430-270*Math.pow(sect(.45,.7),2):v<.82?160:160*(1-sm(sect(.82,1)));
    if(!R.done&&v>.66){R.done=1;const ix=R.x1+R.dir*560,iy=baseY(ix);note(45,.5,.25,'sawtooth',26);shake=1.2;for(let i=0;i<30;i++)pop(ix+random()*500-250,iy-random()*40,2,i%3?SAND.dust:'#fff',300);biteSand(ix,70,130);
-    const q=!FL&&!hidden?rapPow():0;if(q){if(!rapHurtMe(RAPDMG.tail*q))return;fling(P.x+R.dir*900*q,1.3,500,'The tail slammed you!')}}
+    }
+   if(v>=.5&&!R.landed&&!FL&&!hidden)R.best=max(R.best||0,rapPow());
+   if(!R.landed&&R.best&&(R.best==1||v>=.85)){R.landed=1;const q=R.best;if(!rapHurtMe(RAPDMG.tail*q))return;fling(P.x+R.dir*900*q,1.3,500,'The tail slammed you!')}
    if(v>=1){R.ph='rest';R.t=0;R.flip=R.lift=0;R.done=0}return}
   if(R.atk=='kick'){R.kick=R.kd*min(1,v*1.5)-R.kd*max(0,1-v*1.5)*.5;
    if(v>.3&&!under&&!R.done)R.best=max(R.best||0,rapPow());
@@ -1584,38 +1586,43 @@ function tailSwing(R,a,aim){const L=70,N=7,dt=min(.04,max(0,time-(R.tlT??time)))
   ang=atan2(q.y-o.y,q.x-o.x)}
  return p.map((q,i)=>[q.x,q.y,max(9,66-i*8.5)])}
 /* the beast itself, drawn feet in the shallows */
-/* Each attack has one red area: a circle, or a circle swept along a line [x0,y0,x1,y1,r].
-   It is what gets drawn and what hurts: you are hit if any of you touches it. */
-function rapArea(){const R=RX,k=R.atk,d=R.dir,wind=R.ph=='wind',seen=R.seen||P,[hx,hy]=rapHead(),dot_=(x,y,r)=>[x,y,x,y,r];
- if(R.ph=='guard')return dot_(hx+d*45,hy,130);
- if(k=='nip'||k=='lunge'){const r=k=='nip'?95:125;if(!wind&&R.t/ATK[k].hit>.6)return dot_(hx+d*45,hy,r);
-  if(!wind)return dot_(R.x1+d*(clamp(R.tx-abs(R.x1-R.x0)-20,260,820)+45),R.ty,r);return dot_(seen.x+d*25,clamp(seen.y,-420,baseY(seen.x)+rapDepth(seen.x)-50),r)}
- if(k=='kick'){const y=baseY(R.x)+(R.sink||0)-40,at=q=>R.x+d*RS*(25+200*R.kd*q);return[at(.15),y,at(1),y,120]}
- if(k=='flurry'){const x=R.x+d*330,y=baseY(R.x)-90;return wind?[x,y,clamp(R.x+d*1370,GUARD+200,RAPREACH+300)+d*330,y,230]:dot_(x,y,230)}
- if(k=='tail'){const x1=wind?clamp(R.x+d*max(0,d*(seen.x-R.x)-560),GUARD+200,RAPREACH+300):R.x1,x=x1+d*600,y=baseY(x)-120;return[x1-d*60,y,x,y,300]}/* from its own body out to where the tail ends up */
- if(k=='stomp'){const[x,y]=stompAt();return dot_(x,y,STOMPR)}
- if(k=='spin'){const[x,y]=whirlAt();return dot_(x,y,SPINR)}
- if(k=='pounce'){const x=wind?seen.x:R.px;return dot_(x,baseY(x)-70,POUNCER+20)}
- return null}
-const RINGS=[.45,.72,1],RINGPOW=[1,.6,.3],RINGCOL=['255,30,50','255,135,0','255,215,0'];
-function rapPow(){const cross=RX.atk=='spin'&&RX.ph!='guard',A=cross?null:rapArea();if(!cross&&!A)return 0;let q=0;
- if(A){const[x0,y0,x1,y1,r]=A,dx=x1-x0,dy=y1-y0,t=clamp(((P.x-x0)*dx+(P.y-y0)*dy)/(dx*dx+dy*dy||1),0,1);q=(dist(P.x,P.y,x0+dx*t,y0+dy*t)-rad())/r}
- for(let i=0;i<3;i++)if(cross?crossBoxes(RINGS[i]).some(([a,b,c,d])=>dist(P.x,P.y,clamp(P.x,a,c),clamp(P.y,b,d))<rad()):q<RINGS[i])return shielded()?0:RINGPOW[i];return 0}
+/* The areas sit on the body itself. Each is a circle swept along a line, [x0,y0,x1,y1,r,level]: the front that does the striking
+   is red (full), the part behind it orange (75%), the rest yellow (50%). Once an attack can hurt, they follow what is drawn;
+   while it winds up they show where those parts are going to be. */
+const RINGPOW=[1,.75,.5],RINGCOL=['255,30,50','255,135,0','255,215,0'],LIVE={nip:.6,lunge:.6,kick:.3,flurry:0,tail:.5,stomp:.9,spin:.12,pounce:.85};
+function rapShapes(){const R=RX,k=R.atk,d=R.dir,B=R.parts||{},guard=R.ph=='guard',v=R.ph=='strike'?min(1,R.t/ATK[k].hit):0,live=R.ph=='strike'&&v>=LIVE[k],seen=R.seen||P,
+ seg=(a,b,r,l)=>[a[0],a[1],b[0],b[1],r,l],rings=(x,y,a,b,c)=>[[x,y,x,y,c,2],[x,y,x,y,b,1],[x,y,x,y,a,0]];
+ if(guard){const h=B.head;return h?[seg(h[0],h[1],90,0)]:[]}
+ if(k=='nip'||k=='lunge'){const s=k=='nip'?.8:1;
+  if(live&&B.head)return[seg(B.head[2],B.neck,70*s,2),seg(B.head[1],B.head[2],75*s,1),seg(B.head[0],B.head[1],62*s,0)];
+  const x=R.ph=='wind'?seen.x+d*25:R.x1+d*(clamp(R.tx-abs(R.x1-R.x0)-20,260,820)+45),y=R.ph=='wind'?clamp(seen.y,-420,baseY(seen.x)+rapDepth(seen.x)-50):R.ty;return rings(x,y,65*s,110*s,150*s)}
+ if(k=='kick'){if(live&&B.leg){const[,knee,ankle,toe]=B.leg;return[seg(knee,ankle,55,2),seg(ankle,[(ankle[0]+toe[0])/2,(ankle[1]+toe[1])/2],60,1),seg([(ankle[0]+toe[0])/2,(ankle[1]+toe[1])/2],toe,70,0)]}
+  const y=baseY(R.x)+(R.sink||0)-45,at=q=>R.x+d*R.kd*q;return[[at(60),y,at(190),y,70,2],[at(190),y,at(300),y,75,1],[at(300),y,at(430),y,80,0]]}
+ if(k=='flurry'){if(live&&B.arm){const[a,b,c,tip]=B.arm;return[seg(a,b,85,2),seg(b,c,85,1),seg(c,tip,100,0)]}
+  const y=baseY(R.x)-105,x=R.x+d*390,end=clamp(R.x+d*1370,GUARD+200,RAPREACH+300)+d*390;return[[x,y,end,y,170,2],[x,y,end,y,130,1],[x,y,end,y,90,0]]}
+ if(k=='tail'){if(live&&R.tail){const t=R.tail,n=t.length-1,m=i=>[t[i][0],t[i][1]];return[seg(m(1),m(3),95,2),seg(m(3),m(5),90,1),seg(m(5),m(n),100,0)]}
+  const x1=R.ph=='wind'?clamp(R.x+d*max(0,d*(seen.x-R.x)-560),GUARD+200,RAPREACH+300):R.x1,f=q=>x1+d*q,y=baseY(f(400))-60;return[[f(-60),y,f(220),y,100,2],[f(220),y,f(440),y,105,1],[f(440),y,f(630),y,120,0]]}
+ if(k=='stomp'){const[x,y]=stompAt();return rings(x,y,100,150,STOMPR+20)}
+ if(k=='pounce'){const x=R.ph=='wind'?seen.x:R.px,y=baseY(x)-55;return rings(x,y,100,150,210)}
+ if(k=='spin'){const y=baseY(R.x)-60,body=[R.x,baseY(R.x)-230,R.x,y,200,1];
+  if(R.ph=='strike'&&R.tail){const t=R.tail,n=t.length-1,m=i=>[t[i][0],t[i][1]];return[body,seg(m(1),m(3),100,2),seg(m(3),m(5),95,1),seg(m(5),m(n),105,0)]}
+  const out=[body];for(const s of[-1,1])out.push([R.x+s*200,y,R.x+s*440,y,95,2],[R.x+s*440,y,R.x+s*660,y,100,1],[R.x+s*660,y,R.x+s*(TAILR-40),y,110,0]);return out}
+ return[]}
+const near=(x0,y0,x1,y1)=>{const dx=x1-x0,dy=y1-y0,t=clamp(((P.x-x0)*dx+(P.y-y0)*dy)/(dx*dx+dy*dy||1),0,1);return[x0+dx*t,y0+dy*t]};
+/* the best of whatever is touching you and has nothing solid in the way */
+function rapPow(){let best=0;for(const[x0,y0,x1,y1,r,l]of rapShapes()){if(RINGPOW[l]<=best)continue;const[x,y]=near(x0,y0,x1,y1);if(dist(P.x,P.y,x,y)-rad()<r&&!shielded(x,y))best=RINGPOW[l]}return best}
 /* ground or a wall in the way takes the blow instead. A stomp shakes through it, and a bite into the ground digs through it */
-function shielded(){const R=RX,k=R.atk,guard=R.ph=='guard';if(!guard&&(k=='stomp'||(k=='nip'||k=='lunge')&&R.ty>baseY(rapHead()[0])-60))return false;
- let sx,sy;if(k=='spin'&&!guard){sx=clamp(P.x,R.x-TAILR,R.x+TAILR);sy=baseY(sx)-100}else{const[x0,y0,x1,y1]=rapArea(),dx=x1-x0,dy=y1-y0,t=clamp(((P.x-x0)*dx+(P.y-y0)*dy)/(dx*dx+dy*dy||1),0,1);sx=x0+dx*t;sy=y0+dy*t}
+function shielded(sx,sy){const R=RX,k=R.atk,guard=R.ph=='guard';if(!guard&&(k=='stomp'||(k=='nip'||k=='lunge')&&R.ty>baseY(rapHead()[0])-60))return false;
  sy=min(sy,baseY(sx)-12);const dx=P.x-sx,dy=P.y-sy,d=hypot(dx,dy)||1,end=d-rad()*.6;
  for(let t=0;t<end;t+=8){const x=sx+dx*t/d,y=sy+dy*t/d;if(y>baseY(x)+4&&!S.tun?.[floor(x/CELL)+','+floor(y/CELL)])return true;
   if(S.nests.some(n=>abs(n.x-x)<1200&&n.b>=1&&rooms(n).some(q=>dist(q.x,q.y,x,y)<q.R)))return true}
  return false}
 /* for now everyone sees the stomp and the spin; test mode shows the rest as well */
-function rapAreaDraw(){const R=RX,k=R.atk,ph=R.ph;if(!(ph=='wind'||ph=='strike'||ph=='guard'))return;const test=S.admin&&!S.noZones;if(!test&&!(ph!='guard'&&(k=='stomp'||k=='spin')))return;const A=rapArea();if(!A)return;
- const[x0,y0,x1,y1,r]=A,v=ph=='strike'?min(1,R.t/ATK[k].hit):0,w=ph=='wind'?clamp(R.t/ATK[k].wind,0,1):1,live=ph=='guard'||ph=='strike'&&v>({nip:.6,lunge:.6,kick:.3,flurry:0,tail:.66,stomp:.9,spin:.12,pounce:.85}[k]??0);
- const cross=k=='spin'&&ph!='guard',path=sc=>{if(cross){const[[a,b,c,d],[e,h,i,j]]=crossBoxes(sc);g.beginPath();[[e,h],[i,h],[i,b],[c,b],[c,d],[i,d],[i,j],[e,j],[e,d],[a,d],[a,b],[e,b]].forEach((q,n)=>g[n?'lineTo':'moveTo'](...q));g.closePath();return}const q=atan2(y1-y0,x1-x0),rr=r*sc;g.beginPath();g.arc(x0,y0,rr,q+Math.PI/2,q+Math.PI*1.5);g.arc(x1,y1,rr,q-Math.PI/2,q+Math.PI/2);g.closePath()};g.save();
- const flash=!live&&w>.8&&floor(time*16)%2;
- for(let i=ph=='guard'?0:2;i>=0;i--){const sc=ph=='guard'?1:RINGS[i];path(sc);g.fillStyle=`rgba(${RINGCOL[i]},${live?.45:flash?.4:.14+.14*w})`;g.fill();
-  g.setLineDash(live?[]:[46,30]);for(const[lw,c]of[[13,INK],[7,`rgb(${RINGCOL[i]})`]]){g.lineWidth=lw;g.strokeStyle=c;g.stroke()}g.setLineDash([])}
- const name=ph=='guard'?'GRAB':{nip:'NIP',lunge:'BITE',kick:'KICK',flurry:'CLAWS',tail:'TAIL',stomp:'STOMP',spin:'SPIN',pounce:'POUNCE'}[k],dmg=ph=='guard'?RAPDMG.grab:k=='lunge'?RAPBITE:k=='flurry'?RAPDMG.claw+' x10':RAPDMG[k],t=test?name+' '+dmg:name,X=(x0+x1)/2,Y=(y0+y1)/2+r-50;
+function rapAreaDraw(){const R=RX,k=R.atk,ph=R.ph;if(!(ph=='wind'||ph=='strike'||ph=='guard'))return;const test=S.admin&&!S.noZones;if(!test&&!(ph!='guard'&&(k=='stomp'||k=='spin')))return;const A=rapShapes();if(!A.length)return;
+ const v=ph=='strike'?min(1,R.t/ATK[k].hit):0,w=ph=='wind'?clamp(R.t/ATK[k].wind,0,1):1,live=ph=='guard'||ph=='strike'&&v>=LIVE[k],flash=!live&&w>.8&&floor(time*16)%2;
+ const path=(x0,y0,x1,y1,r)=>{const q=atan2(y1-y0,x1-x0);g.beginPath();g.arc(x0,y0,r,q+Math.PI/2,q+Math.PI*1.5);g.arc(x1,y1,r,q-Math.PI/2,q+Math.PI/2);g.closePath()};g.save();
+ for(let l=2;l>=0;l--)for(const[x0,y0,x1,y1,r,lv]of A){if(lv!=l)continue;path(x0,y0,x1,y1,r);g.fillStyle=`rgba(${RINGCOL[l]},${live?.42:flash?.36:.12+.12*w})`;g.fill();g.setLineDash(live?[]:[46,30]);for(const[lw,c]of[[13,INK],[7,`rgb(${RINGCOL[l]})`]]){g.lineWidth=lw;g.strokeStyle=c;g.stroke()}g.setLineDash([])}
+ const red=A.filter(a=>a[5]==0).at(-1)||A[0],name=ph=='guard'?'GRAB':{nip:'NIP',lunge:'BITE',kick:'KICK',flurry:'CLAWS',tail:'TAIL',stomp:'STOMP',spin:'SPIN',pounce:'POUNCE'}[k],dmg=ph=='guard'?RAPDMG.grab:k=='lunge'?RAPBITE:k=='flurry'?RAPDMG.claw+' x10':RAPDMG[k],t=test?name+' '+dmg:name,X=(red[0]+red[2])/2,Y=(red[1]+red[3])/2+red[4]+70;
  g.font='800 70px Rubik,sans-serif';g.textAlign='center';g.lineWidth=16;g.strokeStyle=INK;g.fillStyle='#fff';g.strokeText(t,X,Y);g.fillText(t,X,Y);g.restore()}
 /* what you have done to it, spot by spot: bruised, then scratched, then cut open, then torn */
 const WOUND=[30,300,900,2000];
@@ -1634,6 +1641,7 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
    for(const[w,c]of[[9,'rgba(20,40,60,.35)'],[5,'rgba(232,250,255,.92)']]){g.lineWidth=w;g.strokeStyle=c;g.beginPath();g.moveTo(ax,ay);g.quadraticCurveTo(ax+dx*L*.5-dy*sway*1.6,ay+dy*L*.5+dx*sway*1.6,ex,ey);g.stroke()}
    const u=(time*1.4+ph/6)%1,fx=ex+dx*u*u*150,fy=ey+dy*u*u*150;for(const[cx,cy,r]of[[ex,ey,8],[fx,fy,6.5*(1-u*.4)]]){g.fillStyle='rgba(232,250,255,.95)';g.beginPath();g.arc(cx,cy,r,0,T);g.fill();g.lineWidth=2.5;g.strokeStyle='rgba(20,40,60,.5)';g.stroke()}}
   g.restore()};
+ const at_=(X,Y)=>{const q=world.inverse().multiply(g.getTransform()).transformPoint({x:X,y:Y});return[q.x,q.y]},parts=R.parts={};
  const scar=(key,X,Y,size=30)=>{const q=world.inverse().multiply(g.getTransform()).transformPoint({x:X,y:Y});spots.push([key,q.x,q.y]);wound(key,X,Y,size)};
  g.save();g.translate(R.hit>0?sin(time*90)*9*R.hit/.18:0,-(R.lift||0));g.translate(x,foot);g.scale(RS*R.dir,RS);g.translate(-x,-foot);g.lineJoin=g.lineCap='round';g.globalAlpha=R.ph=='leave'?clamp(3.5-R.t,0,1):1;
  if(R.flip){g.translate(x,foot-130);g.rotate(R.flip);g.translate(-x,130-foot)}
@@ -1649,11 +1657,13 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
  const low=R.lift?0:clamp((hy-(foot-190))/150,0,1),up=R.lift?0:clamp((foot-290-hy)/220,0,1),an=.42*low-.6*up,J=[hx-50,hy-4],B0=[x+125,hipY-62],dx=J[0]-B0[0],dy=J[1]-B0[1],d=Math.hypot(dx,dy)||1,m=max(0,d-150)/d,sx=clamp(dx*m,-50,230),sy=clamp(dy*m,-95,max(0,foot-105-hipY)),px=x,py=hipY,
   tr=(X,Y)=>[px+sx+(X-px)*cos(an)-(Y-py)*sin(an),py+sy+(X-px)*sin(an)+(Y-py)*cos(an)];
  const claws=(t,dirx)=>{for(const k of[0,1,2]){const X=t[0]+dirx*(k*19-6),Y=t[1]+4;g.beginPath();g.moveTo(X,Y-12);g.quadraticCurveTo(X+dirx*24,Y-10,X+dirx*25,Y+9);g.quadraticCurveTo(X+dirx*10,Y+1,X-dirx*3,Y+7);g.closePath();g.fillStyle=claw_;g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke()}};
- const drawLeg=(hip,knee,ankle,toe,col)=>{blob([...taper(hip,knee,54,27),...taper(knee,ankle,27,15),...taper(ankle,toe,15,13),...taper(toe,[toe[0]+38,toe[1]+1],13,8)],col);claws(toe,1);if(col==skin){scar('thigh',(hip[0]+knee[0])/2,(hip[1]+knee[1])/2,28);scar('shin',(knee[0]+ankle[0])/2,(knee[1]+ankle[1])/2,17)}};
+ const drawLeg=(hip,knee,ankle,toe,col)=>{blob([...taper(hip,knee,54,27),...taper(knee,ankle,27,15),...taper(ankle,toe,15,13),...taper(toe,[toe[0]+38,toe[1]+1],13,8)],col);claws(toe,1);if(col==skin){parts.leg=[hip,knee,ankle,[toe[0]+34,toe[1]]].map(q=>at_(...q));scar('thigh',(hip[0]+knee[0])/2,(hip[1]+knee[1])/2,28);scar('shin',(knee[0]+ankle[0])/2,(knee[1]+ankle[1])/2,17)}};
  const leg=(s,col,off)=>{const step=sw*s*75,lift=max(0,cos(R.step)*s)*45*abs(sw),hip=tr(x+off,hipY+8),toe=[x+off+32+step,foot-10-lift],ankle=[x+off-28+step*.9,foot-62-lift],knee=[(hip[0]+ankle[0])/2+72,(hip[1]+ankle[1])/2+4];g.save();g.translate(x+RAPPIVOT,0);g.scale(1/spin,1);g.translate(-x-RAPPIVOT,0);drawLeg(hip,knee,ankle,toe,col);g.restore()};
  leg(-1,dark,50);
  const M=world.inverse().multiply(g.getTransform()),back=M.inverse(),wp=p=>M.transformPoint({x:p[0],y:p[1]}),root=wp(tr(x-170,hipY-68)),past=wp(tr(x-260,hipY-70));
  R.tail=tailSwing(R,root,atan2(past.y-root.y,past.x-root.x));
+ if(R.atk=='tail'&&R.ph=='strike'){const v=R.t/ATK.tail.hit,u=clamp((v-.38)/.28,0,1),b=clamp((v-.22)/.16,0,1)*clamp((1-v)/.16,0,1),lx=R.x1+R.dir*640,ly=baseY(lx)-45,n=R.tail.length-1,mix=(p,c,q)=>(1-u)*(1-u)*p+2*u*(1-u)*c+u*u*q,tx=mix(root.x-R.dir*150,root.x+R.dir*520,lx),ty=mix(root.y-560,root.y-520,ly);
+  R.tail=R.tail.map(([a,c,r],i)=>{const f=i/n,x=root.x+(tx-root.x)*f,y=root.y+(ty-root.y)*f-sin(Math.PI*f)*130*(1-u*.8);return[a+(x-a)*b,c+(y-c)*b,r]})}
  if(R.atk=='spin'&&R.ph=='strike'){const k=cos(min(1,R.t/ATK.spin.hit)*T*2),tx=R.x-R.dir*k*(TAILR-40),ty=baseY(tx)-50,n=R.tail.length-1;R.tail=R.tail.map(([a,b,r],i)=>{const u=i/n;return[root.x+(tx-root.x)*u,root.y+(ty-root.y)*Math.sqrt(u),r]})}
  const rope=R.tail.map(([a,b,r])=>{const q=back.transformPoint({x:a,y:b});return[[q.x,q.y],r/RS]}),tailBits=rope.slice(1).flatMap((q,i)=>taper(rope[i][0],q[0],rope[i][1],q[1]));
  /* body, tail and neck in one piece */
@@ -1673,10 +1683,10 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
  g.fillStyle=dark;for(let i=0;i<9;i++){const X=x-330+i*56,w=12+min(i,6)*2.2;g.beginPath();g.moveTo(...tr(X-w,hipY-150));g.lineTo(...tr(X+w,hipY-150));g.lineTo(...tr(X-4,hipY-62+(i<3?-14:0)));g.closePath();g.fill()}g.restore();
  g.strokeStyle=belly;g.lineWidth=20;g.beginPath();g.moveTo(B[0]-uy*40,B[1]+ux*40);g.quadraticCurveTo(mid[0]-uy*20,mid[1]+ux*20,J[0]-uy*24,J[1]+ux*24);g.stroke();
  for(const[key,X,Y,z]of[['rump',-125,-72,30],['back',-40,-78,34],['shoulder',75,-84,32],['flank',52,-42,36],['belly',-10,40,32],['gut',-105,-12,28],['chest',125,-5,34]])scar(key,...tr(x+X,hipY+Y),z);
- scar('neck',mid[0],mid[1],26);for(const i of[1,2,3,4,5])if(rope[i])scar('tail'+i,...rope[i][0],Math.max(12,rope[i][1]*.55));
+ parts.neck=at_(mid[0],mid[1]);scar('neck',mid[0],mid[1],26);for(const i of[1,2,3,4,5])if(rope[i])scar('tail'+i,...rope[i][0],Math.max(12,rope[i][1]*.55));
  if(Math.abs(R.kick||0)>.05){const k=R.kick,hip=tr(x-25,hipY+8),knee=[x+40+k*110,hipY+105-abs(k)*10],ankle=[x-10+k*165,foot-48-abs(k)*6],toe=[x+25+k*200,foot-10-abs(k)*14]/* a low sweep along the ground */;drawLeg(hip,knee,ankle,toe,skin)}else if(R.stamp>.02){const k=R.stamp,hip=tr(x-20,hipY+8);drawLeg(hip,[x+60+k*55,hipY+105-k*75],[x+10+k*40,foot-62-k*150],[x+42+k*55,foot-10-k*185],skin)}else leg(1,skin,-20);
  /* a short, strong arm with two hooks */
- const a0=tr(x+135,hipY+5),a1=tr(x+150,hipY+66),flail=R.atk=='flurry'&&R.ph=='strike',a2=flail?tr(x+215+sin(time*38)*50,hipY+40+cos(time*38)*70):tr(x+205,hipY+62+sin(time*5)*5);blob([...taper(a0,a1,22,13),...taper(a1,a2,13,9)],skin);for(const k of[-9,9]){g.beginPath();g.moveTo(a2[0]-2,a2[1]+k-5);g.quadraticCurveTo(a2[0]+28,a2[1]+k-2,a2[0]+22,a2[1]+k+20);g.quadraticCurveTo(a2[0]+10,a2[1]+k+5,a2[0]-4,a2[1]+k+6);g.closePath();g.fillStyle=claw_;g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}
+ const a0=tr(x+135,hipY+5),flail=R.atk=='flurry'&&R.ph=='strike',a1=flail?tr(x+168,hipY+92):tr(x+150,hipY+66),a2=flail?tr(x+222+sin(time*38)*45,hipY+138+cos(time*38)*40):tr(x+205,hipY+62+sin(time*5)*5);parts.arm=[a0,a1,a2,[a2[0]+24,a2[1]+14]].map(q=>at_(...q));blob([...taper(a0,a1,22,13),...taper(a1,a2,13,9)],skin);for(const k of[-9,9]){g.beginPath();g.moveTo(a2[0]-2,a2[1]+k-5);g.quadraticCurveTo(a2[0]+28,a2[1]+k-2,a2[0]+22,a2[1]+k+20);g.quadraticCurveTo(a2[0]+10,a2[1]+k+5,a2[0]-4,a2[1]+k+6);g.closePath();g.fillStyle=claw_;g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}
  /* the head, jaws and all */
  g.translate(hx,hy);/* biting into the ground it tips its snout right down, swinging from the neck */
  const down=R.ground||R.atk=='dig'&&R.ph=='strike'?.65:R.atk=='dig'&&R.ph=='wind'?.2:0;R.tilt=(R.tilt||0)+(down-(R.tilt||0))*.2;g.translate(-50,0);g.rotate(.4*low+R.tilt);g.translate(50,0);const way=headWay(R);g.translate(-50,0);g.scale(abs(way)<.25?way<0?-.25:.25:way,1);g.translate(50,0);eye=world.inverse().multiply(g.getTransform()).transformPoint({x:-2,y:-36});const o=R.open*.5,line=(p,fill)=>{g.fillStyle=fill;g.fill(p);g.lineWidth=7;g.strokeStyle=INK;g.stroke(p)},tooth_=(X,Y,h,w)=>{g.beginPath();g.moveTo(X-w,Y);g.quadraticCurveTo(X,Y+h*.5,X-2,Y+h);g.quadraticCurveTo(X+w*.8,Y+h*.4,X+w,Y);g.closePath();g.fillStyle='#fdf8ea';g.fill();g.lineWidth=3;g.strokeStyle=INK;g.stroke()};
@@ -1689,7 +1699,7 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
  g.beginPath();g.ellipse(-2,-36,15,11,.2,0,T);g.fillStyle=fury?'#ff1a1a':R.mad?RED:'#ffc21f';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();g.fillStyle=INK;g.beginPath();g.ellipse(2,-36,3.5,10,0,0,T);g.fill();
  const brow=new Path2D;brow.moveTo(-34,-58);brow.quadraticCurveTo(-4,-66,30,-38);brow.quadraticCurveTo(0,-46,-32,-44);brow.closePath();line(brow,dark);
  g.beginPath();g.ellipse(115,-17,7,4,.3,0,T);g.fillStyle=INK;g.fill();
- if(fury)drool(o);scar('snout',88,-18,24);scar('cheek',-42,-4,24);scar('crown',-30,-46,20);g.restore();R.spots=spots;
+ if(fury)drool(o);parts.head=[at_(132,-4),at_(78,-2),at_(-20,-4)];scar('snout',88,-18,24);scar('cheek',-42,-4,24);scar('crown',-30,-46,20);g.restore();R.spots=spots;
  g.restore();
  
 if(R.ph=='roar'&&R.t>.6){g.save();g.font='800 190px Rubik,sans-serif';g.textAlign='center';g.lineWidth=30;g.strokeStyle=INK;g.fillStyle='#ff5d5d';const[mx,my]=rapHead(),X=R.dir*(mx-x)+60+random()*14,Y=my-230+random()*14;g.translate(x,0);g.scale(R.dir,1);g.strokeText('ROAAAR!',X,Y);g.fillText('ROAAAR!',X,Y);g.restore()}
@@ -1703,7 +1713,7 @@ if(R.ph=='roar'&&R.t>.6){g.save();g.font='800 190px Rubik,sans-serif';g.textAlig
  rapAreaDraw();
  if(R.atk=='spin'&&R.ph=='strike'){const[cx,cy]=whirlAt();g.save();g.lineWidth=26;g.strokeStyle='rgba(255,255,255,.8)';for(let i=0;i<3;i++){const q=R.t*14*R.dir+i*T/3;g.beginPath();g.ellipse(cx,cy+i*50-40,SPINR*.85,110,0,q,q+1.7);g.stroke()}g.restore()}
  /* claws cut the water where they can reach */
- if(R.atk=='flurry'&&R.ph=='strike'){const[cx,cy]=rapArea();g.save();g.lineCap='round';for(let i=0;i<3;i++){const u=(R.t*5+i/3)%1;for(const[lw,c]of[[30,INK],[16,'#fff']]){g.lineWidth=lw;g.strokeStyle=c;g.beginPath();g.arc(cx-R.dir*120,cy-150+i*90,200,R.dir>0?-.5+u:Math.PI+.5-u,R.dir>0?.1+u:Math.PI-.1-u,R.dir<0);g.stroke()}}g.restore()}
+ if(R.atk=='flurry'&&R.ph=='strike'&&R.parts?.arm){const[cx,cy]=R.parts.arm[3];g.save();g.lineCap='round';for(let i=0;i<3;i++){const u=(R.t*5+i/3)%1;for(const[lw,c]of[[30,INK],[16,'#fff']]){g.lineWidth=lw;g.strokeStyle=c;g.beginPath();g.arc(cx-R.dir*120,cy-150+i*90,200,R.dir>0?-.5+u:Math.PI+.5-u,R.dir>0?.1+u:Math.PI-.1-u,R.dir<0);g.stroke()}}g.restore()}
  /* its state of mind, over its head */
  if(R.atk=='pounce'&&eye&&(R.ph=='wind'||R.ph=='strike'&&R.t<.2)){const w=R.ph=='wind'?min(1,R.t/ATK.pounce.wind):1,f=w>.75?1.35+.35*sin(time*40):.35+w*.65,r=170*f;g.save();const M_=g.getTransform(),s_=M_.transformPoint({x:eye.x,y:eye.y}),W=g.canvas.width,H=g.canvas.height,m_=W*.09,ex=clamp(s_.x,m_,W-m_),ey=clamp(s_.y,H*.2,H*.85);if(ex!=s_.x||ey!=s_.y){const at=M_.inverse().transformPoint({x:ex,y:ey});g.translate(at.x,at.y)}else g.translate(eye.x,eye.y);g.rotate(time*1.5);
   g.fillStyle='rgba(255,240,150,.35)';g.beginPath();g.arc(0,0,r*.4,0,T);g.fill();g.beginPath();for(let i=0;i<8;i++){const q=i*T/8,d=i%2?r*.12:r*(i%4?.6:1);g.lineTo(cos(q)*d,sin(q)*d)}g.closePath();g.lineWidth=10;g.strokeStyle=INK;g.stroke();g.fillStyle='#fff';g.fill();g.restore()}
