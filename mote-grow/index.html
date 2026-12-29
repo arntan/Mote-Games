@@ -570,7 +570,7 @@ function lose(l,i,who){const n=l.s.length-i;if(n<=0)return;const extra=cutOff(l,
 let slow=0;
 /* last chance (deliberately never told to the player): a blow that would kill leaves you a sliver instead, with a second in which nothing lands.
    It only comes back after 30 seconds of play without being hurt, is kept in the save, and never tops you up */
-function hitHp(d){S.calm=30;if(S.iv>0){const one=hpMax()*.01;S.hp=max(min(S.hp,max(1,one)),S.hp-one);return}if(d>=S.hp&&!S.lcUsed&&S.hp>0){S.hp=min(S.hp,max(1,hpMax()*.05));S.lcUsed=1;S.iv=1;if(RX)RX.spared=1;save()}else S.hp-=d}
+function hitHp(d){S.calm=30;if(S.iv>0){const one=hpMax()*.01;S.hp=max(min(S.hp,max(1,one)),S.hp-one);return}if(d>=S.hp&&!S.lcUsed&&S.hp>0){S.hp=min(S.hp,max(1,hpMax()*.05));S.lcUsed=1;S.iv=1;save()}else S.hp-=d}
 function chanceTick(dt){if(S.iv>0)S.iv=max(0,S.iv-dt);if(S.lcUsed){S.calm=(S.calm??30)-dt;if(S.calm<=0)S.lcUsed=S.calm=0}}
 function flash(d){hurtFx=min(1,max(hurtFx,.12+d/45+(1-S.hp/hpMax())*.25*min(1,d/10)))}
 const ARM={shell:{n:'Shell plating',red:v=>min(.6,.1+.1*v),q:'c',per:6,cost:v=>({c:round(30*1.6**v)})},skin:{n:'Tough skin',red:v=>min(.4,.08+.07*v),q:'p',per:4,cost:v=>({p:round(50*1.6**v)})}},ARMMAX=5,LAMP={p:80,f:60,c:30},NVIS={p:600,f:600,c:300},armHp=()=>60+40*(S.armor?.lv||0),regenCost=v=>({p:round(80*1.7**v),f:round(20*1.7**v)}),resCost=v=>({p:round(40*1.6**v),f:round(40*1.6**v)}),suckCost=v=>({p:round(30*1.6**v),f:round(30*1.6**v)});
@@ -1360,7 +1360,7 @@ function rapTurn(back){rapGoto('turn');RX.back=back;RX.flipped=0}
 function rapHurtMe(raw,more){const M=hpMax();let dmg=armour(raw,.1);if(rapDocile()){dmg=S.hp>M*.5+.5?min(dmg,S.hp-M*.5):more?0:S.hp*.5;if(RX)RX.mercy=3}hitHp(dmg);S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){RX=null;FL=null;die();return false}return true}
 /* the three things it does, each with its own tell */
 const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7},jump:{wind:.45,hit:.6,rest:.25},flurry:{wind:.6,hit:1.6,rest:1},tail:{wind:.9,hit:1.15,rest:1.2}};
-function rapAttack(k){const R=RX;rapGoto('wind');R.swipes=R.landed=R.spared=0;R.atk=k;R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
+function rapAttack(k){const R=RX;rapGoto('wind');R.swipes=R.landed=0;R.atk=k;R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
 function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy+=(ty-R.hy)*min(1,dt*k)},ease0=(k,to,sp)=>R[k]+=(to-R[k])*min(1,dt*sp);
  /* it only knows where you are while it can see you: above the ground, or down an open hole */
  R.feel=max(0,(R.feel||0)-dt);
@@ -1420,7 +1420,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
   if(R.atk=='flurry'){/* it charges in behind eight swipes; the first few throw you back, and it keeps coming */
    R.x=clamp(R.x+R.dir*430*dt,GUARD+200,RAPREACH+300);R.step+=dt*12;R.walk=1;R.open=.5;ease0('crouch',.4,8);aim(520,-470,8);stomp();
    const n=min(8,floor(v*8)+1);if(n>(R.swipes||0)){R.swipes=n;const[cx,cy]=rapAt(R.x+205,-28),rel=(P.x-R.x)*R.dir;note(170+n*25,.07,.1,'square',90);shake=max(shake,.25);for(let i=0;i<6;i++)pop(cx+R.dir*(40+random()*160),cy+random()*160-80,2,'#fff',260);
-    if(!FL&&!hidden&&rel>-60&&rel<720&&P.y>cy-230&&P.y<baseY(P.x)+40){const more=R.landed;R.landed=1;if(R.spared)S.iv=max(S.iv||0,.05);if(!rapHurtMe(RAPDMG.claw,more))return;if(n<=3||n==8)R.kb=R.dir*(n==8?1700:750)}}
+    if(!FL&&!hidden&&rel>-60&&rel<720&&P.y>cy-230&&P.y<baseY(P.x)+40){const more=R.landed;R.landed=1;if(!rapHurtMe(RAPDMG.claw,more))return;if(n<=3||n==8)R.kb=R.dir*(n==8?1700:750)}}
    if(v>=1){R.ph='rest';R.t=0}return}
   if(R.atk=='tail'){/* a front flip that brings the tail down in a wide arc */
    R.x=R.x0+(R.x1-R.x0)*v;R.flip=v*T;R.lift=sin(v*Math.PI)*360;R.open=.3;aim(430,-520,8);
