@@ -1391,7 +1391,7 @@ function rapTurn(back){rapGoto('turn');RX.back=back;RX.flipped=0}
 /* a blow that lands. The first one in a minute never takes you below half */
 /* flat damage. Only while it is still docile (barely hurt) does a hit hold back: down to half your life at most,
    or half of what is left if you were already below that. The later swipes of one flurry add nothing then */
-function rapHurtMe(raw,more){const M=hpMax();let dmg=armour(raw,.1);if(rapDocile()){dmg=S.hp>M*.5+.5?min(dmg,S.hp-M*.5):more?0:S.hp*.5;if(RX)RX.mercy=3}hitHp(dmg);S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){RX=null;FL=null;die();return false}return true}
+function rapHurtMe(raw,more){const M=hpMax();let dmg=armour(raw,.1);if(rapDocile()){dmg=S.hp>M*.5+.5?min(dmg,S.hp-M*.5):more?0:S.hp*.5;if(RX)RX.mercy=3}hitHp(dmg);S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){die();return false}return true}
 /* the three things it does, each with its own tell */
 const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7},jump:{wind:.45,hit:.6,rest:.25},flurry:{wind:.42,hit:1.9,rest:.9},stomp:{wind:1.8,hit:.16,rest:1.5},pounce:{wind:1.8,hit:1.1,rest:1.5},tail:{wind:.9,hit:1.15,rest:1.2},spin:{wind:1.4,hit:.9,rest:1.2}};
 function rapAttack(k){const R=RX;rapGoto('wind');R.swipes=R.landed=R.landedTurn=0;R.atk=k;if(k=='pounce'){R.farAt=time;rapRoar();note(1900,.3,.14,'sine',2600);R.px=P.x;R.py=min(P.y,baseY(P.x)-40)}R.ground=0;R.done=R.best=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
@@ -1425,15 +1425,15 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
  const under_=!FL&&!hidden&&!out&&abs(P.x-R.x)<SPINR&&P.y>baseY(R.x)-560&&P.y<baseY(R.x)+(R.sink||0)+330||!FL&&!hidden&&!out&&time-(R.struckAt??-9)<1.5&&(P.x-R.x)*R.dir<0&&abs(P.x-R.x)<TAILR+60;R.torso=R.atk=='spin'&&(R.ph=='wind'||R.ph=='strike')?0:clamp((R.torso||0)+(under_?dt:-dt*.5),0,4);
  if(R.torso>(rage>1?2:2.8)&&['stalk','rest','look','notice'].includes(R.ph)){if(rapBaited('spin')&&RX.atk=='spin')note(90,1.3,.2,'sawtooth',420);return}
  const walk=sp=>{R.x=clamp(R.x+R.dir*sp*(rage>1?1.1:1)*dt,GUARD+200,RAPREACH+100);R.step+=dt*sp/110;R.walk=1;stomp()};
- R.walk=0;if(!FL&&R.ph!='grab')rapStruck();if(RX!==R||R.ph=='leave')return;
+ R.walk=0;if(!dead&&!FL&&R.ph!='grab')rapStruck();if(RX!==R||R.ph=='leave')return;
  /* nobody sneaks past the far end */
- if(P.x<GUARD&&!R.mercy&&R.ph!='guard'&&R.ph!='turn'&&R.ph!='grab'&&!FL&&!out){if(abs(P.x-R.x)>4500){R.x=P.x+3200;R.dir=-1}rapGoto('guard');keepCopy('Before the raptor');rapRoar();toast('It will not let you past!',1)}
+ if(!dead&&P.x<GUARD&&!R.mercy&&R.ph!='guard'&&R.ph!='turn'&&R.ph!='grab'&&!FL&&!out){if(abs(P.x-R.x)>4500){R.x=P.x+3200;R.dir=-1}rapGoto('guard');keepCopy('Before the raptor');rapRoar();toast('It will not let you past!',1)}
  if(out&&!rapCalm()){rapOff();toast(P.x>RAPOUT?'Too far out. It gives up.':'It cannot reach you.',1);save();return}
  if(den&&R.ph!='raze'&&!['grab','thrash','roar','guard','leave'].includes(R.ph)&&(!rapCalm()||abs(R.x-nestBounds(S.nests[P.in]).cx)<1800)){rapGoto('raze');R.t=-.6;R.raze=P.in;rapRoar();keepCopy('Before the raptor');toast('The raptor is tearing at your nest!',1)}
  if(R.ph=='raze'){if(!den||P.in!=R.raze){rapGoto('stalk');return}rapRaze(dt,aim,ease0,walk);return}
  if(R.ph=='prowl'){ease0('crouch',0,6);aim(520+sin(time*.7)*60,-560+sin(time*1.3)*40,3);R.open=0;
   if(R.x>PB&&R.dir>0||R.x<PA&&R.dir<0)return rapTurn('prowl');walk(130);
-  const front=(P.x-R.x)*R.dir,seen=!R.mercy&&!out&&!FL&&rapSees()&&front>-50&&front<RAPEYE;R.sus=clamp(R.sus+(seen?dt*(u<900?1:.5):-dt*.5),0,1);if(R.sus>=1)rapWake();return}
+  const front=(P.x-R.x)*R.dir,seen=!dead&&!R.mercy&&!out&&!FL&&rapSees()&&front>-50&&front<RAPEYE;R.sus=clamp(R.sus+(seen?dt*(u<900?1:.5):-dt*.5),0,1);if(R.sus>=1)rapWake();return}
  if(R.ph=='notice'){R.open=min(1,R.t*4);aim(430,-700,6);if(R.t>.5){R.react=0;rapGoto('stalk')}return}
  if(R.ph=='stalk'){ease0('crouch',0,8);aim(500,under?-260:-480+sin(R.step*2)*30,5);R.open=.25;
   if(FL)return;
@@ -2136,11 +2136,34 @@ function nightReport(){const i=S.nests.findIndex(n=>Object.values(n.log||{}).som
 const partText=b=>[b.limb?`a ${DES[b.limb.d].n.toLowerCase()} of ${b.limb.s.length} sections`:'',''].filter(Boolean).join(' and ')||'';
 function makeBaby(nest){const b={nest,ready:0,limb:null,gut:{p:min(1,S.gut.p),f:min(1,S.gut.f),c:min(1,S.gut.c)},size:max(0,bsize()-1)},l=S.limbs.some(q=>!q.on)&&pick(S.limbs.filter(q=>!q.on));
  if(l){const n=max(2,ceil(healthy(l)/2));b.limb={d:l.d,a:l.a,s:l.s.slice(0,n),t:max(0,l.t-1),e:max(0,(l.e||0)-1),k:0,ad:[]}}return b}
-function die(){if(dead)return;RX=null;FL=null;dead=true;delete S.lay;P.ride=null;P.tube=null;P.entering=null;S.hp=0;stick=null;pop(P.x,P.y,60,'#fff',240);spill(sackFood(),P.x,P.y);S.carry=zero();S.pouch=zero();S.res=zero();S.rk=S.haul=0;delete S.lost;delete S.pk;S.stomach=S.pskin=S.ptether=0;note(300,1.2,.1,'triangle',40);flash(60);
- S.limbs=[];S.size=0;S.armor=null;S.suck=0;S.resist=0;S.regen=0;S.eyes=0;S.brain=0;S.zoom=1;save();setTimeout(deathSheet,1400)}
+/* what is left of you: the body rolls over and floats up, and everything on it hangs loose */
+let corpse=null;const BODYKEYS=['limbs','size','shape','armor','mouth','eyes'];
+const asBody=fn=>{const now={};for(const k of BODYKEYS){now[k]=S[k];S[k]=corpse.was[k]}try{return fn()}finally{Object.assign(S,now)}};
+function makeCorpse(){const was={};for(const k of BODYKEYS)was[k]=k=='limbs'?S.limbs.map(l=>({...l,fl:0,snap:0})):S[k];
+ const c=cos(P.a),s=sin(P.a),loc=(x,y)=>[(x-P.x)*c+(y-P.y)*s,-(x-P.x)*s+(y-P.y)*c],chains=[],riders=[];
+ for(const l of was.limbs){const w=l.w?.map(p=>[p[0],p[1]]);if(!w?.length)continue;
+  if(l.on){const host=was.limbs.find(h=>h.id==l.on&&h.w?.length);if(host){let i=0,best=1e9;host.w.forEach((p,j)=>{const d=dist(p[0],p[1],w[0][0],w[0][1]);if(d<best){best=d;i=j}});riders.push({l,host:host.id,i,off:w.map(p=>[p[0]-host.w[i][0],p[1]-host.w[i][1]])});continue}}
+  const r=rAt(l.a)*.8,root=[P.x+cos(P.a+l.a)*r,P.y+sin(P.a+l.a)*r];let q=root;const len=w.map(p=>{const d=hypot(p[0]-q[0],p[1]-q[1]);q=p;return d});
+  chains.push({l,root:loc(...root),len,pts:w.map(p=>({x:p[0],y:p[1],px:p[0],py:p[1]}))})}
+ return{was,x:P.x,y:P.y,a:P.a,vx:P.vx*.4,vy:P.vy*.4,vr:(random()<.5?-1:1)*(.8+random()*.6),t:0,chains,riders}}
+function corpseTick(dt){const C=corpse;if(!C)return;C.t+=dt;const under=C.y>0;
+ C.vx*=Math.exp(-dt*1.2);C.vy+=((under?-75:260)-C.vy)*min(1,dt*(under?.9:2));C.x+=C.vx*dt;C.y+=C.vy*dt;
+ if(C.y<6&&C.t>.4&&C.vy<0){C.y=6+sin(C.t*2)*4;C.vy=0}
+ C.a+=C.vr*dt;C.vr*=Math.exp(-dt*.8);
+ const c=cos(C.a),s=sin(C.a);
+ for(const h of C.chains){let ax=C.x+h.root[0]*c-h.root[1]*s,ay=C.y+h.root[0]*s+h.root[1]*c;
+  h.pts.forEach((p,i)=>{const vx=(p.x-p.px)*.95,vy=(p.y-p.py)*.95;p.px=p.x;p.py=p.y;p.x+=vx+sin(C.t*2.3+i*.9)*dt*4;p.y+=vy+(p.y>0?-55:240)*dt*dt;
+   const dx=p.x-ax,dy=p.y-ay,d=hypot(dx,dy)||1;p.x=ax+dx/d*h.len[i];p.y=ay+dy/d*h.len[i];ax=p.x;ay=p.y})}
+ P.x=C.x;P.y=C.y;P.a=C.a}
+function corpseDraw(){const C=corpse;if(!dead||!C)return;asBody(()=>{const at={};
+ for(const h of C.chains){const w=h.pts.map(p=>[p.x,p.y]);at[h.l.id]=w;limbDraw(g,h.l,w)}
+ for(const r of C.riders){const p=at[r.host]?.[r.i];if(p)limbDraw(g,r.l,r.off.map(o=>[p[0]+o[0],p[1]+o[1]]))}
+ body(C.x,C.y,C.a);mouthDraw(C.x,C.y,C.a,S.mouth)})}
+function die(){if(dead)return;corpse=makeCorpse();if(RX)rapOff();FL=null;dead=true;delete S.lay;P.ride=null;P.tube=null;P.entering=null;S.hp=0;stick=null;spill(sackFood(),P.x,P.y);S.carry=zero();S.pouch=zero();S.res=zero();S.rk=S.haul=0;delete S.lost;delete S.pk;S.stomach=S.pskin=S.ptether=0;note(300,1.2,.1,'triangle',40);flash(60);
+ S.limbs=[];S.size=0;S.armor=null;S.suck=0;S.resist=0;S.regen=0;S.eyes=0;S.brain=0;S.zoom=1;save();setTimeout(deathSheet,3600)}
 function deathSheet(){const bs=S.babies;if(!bs.length)return sheet(`<h2>Your line has ended</h2><p>There was no baby left to carry on. You lasted ${S.day} ${S.day>1?'days':'day'}, over ${S.life} ${S.life>1?'lives':'life'}.</p><div class="row"><button class="go" data-a="reset">Start a new line</button></div><div class="row"><button data-a="bk">Load an older save</button></div>`,true);
  sheet(`<h2>You died</h2><p>That body is gone. Your nests and stored food remain. Choose who you become.</p>`+bs.map((b,i)=>`<button class="card" data-baby="${i}"><b>${b.ready?'Hatchling':'Egg, hatching early'}</b><span>Born with one flipper${partText(b)?', '+partText(b):''}. ${esc(nestName(b.nest))}.</span></button>`).join('')+'<div class="row"><button data-a="bk">Load an older save</button></div>',true)}
-function become(i){const b=S.babies.splice(i,1)[0],n=S.nests[b.nest];S.life++;S.iv=S.calm=S.lcUsed=0;S.m2=null;delete S.mouth2;S.plan=[];S.reshape=0;setTimeout(()=>{fixSlots()},0);S.size=b.size||0;S.hp=hpMax();S.cal=calMax();S.st=stMax();S.gut={...(b.gut||{p:1,f:1,c:1})};S.gut.c=max(1,S.gut.c||0);S.home=b.nest;S.limbs=[...flipper(),...(b.limb?[{...b.limb}]:[])];S.shape={f:1,b:1,w:1};S.mouth={t:1,h:1};S.carry=zero();S.pouch=zero();S.x=n.x;S.y=n.y;enter();if(S.t>=DAY)dawn();close()}
+function become(i){const b=S.babies.splice(i,1)[0],n=S.nests[b.nest];S.life++;S.iv=S.calm=S.lcUsed=0;S.m2=null;delete S.mouth2;S.plan=[];S.reshape=0;setTimeout(()=>{fixSlots()},0);S.size=b.size||0;S.hp=hpMax();S.cal=calMax();S.st=stMax();S.gut={...(b.gut||{p:1,f:1,c:1})};S.gut.c=max(1,S.gut.c||0);S.home=b.nest;S.limbs=[...flipper(),...(b.limb?[{...b.limb}]:[])];S.shape={f:1,b:1,w:1};S.mouth={t:1,h:1};S.carry=zero();S.pouch=zero();S.x=n.x;S.y=n.y;const still=RX;enter();RX=still;if(S.t>=DAY)dawn();close()}
 
 /* ---------- Nests ---------- */
 const canNest=()=>!inside()&&!dead&&S.nests.length<NESTMAX&&nearNest()[1]>(onTube()||layEnd()?420:900)&&P.x>SHORE+200;
@@ -2166,7 +2189,7 @@ function askNest(){const why=nestWhy();sheet(`<h2>Build a nest here?</h2><p>It c
  $('#nest-no').onclick=close;if(!why)$('#nest-yes').onclick=()=>{close();foundNest()}}
 const holdTip=()=>{if(holdOk()&&!S.lay&&!S.tips.hold&&!nestWhy())tip('hold','Stay still, then press and hold your creature to build a nest here.')};
 function foundNest(){if(P.tube)P.tube=null;const cost=foundCost(),t=onTube(),L=t?null:layEnd(),feed=feedsFrom();const why=nestWhy();if(why)return toast(why+'.');const n=newNest(P.x);n.y=min(n.y,max(HR*.8,P.y));if(t){n.x=t.x;n.y=max(HR*.8,t.y)}n.b=0;n.egg=1;for(const q in cost){let need=cost[q];for(const src of[feed,S.pouch,S.carry]){if(!src)continue;const m=min(src[q],need);src[q]-=m;need-=m}}S.nests.push(n);if(t)plugIn(S.nests.length-1);if(L){n.tubeFrom={a:L.a,pts:[...L.pts,[round(n.x),round(n.y)]]};delete S.lay;P.reel=0}toast('Building your nest. Stay close.');note(220,.4,.06,'triangle',330);save()}
-function enter(){linkStores();P={x:S.x,y:S.y,vx:0,vy:0,a:-.2,inv:2,dash:0,dcd:0,swing:0,sid:0,trail:[],in:-1};P.in=nestAt(P.x,P.y);for(let i=0;i<4;i++)P.trail.push({x:P.x,y:P.y});shots=[];food=[];crit=[];bits=[];severed=[];ink=[];parts=[];floats=[];bulges=[];grass=new Map;flora=new Map;highs=new Map;P.held=0;dead=false;RX=null;FL=null;cam={x:P.x,y:P.y};for(let i=0;i<16;i++)addFood(true);moveLimbs(0)}
+function enter(){linkStores();P={x:S.x,y:S.y,vx:0,vy:0,a:-.2,inv:2,dash:0,dcd:0,swing:0,sid:0,trail:[],in:-1};P.in=nestAt(P.x,P.y);for(let i=0;i<4;i++)P.trail.push({x:P.x,y:P.y});shots=[];food=[];crit=[];bits=[];severed=[];ink=[];parts=[];floats=[];bulges=[];grass=new Map;flora=new Map;highs=new Map;P.held=0;dead=false;corpse=null;RX=null;FL=null;cam={x:P.x,y:P.y};for(let i=0;i<16;i++)addFood(true);moveLimbs(0)}
 const save=()=>{if(!S||!P)return;if(!dead){S.x=P.x;S.y=P.y}S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}};
 const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,pair:l.pair,bud:l.bud,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pm:l.pm,pose:l.pose,ad:l.ad||[],al:l.al||[],ah:l.ah,aat:l.aat,aside:l.aside,sm:l.sm,rest:l.rest,mm:l.mm}))});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s?.v==7?s:null}catch(e){return null}}
@@ -2476,6 +2499,7 @@ function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.ne
   if(P.dcd>0&&!ws){g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(P.x,P.y,rad()+8,-1.57,-1.57+T*(1-P.dcd/dashWait()));g.stroke()}
   if(ws&&ws.page!='diet')wsOverlay()}
  if(!dc)raptorDraw();
+ corpseDraw();
  /* in its jaws: drawn big and on top, so you can see it has you, teeth clamped across */
  if((RX?.ph=='thrash'||RX?.ph=='grab')&&!dead){for(const l of S.limbs)limbDraw(g,l,l.w,ws&&ws.sel==l);const gu=P.gulp>0&&!calm?sin(P.gulp/.28*Math.PI)*.16:0;g.save();g.translate(P.x,P.y);g.scale(1+gu,1+gu);g.translate(-P.x,-P.y);body(P.x,P.y,P.a);g.restore();mouthDraw(P.x,P.y,P.a,S.mouth);
   const k=rad(),w=k*.3;g.lineWidth=5;g.strokeStyle=INK;g.fillStyle='#fff6e0';for(const s of[-1,1])for(const o of[-.7,0,.7]){g.beginPath();g.moveTo(P.x+o*k-w,P.y+s*k*1.3);g.lineTo(P.x+o*k+w,P.y+s*k*1.3);g.lineTo(P.x+o*k,P.y+s*k*.55);g.closePath();g.stroke();g.fill()}}
@@ -3005,7 +3029,7 @@ $('#b-sleep').onclick=()=>{wake();if(!inside())return;if(!isNight())return;if(!s
 function size(){W=innerWidth;H=innerHeight;DPR=min(2,devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;if(ws){ws.ph=round(min(H*.55,430));$('#ws').style.setProperty('--ph',ws.ph+'px')}}
 addEventListener('resize',size);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){save();stick=null}});
 let last=0,sv=0,hu=0;function frame(t){requestAnimationFrame(frame);const dt=min(.034,(t-last)/1000||0);last=t;
- if(ws){tick(dt);if(dead&&ws)closeWork()}else if(dc){time+=dt;moveLimbs(dt);moveSack(dt)}else if(dead){time+=dt;for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}parts=parts.filter(p=>p.l>0)}else if(!paused){const w=slow>0?.25:1;slow=max(0,slow-dt);tick(dt*w)}
+ if(ws){tick(dt);if(dead&&ws)closeWork()}else if(dc){time+=dt;moveLimbs(dt);moveSack(dt)}else if(dead){time+=dt;corpseTick(dt);if(RX){RX.t+=dt;rapStand(dt);rapMind(dt)}for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}parts=parts.filter(p=>p.l>0)}else if(!paused){const w=slow>0?.25:1;slow=max(0,slow-dt);tick(dt*w)}
  shake=max(0,shake-dt);hurtFx=max(0,hurtFx-dt*1.5);draw(dt);if((hu+=dt)>.15){hu=0;hud()}if((sv+=dt)>5){sv=0;if(!paused){if(started)S.play=(S.play||0)+5;save()}}}
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let looping=false;
