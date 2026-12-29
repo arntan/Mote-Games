@@ -1320,7 +1320,11 @@ const PA=-14200,PB=-10000,recent=()=>Date.now()-(S.rapAt||0)<60000;
 function rapNew(x,dir,ph){RX={ph,t:0,first:false,mad:false,x,dir,lift:0,hx:500,hy:-560,open:0,step:0,len:1,crouch:0,kick:0,sus:0,lost:0,walk:0}}
 function rapGoto(ph){const R=RX;R.ph=ph;R.t=0;R.open=0;R.kick=0}
 /* seen you: a short roar, then it comes */
-function rapSees(){const top=baseY(P.x);if(P.y-top<=30)return true;const i=floor(P.x/CELL);for(let j=floor(top/CELL)+1;j<floor(P.y/CELL);j++)if(!S.tun?.[i+','+j])return false;return true}
+/* a real line of sight, from its eye to you: ground, pit edges and nest walls all hide you */
+function rapSees(){const R=RX,[hx,hy]=rapHead(),ex=hx-R.dir*(headWay(R)<0?98:2)*RS,ey=min(hy-36*RS,baseY(ex)-40),dx=P.x-ex,dy=P.y-ey,d=hypot(dx,dy)||1,end=d-rad()*.6;
+ for(let t=0;t<end;t+=8){const x=ex+dx*t/d,y=ey+dy*t/d;if(y>baseY(x)+4&&!S.tun?.[floor(x/CELL)+','+floor(y/CELL)])return false;
+  if(S.nests.some(n=>abs(n.x-x)<1200&&n.b>=1&&rooms(n).some(q=>dist(q.x,q.y,x,y)<q.R)))return false}
+ return true}
 function rapWake(){const R=RX;R.seen=null;R.react=R.blind=R.peek=0;R.view=1;rapGoto('notice');R.lost=0;keepCopy('Before the raptor');rapRoar()}
 function rapOff(){const R=RX;rapGoto('prowl');R.sus=R.react=R.feel=R.peek=0;R.seen=null}
 /* coming about takes half a second, on the same patch of ground */
