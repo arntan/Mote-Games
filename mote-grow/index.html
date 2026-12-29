@@ -570,7 +570,7 @@ function lose(l,i,who){const n=l.s.length-i;if(n<=0)return;const extra=cutOff(l,
 let slow=0;
 function flash(d){hurtFx=min(1,max(hurtFx,.12+d/45+(1-S.hp/hpMax())*.25*min(1,d/10)))}
 const ARM={shell:{n:'Shell plating',red:v=>min(.6,.1+.1*v),q:'c',per:6,cost:v=>({c:round(30*1.6**v)})},skin:{n:'Tough skin',red:v=>min(.4,.08+.07*v),q:'p',per:4,cost:v=>({p:round(50*1.6**v)})}},ARMMAX=5,LAMP={p:80,f:60,c:30},NVIS={p:600,f:600,c:300},armHp=()=>60+40*(S.armor?.lv||0),regenCost=v=>({p:round(80*1.7**v),f:round(20*1.7**v)}),resCost=v=>({p:round(40*1.6**v),f:round(40*1.6**v)}),suckCost=v=>({p:round(30*1.6**v),f:round(30*1.6**v)});
-function armour(d){const A=S.armor;if(!A||(A.wear||0)>=armHp())return d;const took=d*ARM[A.t].red(A.lv);A.wear=min(armHp(),(A.wear||0)+took);if(A.wear>=armHp())toast(`Your ${ARM[A.t].n.toLowerCase()} is broken. Repair it at home.`);return d-took}
+function armour(d,wear=1){const A=S.armor;if(!A||(A.wear||0)>=armHp())return d;const took=d*ARM[A.t].red(A.lv);A.wear=min(armHp(),(A.wear||0)+took*wear);if(A.wear>=armHp())toast(`Your ${ARM[A.t].n.toLowerCase()} is broken. Repair it at home.`);return d-took}
 const poisonHurt=(d,x,y)=>hurtMe(d*(1-.18*(S.resist||0)),x,y,true);
 function hurtMe(d,x,y,poison){if(dead||FL||RX?.ph=='thrash'||RX?.ph=='grab'||P.ride||P.tube||P.inv>0||P.dash>0||inside()&&!raided(x,y))return;if(!poison)d=armour(d);if(isNight())d*=1+.15*max(0,moon()[1]-.6);S.hp-=d;P.inv=.6;flash(d);shake=max(shake,min(.5,d/50));note(140,.2,.09,'square',60);
  const a=atan2(P.y-y,P.x-x);P.vx+=cos(a)*200;P.vy+=sin(a)*200;pop(P.x,P.y,6,RED);if(S.hp<=0)die()}
@@ -1289,7 +1289,7 @@ const SHALLOW=-8400,RAPREACH=-8500,RAPOUT=-7600,RAPTRIG=-13500,RS=1.8;
 const rapAt=(lx,ly)=>{const d=RX.sink||0,foot=baseY(RX.x)-4+d;return[RX.x+RX.dir*(lx-RX.x)*RS,foot+(ly+d-foot)*RS]}
 let RX=null,rapWait=0,shT=0,lowBeat=0;
 /* its bite is absurd: the first one in a minute is capped, the rest are not. Its hide can be worn through, slowly */
-const RAPBITE=1500,RAPHP=6000,rapLeft=()=>RAPHP-(S.rapHurt||0);
+const RAPBITE=850,RAPDMG={nip:650,grab:700,kick:750,claw:100,tail:900},rapDocile=()=>rapLeft()>RAPHP*.9,RAPHP=6000,rapLeft=()=>RAPHP-(S.rapHurt||0);
 /* what of yours is touching it, and rocks that have found it */
 /* its hide turns shells and soft limbs aside: only spikes get through */
 /* hide: the head is hardness 10, the underbelly 12, everything else 15. Every level your weapon is short takes a tenth off;
@@ -1336,7 +1336,7 @@ function biteSand(cx,depth,r){S.tun=S.tun||{};let n=0;for(let i=floor((cx-r)/CEL
  if(n){const y=baseY(cx);for(let k=0;k<30;k++)pop(cx+random()*r*2-r,y-random()*60,2,k%3?SAND.dust:'#fff',340);note(55,.25,.16,'square',35)}}
 const PA=-14200,PB=-10000,recent=()=>Date.now()-(S.rapAt||0)<60000;
 function rapNew(x,dir,ph){RX={ph,t:0,first:false,mad:false,x,dir,lift:0,hx:500,hy:-560,open:0,step:0,len:1,crouch:0,kick:0,sus:0,lost:0,walk:0}}
-function rapGoto(ph){const R=RX;R.ph=ph;R.t=0;R.open=0;R.kick=0}
+function rapGoto(ph){const R=RX;R.flip=R.lift=0;R.ph=ph;R.t=0;R.open=0;R.kick=0}
 /* seen you: a short roar, then it comes */
 /* a real line of sight, from its eye to you: ground, pit edges and nest walls all hide you */
 function rapSees(){const R=RX,[hx,hy]=rapHead(),ex=hx-R.dir*(headWay(R)<0?98:2)*RS,ey=min(hy-36*RS,baseY(ex)-40),dx=P.x-ex,dy=P.y-ey,d=hypot(dx,dy)||1,end=d-rad()*.6;
@@ -1344,17 +1344,19 @@ function rapSees(){const R=RX,[hx,hy]=rapHead(),ex=hx-R.dir*(headWay(R)<0?98:2)*
   if(S.nests.some(n=>abs(n.x-x)<1200&&n.b>=1&&rooms(n).some(q=>dist(q.x,q.y,x,y)<q.R)))return false}
  return true}
 function rapWake(){const R=RX;R.seen=null;R.react=R.blind=R.peek=0;R.view=1;rapGoto('notice');R.lost=0;keepCopy('Before the raptor');rapRoar()}
-function rapOff(){const R=RX;rapGoto('prowl');R.sus=R.react=R.feel=R.peek=0;R.seen=null}
+function rapOff(){const R=RX;rapGoto('prowl');R.sus=R.react=R.feel=R.peek=R.kb=0;R.seen=null}
 /* coming about takes half a second, on the same patch of ground */
 const RAPPIVOT=47,TURN=.5,PEEK=1.6,RAPEYE=1500;
 /* -1 while the head is round over its shoulder */
 const headWay=R=>R.ph=='look'?cos(Math.PI*clamp(min(R.t,PEEK-R.t)/.3,0,1)):R.peek&&!(R.ph=='turn'&&R.t>=TURN/2)?-1:1;
 function rapTurn(back){rapGoto('turn');RX.back=back;RX.flipped=0}
 /* a blow that lands. The first one in a minute never takes you below half */
-function rapHurtMe(raw){const M=hpMax();let dmg=armour(raw);if(!recent()){dmg=max(0,min(dmg,S.hp-M*.5));if(RX)RX.mercy=3}S.hp-=dmg;S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){RX=null;FL=null;die();return false}return true}
+/* flat damage. Only while it is still docile (barely hurt) does a hit hold back: down to half your life at most,
+   or half of what is left if you were already below that. The later swipes of one flurry add nothing then */
+function rapHurtMe(raw,more){const M=hpMax();let dmg=armour(raw,.1);if(rapDocile()){dmg=S.hp>M*.5+.5?min(dmg,S.hp-M*.5):more?0:S.hp*.5;if(RX)RX.mercy=3}S.hp-=dmg;S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){RX=null;FL=null;die();return false}return true}
 /* the three things it does, each with its own tell */
-const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7},jump:{wind:.45,hit:.6,rest:.25}};
-function rapAttack(k){const R=RX;rapGoto('wind');R.atk=k;R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
+const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7},jump:{wind:.45,hit:.6,rest:.25},flurry:{wind:.6,hit:1.6,rest:1},tail:{wind:.9,hit:.55,rest:1.2}};
+function rapAttack(k){const R=RX;rapGoto('wind');R.swipes=R.landed=0;R.atk=k;R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
 function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy+=(ty-R.hy)*min(1,dt*k)},ease0=(k,to,sp)=>R[k]+=(to-R[k])*min(1,dt*sp);
  /* it only knows where you are while it can see you: above the ground, or down an open hole */
  R.feel=max(0,(R.feel||0)-dt);
@@ -1366,7 +1368,9 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
  const T_=sees?P:{x:R.seen.x,y:max(R.seen.y,baseY(R.seen.x)+min(rapDepth(R.seen.x)-50,(R.digs||0)*90))};
  const u=(T_.x-R.x)*R.dir,deep=P.y-baseY(P.x),under=!sees,hidden=deep>rapDepth(P.x)+25,out=inside()||!!P.tube||!!P.entering||!!P.ride||P.x>RAPOUT;
  R.hit=max(0,(R.hit||0)-dt);if(!FL&&R.ph!='grab')R.mercy=max(0,(R.mercy||0)-dt);
- const walk=sp=>{R.x=clamp(R.x+R.dir*sp*(rage>1?1.5:1)*dt,GUARD+200,RAPREACH+100);R.step+=dt*sp/110;R.walk=1;stomp()};
+ /* shoved along by the claws */
+ if(R.kb){const d=R.kb*dt;P.x+=d;for(const q of P.trail)q.x+=d;P.y=min(P.y,floorY(P.x)-rad());R.kb*=Math.exp(-6*dt);if(abs(R.kb)<20)R.kb=0}
+ const walk=sp=>{R.x=clamp(R.x+R.dir*sp*(rage>1?1.1:1)*dt,GUARD+200,RAPREACH+100);R.step+=dt*sp/110;R.walk=1;stomp()};
  R.walk=0;if(!FL&&R.ph!='grab')rapStruck();if(RX!==R||R.ph=='leave')return;
  /* nobody sneaks past the far end */
  if(P.x<GUARD&&!R.mercy&&R.ph!='guard'&&R.ph!='turn'&&R.ph!='grab'&&!FL&&!out){if(abs(P.x-R.x)>4500){R.x=P.x+3200;R.dir=-1}rapGoto('guard');keepCopy('Before the raptor');rapRoar();toast('It will not let you past!',1)}
@@ -1378,40 +1382,54 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
  if(R.ph=='stalk'){ease0('crouch',0,8);aim(500,under?-260:-480+sin(R.step*2)*30,5);R.open=.25;
   if(FL)return;
   if(R.mercy>0){R.open=.35+.25*sin(time*5);return}
-  if(!sees&&R.blind>20){rapOff();toast('It lost you.',1);return}
-  if(abs(P.x-R.x)>3500){rapOff();return}
+  if(!sees&&R.blind>(rapDocile()?10:20)){rapOff();toast('It lost you.',1);return}
+  if(abs(P.x-R.x)>(rapDocile()?2000:3500)){rapOff();return}
   /* half a second between spotting you and doing anything about it */
   if(R.react>0){R.react-=dt*rage;R.open=.5;return}
   if(u<(R.peek?0:R.feel>0?-150:-420))return rapTurn('stalk');R.peek=0;
   /* lost sight of you: now and then it turns just its head to look behind */
   if(!sees&&R.blind>(R.looked||0)+4/rage){R.looked=R.blind;rapGoto('look');return}
   if(R.t<.35)return;
-  if(under){if(u>900)walk(speed()*1.1);else if(u<250)walk(-160);else rapAttack('dig');return}
+  if(under){if(u>900)walk(speed()*.85);else if(u<250)walk(-160);else rapAttack('dig');return}
+  /* once properly hurt it brings out the claws and the tail */
+  if(!rapDocile()&&u<950){const r=random(),level=P.y>rapAt(R.x+205,-28)[1]-230;if(level&&u<800&&r<.45){rapAttack('flurry');return}if(u>250&&r<.75){rapAttack('tail');return}}
   if(u<420&&P.y>-160){rapAttack('kick');return}
   if(u<380){walk(-200);return}
   /* it can only bite what is close. From further off it leaps in first, and then has to wind up again */
   if(u<700){rapAttack(R.follow||random()>=.75?'lunge':'nip');R.follow=0;return}
   if(u<1300){rapAttack('jump');R.follow=1;return}
-  walk(speed()*(u>1900?1.45:1.1));return}
+  walk(speed()*(rapDocile()?.7:.85));return}
  if(R.ph=='look'){aim(430,-650,6);R.open=.12;if(sees){R.peek=1;R.react=.5;rapGoto('stalk')}else if(R.t>PEEK)rapGoto('stalk');return}
  if(R.ph=='turn'){aim(380,-420,8);R.open=.2;if(!R.flipped&&R.t>=TURN/2){R.flipped=1;R.x+=R.dir*RAPPIVOT*2*RS;R.dir*=-1}if(R.t>=TURN){R.peek=0;rapGoto(R.back||'stalk')}return}
- if(R.ph=='wind'){const k=ATK[R.atk],w=min(1,R.t/k.wind);
+ if(R.ph=='wind'){if(rapDocile())R.t-=dt/3;const k=ATK[R.atk],w=min(1,R.t/k.wind);
   if(R.atk=='lunge'){ease0('crouch',1,7);aim(240,-800,7);R.open=w}
+  else if(R.atk=='flurry'){ease0('crouch',.5,7);aim(480,-560,7);R.open=w*.6}
+  else if(R.atk=='tail'){ease0('crouch',1,6);aim(380,-520,6);R.open=.2}
   else if(R.atk=='jump'){ease0('crouch',1,9);aim(520,-520,7);R.open=.2}
   else if(R.atk=='dig'){ease0('crouch',.5,7);aim(420,-620,8);R.open=w}
   else if(R.atk=='nip'){aim(330,-430,12);R.open=w}
   else{R.kick=-R.kd*w;aim(470,-640,6);R.open=.2}
   if(R.t>k.wind){R.ph='strike';R.t=0;
    /* it commits to where you are now: move, and it misses */
-   R.tx=R.dir*(T_.x-R.x);R.ty=clamp(T_.y,-420,baseY(T_.x)+rapDepth(T_.x)-50);if(!sees)R.digs=(R.digs||0)+1;R.x0=R.x;R.h0=[R.hx,R.hy];R.x1=clamp(R.atk!='kick'?R.x+R.dir*max(0,R.tx-(R.atk=='jump'?620:520)):R.x,GUARD+200,RAPREACH+300);note(130,.2,.14,'sawtooth',300)}return}
+   R.tx=R.dir*(T_.x-R.x);R.ty=clamp(T_.y,-420,baseY(T_.x)+rapDepth(T_.x)-50);if(!sees)R.digs=(R.digs||0)+1;R.x0=R.x;R.h0=[R.hx,R.hy];R.x1=clamp(R.atk!='kick'?R.x+R.dir*max(0,R.tx-(R.atk=='jump'?620:R.atk=='tail'?420:520)):R.x,GUARD+200,RAPREACH+300);note(130,.2,.14,'sawtooth',300)}return}
  if(R.ph=='strike'){const k=ATK[R.atk],v=min(1,R.t/k.hit),e=v*v;
+  if(R.atk=='flurry'){/* it charges in behind eight swipes; the first few throw you back, and it keeps coming */
+   R.x=clamp(R.x+R.dir*430*dt,GUARD+200,RAPREACH+300);R.step+=dt*12;R.walk=1;R.open=.5;ease0('crouch',.4,8);aim(520,-470,8);stomp();
+   const n=min(8,floor(v*8)+1);if(n>(R.swipes||0)){R.swipes=n;const[cx,cy]=rapAt(R.x+205,-28),rel=(P.x-R.x)*R.dir;note(170+n*25,.07,.1,'square',90);shake=max(shake,.25);for(let i=0;i<6;i++)pop(cx+R.dir*(40+random()*160),cy+random()*160-80,2,'#fff',260);
+    if(!FL&&!hidden&&rel>-60&&rel<720&&P.y>cy-230&&P.y<baseY(P.x)+40){const more=R.landed;R.landed=1;if(!rapHurtMe(RAPDMG.claw,more))return;if(n<=3||n==8)R.kb=R.dir*(n==8?1700:750)}}
+   if(v>=1){R.ph='rest';R.t=0}return}
+  if(R.atk=='tail'){/* a front flip that brings the tail down in a wide arc */
+   R.x=R.x0+(R.x1-R.x0)*v;R.flip=v*T;R.lift=sin(v*Math.PI)*360;R.open=.3;aim(430,-520,8);
+   if(!R.done&&v>.78){R.done=1;const ix=R.x+R.dir*330,iy=baseY(ix);note(45,.5,.25,'sawtooth',26);shake=1.2;for(let i=0;i<30;i++)pop(ix+random()*500-250,iy-random()*40,2,i%3?SAND.dust:'#fff',300);biteSand(ix,70,130);
+    if(!FL&&!hidden&&(P.x-R.x)*R.dir>-100&&dist(P.x,P.y,ix,iy-60)<430){if(!rapHurtMe(RAPDMG.tail))return;fling(P.x+R.dir*900,1.3,500,'The tail slammed you!')}}
+   if(v>=1){R.ph='rest';R.t=0;R.flip=R.lift=0;R.done=0}return}
   if(R.atk=='kick'){R.kick=R.kd*min(1,v*1.5)-R.kd*max(0,1-v*1.5)*.5;const fx=R.x+R.dir*R.kd*330*min(1,v*1.4),fy=baseY(R.x)-200*v;
-   if(!R.done&&v>.3&&(dist(P.x,P.y,fx,fy)<rad()+230)&&!under){R.done=1;note(60,.3,.2,'square',30);if(rapHurtMe(hpMax()*.25))fling(P.x+Math.sign(P.x-R.x||1)*1000,1.4,800,'It booted you!')}}
+   if(!R.done&&v>.3&&(dist(P.x,P.y,fx,fy)<rad()+230)&&!under){R.done=1;note(60,.3,.2,'square',30);if(rapHurtMe(RAPDMG.kick))fling(P.x+Math.sign(P.x-R.x||1)*1000,1.4,800,'It booted you!')}}
   else{R.x=R.x0+(R.x1-R.x0)*e;R.lift=R.atk=='lunge'?sin(v*Math.PI)*140:R.atk=='jump'?sin(v*Math.PI)*330:0;const lx=clamp(R.tx-abs(R.x1-R.x0)-20,260,820);if(R.atk=='jump')aim(540,-520,8);else{R.hx=R.h0[0]+(lx-R.h0[0])*e;R.hy=R.h0[1]+(R.ty-R.h0[1])*e}R.open=R.atk=='jump'?.3:v<.8?1:.1;ease0('crouch',R.atk=='nip'?0:.4,10);
    const[hx,hy]=rapHead();
    if(R.atk=='jump'&&v>=1){shake=max(shake,.6);note(55,.3,.16,'sine',30);for(let i=0;i<14;i++)pop(R.x+random()*200-100,baseY(R.x),2,SAND.dust,220)}
    if(!R.done&&R.atk!='jump'&&v>.6&&!FL&&!hidden&&dist(P.x,P.y,hx+R.dir*45,hy)<rad()+(R.atk=='nip'?95:125)){R.done=1;const away=Math.sign(P.x-R.x)||R.dir;
-    if(R.atk=='nip'){note(200,.12,.14,'square',80);if(rapHurtMe(hpMax()*.08))fling(P.x+away*1400,1.6,650,'A nip sends you flying!')}
+    if(R.atk=='nip'){note(200,.12,.14,'square',80);if(rapHurtMe(RAPDMG.nip))fling(P.x+away*1400,1.6,650,'A nip sends you flying!')}
     else{note(70,.5,.22,'square',40);if(rapHurtMe(RAPBITE))fling(P.x+away*520,.9,220,'CHOMP!')}}
    if(v>=1&&R.atk!='jump'&&R.ty>baseY(hx)-60){R.ground=1;R.chomp=0;biteSand(hx+R.dir*40,max(60,rapHead()[1]+110-baseY(hx)),R.atk=='nip'?65:120);if(T_.y-baseY(T_.x)>sandDeep(T_.x))biteSoil(clamp(T_.x,hx-80,hx+160));shake=max(shake,.6)}}
   if(!RX)return;if(v>=1){R.ph='rest';R.t=0;R.lift=0}return}
@@ -1420,7 +1438,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
   if(FL){rapOff();return}
   const[hx,hy]=rapHead();
   if(d>620){const v=max(900,speed()*2.4);R.x+=R.dir*v*dt;R.step+=dt*v/110;R.walk=1;stomp()}
-  if(d<900&&dist(P.x,P.y,hx+R.dir*45,hy)<rad()+130){if(!rapHurtMe(hpMax()*.15))return;rapGoto('grab');R.dir=Math.sign(P.x-R.x)||R.dir;R.h0=[R.hx,R.hy];note(70,.4,.2,'square',40);toast('It has you!',1)}
+  if(d<900&&dist(P.x,P.y,hx+R.dir*45,hy)<rad()+130){if(!rapHurtMe(RAPDMG.grab))return;rapGoto('grab');R.dir=Math.sign(P.x-R.x)||R.dir;R.h0=[R.hx,R.hy];note(70,.4,.2,'square',40);toast('It has you!',1)}
   return}
  if(R.ph=='grab'){ease0('crouch',0,6);R.open=.12;const k=min(1,R.t/.45),e=k*k*(3-2*k);R.hx=R.h0[0]+(460-R.h0[0])*e+(k>=1?sin(R.t*14)*90:0);R.hy=R.h0[1]+(-850-R.h0[1])*e;
   const[hx,hy]=rapHead();P.x=hx+R.dir*90;P.y=hy+30;for(const q of P.trail){q.x+=(P.x-q.x)*.6;q.y+=(P.y-q.y)*.6}P.vx=P.vy=0;P.inv=2;P.air=false;P.a=sin(R.t*11)*1.6;
@@ -1481,6 +1499,7 @@ function tossStep(dt){const F=FL;F.t+=dt;const u=min(1,F.t/F.dur),k=u*u*(3-2*u),
 function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x)-4+sink,hx=x+R.hx/RS,hy=foot+(rapHead()[1]-foot)/RS,hipY=-90+(R.crouch||0)*55+sink,sw=sin(R.step)*(R.walk||R.ph=='chase'||R.ph=='charge'||R.ph=='leave'?1:0),skin=R.hit>.08?'#eaffd9':R.hit>0?'#8fbc74':'#5b8448',dark='#3b5c33',belly='#cfc593',claw_='#eee3c8';
  const world=g.getTransform();let eye=null;
  g.save();g.translate(R.hit>0?sin(time*90)*9*R.hit/.18:0,-(R.lift||0));g.translate(x,foot);g.scale(RS*R.dir,RS);g.translate(-x,-foot);g.lineJoin=g.lineCap='round';g.globalAlpha=R.ph=='leave'?clamp(3.5-R.t,0,1):1;
+ if(R.flip){g.translate(x,foot-130);g.rotate(R.flip);g.translate(-x,130-foot)}
  const spin=R.ph=='turn'?max(.3,abs(cos(Math.PI*min(1,R.t/TURN)))):1;g.translate(x+RAPPIVOT,0);g.scale(spin,1);g.translate(-x-RAPPIVOT,0);
  /* one outline round several shapes: ink them all, then fill them all, so there are no seams */
  const blob=(ps,fill)=>{g.strokeStyle=INK;g.lineWidth=13;for(const p of ps)g.stroke(p);g.fillStyle=fill;for(const p of ps)g.fill(p)};
@@ -1513,7 +1532,7 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
  g.strokeStyle=belly;g.lineWidth=20;g.beginPath();g.moveTo(B[0]-uy*40,B[1]+ux*40);g.quadraticCurveTo(mid[0]-uy*20,mid[1]+ux*20,J[0]-uy*24,J[1]+ux*24);g.stroke();
  if(Math.abs(R.kick||0)>.05){const k=R.kick,hip=tr(x-25,hipY+8),knee=[x+40+k*150,hipY+105-abs(k)*40],ankle=[x-10+k*240,foot-60-abs(k)*140],toe=[x+25+k*300,foot-10-abs(k)*170];drawLeg(hip,knee,ankle,toe,skin)}else leg(1,skin,-20);
  /* a short, strong arm with two hooks */
- const a0=tr(x+135,hipY+5),a1=tr(x+150,hipY+66),a2=tr(x+205,hipY+62+sin(time*5)*5);blob([...taper(a0,a1,22,13),...taper(a1,a2,13,9)],skin);for(const k of[-9,9]){g.beginPath();g.moveTo(a2[0]-2,a2[1]+k-5);g.quadraticCurveTo(a2[0]+28,a2[1]+k-2,a2[0]+22,a2[1]+k+20);g.quadraticCurveTo(a2[0]+10,a2[1]+k+5,a2[0]-4,a2[1]+k+6);g.closePath();g.fillStyle=claw_;g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}
+ const a0=tr(x+135,hipY+5),a1=tr(x+150,hipY+66),flail=R.atk=='flurry'&&R.ph=='strike',a2=flail?tr(x+215+sin(time*38)*50,hipY+40+cos(time*38)*70):tr(x+205,hipY+62+sin(time*5)*5);blob([...taper(a0,a1,22,13),...taper(a1,a2,13,9)],skin);for(const k of[-9,9]){g.beginPath();g.moveTo(a2[0]-2,a2[1]+k-5);g.quadraticCurveTo(a2[0]+28,a2[1]+k-2,a2[0]+22,a2[1]+k+20);g.quadraticCurveTo(a2[0]+10,a2[1]+k+5,a2[0]-4,a2[1]+k+6);g.closePath();g.fillStyle=claw_;g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}
  /* the head, jaws and all */
  g.translate(hx,hy);/* biting into the ground it tips its snout right down, swinging from the neck */
  const down=R.ground||R.atk=='dig'&&R.ph=='strike'?.65:R.atk=='dig'&&R.ph=='wind'?.2:0;R.tilt=(R.tilt||0)+(down-(R.tilt||0))*.2;g.translate(-50,0);g.rotate(.4*low+R.tilt);g.translate(50,0);const way=headWay(R);g.translate(-50,0);g.scale(abs(way)<.25?way<0?-.25:.25:way,1);g.translate(50,0);eye=world.inverse().multiply(g.getTransform()).transformPoint({x:-2,y:-36});const o=R.open*.5,line=(p,fill)=>{g.fillStyle=fill;g.fill(p);g.lineWidth=7;g.strokeStyle=INK;g.stroke(p)},tooth_=(X,Y,h,w)=>{g.beginPath();g.moveTo(X-w,Y);g.quadraticCurveTo(X,Y+h*.5,X-2,Y+h);g.quadraticCurveTo(X+w*.8,Y+h*.4,X+w,Y);g.closePath();g.fillStyle='#fdf8ea';g.fill();g.lineWidth=3;g.strokeStyle=INK;g.stroke()};
@@ -1530,6 +1549,9 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
 if(R.ph=='roar'&&R.t>.6){g.save();g.font='800 190px Rubik,sans-serif';g.textAlign='center';g.lineWidth=30;g.strokeStyle=INK;g.fillStyle='#ff5d5d';const[mx,my]=rapHead(),X=R.dir*(mx-x)+60+random()*14,Y=my-230+random()*14;g.translate(x,0);g.scale(R.dir,1);g.strokeText('ROAAAR!',X,Y);g.fillText('ROAAAR!',X,Y);g.restore()}
  if(eye&&R.seen&&!(R.blind>=3)&&!rapCalm()&&['notice','stalk','wind','strike','rest','look','turn'].includes(R.ph)){const{x:X,y:Y}=R.seen,k=1/Z;g.save();g.globalAlpha*=clamp((3-(R.blind||0))*2,0,1);g.lineCap='round';
   for(const[w,c]of[[7,INK],[3.5,'#ff6b6b']]){g.lineWidth=w*k;g.strokeStyle=c;g.setLineDash([2*k,13*k]);g.beginPath();g.moveTo(eye.x,eye.y);g.lineTo(X,Y);g.stroke();g.setLineDash([]);g.beginPath();g.moveTo(X-8*k,Y-8*k);g.lineTo(X+8*k,Y+8*k);g.moveTo(X+8*k,Y-8*k);g.lineTo(X-8*k,Y+8*k);g.stroke()}g.restore()}
+ if(R.ph=='strike'&&(R.atk=='flurry'||R.atk=='tail')){g.save();g.lineCap='round';const arc=(cx,cy,r,a,b)=>{for(const[w,c]of[[26,INK],[14,'#fff']]){g.lineWidth=w;g.strokeStyle=c;g.beginPath();g.arc(cx,cy,r,a,b,R.dir<0);g.stroke()}},flipA=a=>R.dir>0?a:Math.PI-a;
+  if(R.atk=='flurry'){const[cx,cy]=rapAt(R.x+205,-28),q=floor(time*14)%4;for(let i=0;i<3;i++){const r=70+i*45+q*8;arc(cx+R.dir*40,cy+(q-1.5)*30,r,flipA(-.9+q*.15),flipA(.7+q*.15))}}
+  else if(R.t>ATK.tail.hit*.35){const k=min(1,(R.t/ATK.tail.hit-.35)/.6);arc(R.x+R.dir*40,baseY(R.x)-330-(R.lift||0)*.4,370,flipA(-2.6+k*1.6),flipA(-2+k*3))}g.restore()}
  /* its state of mind, over its head */
  const mark=R.ph=='prowl'&&R.sus>.15?'?':R.ph=='notice'||R.ph=='wind'||R.react>0&&R.ph!='prowl'?'!':'';if(mark){const[mx,my]=rapHead();g.save();g.font=`900 ${R.ph=='wind'?190:150}px Rubik,sans-serif`;g.textAlign='center';g.lineWidth=30;g.strokeStyle=INK;g.fillStyle=mark=='?'?'#fff':'#ff5d5d';g.strokeText(mark,mx,my-170);g.fillText(mark,mx,my-170);g.restore()}}
 /* so you can find yourself from that far up */
@@ -2785,8 +2807,8 @@ function close(){paused=false;$('#sheet').hidden=true;hud();save()}
 function menu(tab){const how=tab==='how',tabs=`<div class="mtabs"><button data-a="tabgame" aria-pressed="${!how}">Game</button><button data-a="tabhow" aria-pressed="${how}">How it works</button></div>`;const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
  if(how)return sheet(`${tabs}<h2>How it works</h2><h3>Moving</h3><p>Drag to swim. Drag further to go fast, which uses stamina, the blue bar. Run it out and you are winded until you catch your breath. There is no tap or button to dash. Let go and you drift off to graze. Inside a nest you always move at full speed, for free.</p><p>Pinch to zoom out and back. Grow eyes to see further.</p><h3>Eating</h3><p>Food only goes in at your mouth. Your mouths and teeth set what you can bite, and your gut turns it into calories. Every part burns them, and at zero you lose life. At a nest you eat by yourself. Diet sets what gets eaten first and how your belly is shared.</p><h3>Growing</h3><p>At a nest, tap Grow. Tap a price for details, press and hold it to buy. Growth takes time and food. Hurt limbs heal faster if you rest them.</p><h3>Fighting</h3><p>Shelled creatures only give way to hard teeth, a spike or a hard knock. Spikes hurt with speed: ram, spin, or let something charge you. Pincers grab: lift your finger to throw, or set them to feed your mouth.</p><h3>Digging</h3><p>Swim into the ground to chew through it. Darker layers and harder rocks need harder crushing teeth, and give more calcium.</p><h3>Nests</h3><p>To start another, swim well away and carry the price, then stay still and press and hold your creature. Confirm to build. It comes with an egg. While laying a tube, a button at the bottom builds the nest at its end. Predators can break sections of the wall, so watch their health and fight what gets in. In the Nest panel, add layers, armour plating and wall spikes, or tap Repair now to mend faster. Repair costs half what the wall cost to build, for the part that is damaged. Eggs hatch at dawn, and you carry on as one of your babies if you die.</p><h3>Garden</h3><p>At body size 3 you can grow a Brain. Then eating plants turns up seeds. Swim down to open sea bed and tap Plant. Kelp gives fibre, berry bushes protein, coral calcium.</p><h3>Tubes</h3><p>A level 3 nest can build a quick tube: swim it out to lay it, and end it at another nest or a new one. Joined nests share one store. Swim out of a nest through a tube mouth, or tap Enter tube beside one, then steer along it. An unfinished tube is amber and can’t be entered until it joins a second nest. Buy Fast travel at a level 3 nest to jump from there using the map.</p><h3>The sea</h3><p>The shore is to the left. To the right the floor drops away, and it gets more dangerous the further and deeper you go. Nights are worse, and a new moon is the worst.</p><div class="row"><button class="go" data-a="close">Keep swimming</button></div>`);
  sheet(`${tabs}<h2>Life ${S.life}, day ${S.day}</h2><p>Furthest from land: ${landM(max(S.best*10,0))} m. ${S.babies.length} ${S.babies.length==1?'baby':'babies'} waiting.</p><h3>Your nests</h3><p>${S.nests.map((n,i)=>`${esc(nestName(i))}: ${way(n)}`).join('<br>')}</p>
- <div class="row"><button class="go" data-a="close">Keep swimming</button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button>${saveRows()}<button class="tiny" data-a="wipe">Start over</button></div>`)}
-$('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a=='tabhow'||d.a=='tabgame')return menu(d.a=='tabhow'?'how':'');if(d.a=='nsave')return saveName();if(moveAct(d.a))return;if(d.a=='noft'){const t=$('#box .sm');t.innerHTML='<b>Too far to jump.</b> A nest on the way has no fast travel. Buy it there, on a level 3 nest.';note(150,.15,.05,'square',110);return}if(d.a?.startsWith('go:')){close();begin();return ride(+d.a.slice(3))}if(d.baby!=null)become(+d.baby);else if(d.a=='close')close();else if(d.a=='mute'){S.mute=!S.mute;save();menu()}else if(d.a=='tips'){S.noTips=S.noTips?0:1;save();menu()}else if(b.dataset.a=='burnw'){S.noBurnWarn=S.noBurnWarn?0:1;save();menu()}
+ <div class="row"><button class="go" data-a="close">Keep swimming</button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button>${saveRows()}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button class="tiny" data-a="wipe">Start over</button></div>`)}
+$('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a=='tabhow'||d.a=='tabgame')return menu(d.a=='tabhow'?'how':'');if(d.a=='nsave')return saveName();if(moveAct(d.a))return;if(d.a=='noft'){const t=$('#box .sm');t.innerHTML='<b>Too far to jump.</b> A nest on the way has no fast travel. Buy it there, on a level 3 nest.';note(150,.15,.05,'square',110);return}if(d.a?.startsWith('go:')){close();begin();return ride(+d.a.slice(3))}if(d.baby!=null)become(+d.baby);else if(d.a=='admin')adminSwap();else if(d.a=='close')close();else if(d.a=='mute'){S.mute=!S.mute;save();menu()}else if(d.a=='tips'){S.noTips=S.noTips?0:1;save();menu()}else if(b.dataset.a=='burnw'){S.noBurnWarn=S.noBurnWarn?0:1;save();menu()}
  else if(d.a=='wipe')sheet(`<h2>Start over?</h2><p>This erases your creature, nests and stores. It can't be undone from this menu.</p><div class="row"><button class="go" data-a="keep">Keep playing</button></div><button class="tiny" data-a="reset">Yes, erase and start over</button>`);else if(d.a=='keep')menu();else if(d.a=='reset'){S=fresh();if(CL.ready)S.linked=1;started=false;enter();close();toast('A new line begins.')}};
 $('#sheet').onclick=e=>{if(e.target.id=='sheet'&&!$('#sheet').dataset.locked)close()};
 $('#burn button').onclick=()=>{S.noBurnWarn=1;save();hud();toast('Warning off. Turn it back on from the menu.')};
@@ -2818,7 +2840,7 @@ async function cloudRead(){const c=window.claude;if(!c?.use)return null;const[db
 /* the cloud copy wins unless this device has synced before and has played since */
 const far=d=>(d.gen||0)*1000+(d.size||0);
 const newer=(c,l)=>{const use=c&&(!l||(l.linked?(c.at||0)>(l.at||0):far(c)>=far(l)));if(use&&l)try{localStorage.setItem(KEY+'-backup',JSON.stringify(l))}catch(e){}return use};
-async function cloudPush(){if(!CL.ready||!CL.col||CL.busy||!S||!(started||S.linked))return;S.linked=1;save();const data=pack(),sig=JSON.stringify({...data,at:0});if(sig==CL.last)return;CL.busy=true;spin(true);
+async function cloudPush(){if(S?.admin||!CL.ready||!CL.col||CL.busy||!S||!(started||S.linked))return;S.linked=1;save();const data=pack(),sig=JSON.stringify({...data,at:0});if(sig==CL.last)return;CL.busy=true;spin(true);
  try{const text=JSON.stringify(data),slot=1-CL.slot,n=Math.ceil(text.length/PART);for(let i=0;i<n;i++)await CL.col.doc('part'+slot+'-'+i).set({s:text.slice(i*PART,(i+1)*PART)});
   await CL.col.doc('save').set({at:data.at,n,slot});CL.slot=slot;CL.last=sig;CL.at=Date.now();CL.err=''}catch(e){CL.err=e?.code||'could not save'}CL.busy=false;spin(false)}
 const cloudText=()=>!CL.ready?'Cloud save: '+(CL.err||'connecting…'):CL.err?'Cloud save failing: '+CL.err:CL.at?`Cloud saved ${Math.max(0,Math.round((Date.now()-CL.at)/1000))}s ago`:'Cloud save on';
@@ -2870,14 +2892,14 @@ async function gdFind(){const{mote}=await gdDirs(),all=await gdList(`'${mote}' i
 let spinT,spinAt=0;
 function spin(on){let e=$('#spin');if(!e){e=document.createElement('div');e.id='spin';e.setAttribute('aria-label','Saving');document.body.appendChild(e)}
  clearTimeout(spinT);if(on){spinAt=Date.now();e.hidden=false}else spinT=setTimeout(()=>e.hidden=true,Math.max(0,1200-(Date.now()-spinAt)))}
-async function gdWrite(f){S.linked=1;S.dev=DEVICE;save();const data=pack(),sig=JSON.stringify({...data,at:0});if(f.save&&sig==GD.sig)return;spin(true);try{const{mote}=await gdDirs(),pic=shot(),i=info(data);
+async function gdWrite(f){if(S.admin)return;S.linked=1;S.dev=DEVICE;save();const data=pack(),sig=JSON.stringify({...data,at:0});if(f.save&&sig==GD.sig)return;spin(true);try{const{mote}=await gdDirs(),pic=shot(),i=info(data);
  const j=await gdPut(f.save?.id,f.save?{appProperties:i}:{name:GD.name,parents:[mote],appProperties:i},'application/json',JSON.stringify(data));
  await gdPut(f.pic?.id,f.pic?{}:{name:'mote-latest.jpg',parents:[mote]},'image/jpeg',pic);
  GD.file=j.id;GD.seen=i.at;GD.sig=sig;GD.play=data.play||0;GD.at=Date.now();
  if(Date.now()-GD.snap>GD.every*1000){await gdSnap(data,pic);GD.snap=Date.now()}gdKeep()}finally{spin(false)}}
 /* older copies kept on this device: every few minutes of play, and just before the raptor */
 const BK=KEY+'-old',oldList=()=>{try{return JSON.parse(localStorage.getItem(BK))||[]}catch(e){return[]}};
-function keepCopy(why){if(!on||!started||!S||!P||dead)return;save();const L=[{at:Date.now(),why,s:pack()},...oldList()];
+function keepCopy(why){if(S?.admin||!on||!started||!S||!P||dead)return;save();const L=[{at:Date.now(),why,s:pack()},...oldList()];
  /* two raptor copies and six ordinary ones, so visits cannot push the rest out */
  let r=0,o=0;const keep=L.filter(c=>c.why?++r<=2:++o<=6);while(keep.length){try{localStorage.setItem(BK,JSON.stringify(keep));return}catch(e){keep.pop()}}}
 setInterval(()=>{if(!document.hidden&&!paused)keepCopy()},180000);
@@ -2886,6 +2908,14 @@ function olderSheet(){const L=oldList(),cards=L.map((c,i)=>verCard('loc'+i,`${c.
  sheet(`<h2>Load an older save</h2><p>${L.length?'Tap one to go back to it.':'No older copy on this device yet. One is kept every 3 minutes of play.'}</p>${cards}${HOSTED&&GD.on?'<button class="go" data-a="hist">Google Drive history</button>':''}${backBtn}`,dead)}
 function loadOld(i){const c=oldList()[i];if(!c)return;try{keepCopy();const d=c.s;d.at=Date.now();useSave(d);rapWait=8;loadedSheet(d)}catch(e){return sheet(`<h2>That did not load</h2><p>${esc(e.message)}</p>${backBtn}`,dead)}if(HOSTED&&GD.on){GD.sig='';gdSync()}}
 /* swap the running game for another save, keeping the old one as a backup */
+/* bug testing: a strong copy of your creature. Your own is put aside untouched and comes back on the second tap */
+function adminSwap(){const K=KEY+'-admin';try{
+  if(S.admin){const d=JSON.parse(localStorage.getItem(K));if(d?.v!=7)return toast('No creature was put aside.');RX=FL=null;useSave(d);localStorage.removeItem(K);rapWait=8;return toast('Your own creature is back.',1)}
+  save();const real=JSON.stringify(pack());localStorage.setItem(K,real);const d=JSON.parse(real),big={p:100000,f:100000,c:100000};
+  Object.assign(d,{admin:1,size:max(d.size||0,8),mouth:{t:6,i:8,g:8,h:18},gut:{p:6,f:6,c:6},armor:{t:'shell',lv:5,wear:0},stomach:6,pskin:5,ptether:5,plan:[],carry:{p:200,f:200,c:200},rapHurt:0,rapDead:0,rapN:1,rapAt:0});
+  if(d.mouth2)d.mouth2={t:6,i:8,g:8,h:18};for(const n of d.nests)n.store={...big};
+  for(const l of d.limbs){l.t=max(l.t||0,13);l.ah=(l.ad||[]).map((_,j)=>max(l.ah?.[j]||0,14));l.k=0;l.wr=[];delete l.hp}
+  RX=FL=null;useSave(d);S.hp=hpMax();S.cal=calMax();P.x=-7750;P.y=baseY(P.x)-120;for(const q of P.trail){q.x=P.x;q.y=P.y}rapWait=3;save();toast('Test fighter. The raptor is toward the shore.',1)}catch(e){toast('Could not switch: '+e.message)}}
 function useSave(d){try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-backup',old)}catch(e){}close();on=false;dead=false;started=false;start(d);save()}
 function took(d,at){d.linked=1;GD.seen=at;GD.sig=JSON.stringify({...d,at:0});GD.play=d.play||0;GD.at=Date.now();gdKeep();useSave(d)}
 /* both sides have their own play: show them side by side and let the player choose */
@@ -2906,7 +2936,7 @@ async function settle(a){const c=clash;if(!c)return close();clash=null;const pre
  catch(e){GD.err=e.message||'could not reach Drive';if(mine)GD.seen=prev;
   sheet(`<h2>That did not go through</h2><p>${esc(GD.err)}. Nothing was lost.</p><div class="row">${gdLive()?'<button class="go" data-a="gd">Try again</button>':'<button class="go" data-a="gd">Reconnect Google Drive</button>'}<button data-a="close">Not now</button></div>`)}
  GD.busy=false;gdChip()}
-async function gdSync(say){if(clash&&!document.querySelector('[data-a=keepmine]'))clash=null;if(!gdLive()||GD.busy||!S||clash){gdChip();return}GD.busy=true;
+async function gdSync(say){if(clash&&!document.querySelector('[data-a=keepmine]'))clash=null;if(!gdLive()||GD.busy||!S||S.admin||clash){gdChip();return}GD.busy=true;
  try{const f=await gdFind(),at=f.save?.appProperties?.at,mineNew=GD.seen?(S.play||0)-GD.play>30:started||!!S.linked||(S.play||0)>0;
   if(f.save&&at!==GD.seen){const d=await(await gdBody(f.save.id)).json();if(d?.v!=7)throw Error('the Drive save could not be read');
    if(mineNew)await askClash(d,f);else{took(d,at);toast('Loaded your game from Google Drive.')}}
