@@ -616,7 +616,8 @@ function gain(k,v,m,sm){const add=zero();
 function digest(dt){for(const q of EAT().order){if(q=='c'||!S.gut[q]||skipped(q))continue;const per=CALS[q]*gutEff(q),n=min(S.carry[q],dt*gutRate(q),max(0,calMax()-S.cal)/per);if(n>0){S.carry[q]-=n;S.cal=min(calMax(),S.cal+n*per)}}}
 function spill(n,x,y){const have=sackFood();n=min(n,have);if(n<=0)return;const share=n/total(S.pouch),lost=zero();for(const q in lost){lost[q]=S.pouch[q]*share;S.pouch[q]-=lost[q]}
  const k=min(40,ceil(n/4));for(let i=0;i<k;i++){const a=random()*T,v=60+random()*170;food.push({k:'bag',m:{p:lost.p/k,f:lost.f/k,c:lost.c/k},x,y,vx:cos(a)*v,vy:sin(a)*v,v:1,r:4,l:14+random()*8,wait:1.1})}}
-function moveSack(dt){const R=sackR();let lx=P.x,ly=P.y;P.trail.forEach((q,i)=>{const w=i?11:rad()+4,dx=q.x-lx,dy=q.y-ly+dt*14,d=hypot(dx,dy)||1,gap=i==P.trail.length-1?w+R*.7:w;q.x=lx+dx/d*gap;q.y=ly+dy/d*gap;[q.x,q.y]=side(q.x,q.y,nestAt(P.x,P.y),i==P.trail.length-1?R:2);lx=q.x;ly=q.y})}
+/* the tether is long enough for the pouch to trail clear of whatever hangs off your back end */
+function moveSack(dt){const R=sackR(),behind=S.limbs.reduce((m,l)=>!l.on&&cos(l.a)<0?max(m,l.d=='paddle'||l.d=='fin'?26+l.s.length*3.5:l.s.length*SP):m,0),link=max(30,(min(behind,150)+24)/(P.trail.length-1||1));let lx=P.x,ly=P.y;P.trail.forEach((q,i)=>{const w=i?link:rad()+4,dx=q.x-lx,dy=q.y-ly+dt*14,d=hypot(dx,dy)||1,gap=i==P.trail.length-1?w+R:w;q.x=lx+dx/d*gap;q.y=ly+dy/d*gap;[q.x,q.y]=side(q.x,q.y,nestAt(P.x,P.y),i==P.trail.length-1?R:2);lx=q.x;ly=q.y})}
 
 /* ---------- Grass ---------- */
 const PLANTS={grass:{h:[30,45],y:14},kelp:{h:[130,110],y:30},pod:{h:[34,16],y:12},lime:{h:[22,14],y:14},anemone:{h:[28,16],y:12},snapper:{h:[34,14],y:36},lasher:{h:[60,30],y:30},spore:{h:[30,14],y:32}};
