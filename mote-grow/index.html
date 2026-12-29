@@ -1615,6 +1615,12 @@ function wound(key,x,y,size){const d=S.wounds?.[key]||0;let lv=0;while(lv<4&&d>=
  g.restore()}
 function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x)-4+sink,hx=x+R.hx/RS,hy=foot+(rapHead()[1]-foot)/RS,hipY=-90+(R.crouch||0)*55+sink,sw=sin(R.step)*(R.walk||R.ph=='chase'||R.ph=='charge'||R.ph=='leave'?1:0),skin=R.hit>.08?'#eaffd9':R.hit>0?'#8fbc74':'#5b8448',dark='#3b5c33',belly='#cfc593',claw_='#eee3c8';
  const world=g.getTransform();let eye=null;const spots=[];
+ const drool=o=>{const up=g.getTransform(),M=up.inverse(),n=Math.hypot(M.c,M.d)||1,dx=M.c/n,dy=M.d/n,turn=(x,y,a)=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a)];g.save();g.lineCap='round';g.rotate(o*.5);/* undo the upper jaw's turn */
+  for(const[x,len,ph]of[[104,95,0],[72,60,2.1],[34,78,4.2]]){const[ax,ay]=turn(x,16,-o*.5),sway=sin(time*5+ph)*9,L=len*(1+.2*sin(time*3+ph)),ex=ax+dx*L-dy*sway,ey=ay+dy*L+dx*sway;
+   if(o>.12&&x<100){const[bx,by]=turn(x-6,30,o);for(const[w,c]of[[8,'rgba(20,40,60,.35)'],[4.5,'rgba(232,250,255,.9)']]){g.lineWidth=w;g.strokeStyle=c;g.beginPath();g.moveTo(ax,ay);g.quadraticCurveTo((ax+bx)/2+sway,(ay+by)/2,bx,by);g.stroke()}}
+   for(const[w,c]of[[9,'rgba(20,40,60,.35)'],[5,'rgba(232,250,255,.92)']]){g.lineWidth=w;g.strokeStyle=c;g.beginPath();g.moveTo(ax,ay);g.quadraticCurveTo(ax+dx*L*.5-dy*sway*1.6,ay+dy*L*.5+dx*sway*1.6,ex,ey);g.stroke()}
+   const u=(time*1.4+ph/6)%1,fx=ex+dx*u*u*150,fy=ey+dy*u*u*150;for(const[cx,cy,r]of[[ex,ey,8],[fx,fy,6.5*(1-u*.4)]]){g.fillStyle='rgba(232,250,255,.95)';g.beginPath();g.arc(cx,cy,r,0,T);g.fill();g.lineWidth=2.5;g.strokeStyle='rgba(20,40,60,.5)';g.stroke()}}
+  g.restore()};
  const scar=(key,X,Y,size=30)=>{const q=world.inverse().multiply(g.getTransform()).transformPoint({x:X,y:Y});spots.push([key,q.x,q.y]);wound(key,X,Y,size)};
  g.save();g.translate(R.hit>0?sin(time*90)*9*R.hit/.18:0,-(R.lift||0));g.translate(x,foot);g.scale(RS*R.dir,RS);g.translate(-x,-foot);g.lineJoin=g.lineCap='round';g.globalAlpha=R.ph=='leave'?clamp(3.5-R.t,0,1):1;
  if(R.flip){g.translate(x,foot-130);g.rotate(R.flip);g.translate(-x,130-foot)}
@@ -1666,9 +1672,11 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
  g.save();g.rotate(-o*.5);for(let i=0;i<8;i++)tooth_(6+i*15.5,14-i*.4,i%2?18:28,7);
  const skull=new Path2D;skull.moveTo(-70,-30);skull.quadraticCurveTo(-52,-70,0,-68);skull.quadraticCurveTo(24,-66,40,-52);skull.quadraticCurveTo(80,-46,120,-34);skull.quadraticCurveTo(148,-20,138,6);skull.quadraticCurveTo(130,17,108,13);skull.quadraticCurveTo(50,22,-20,16);skull.quadraticCurveTo(-55,28,-78,8);skull.closePath();line(skull,skin);
  g.strokeStyle=dark;g.lineWidth=6;g.beginPath();g.moveTo(48,-30);g.quadraticCurveTo(80,-24,108,-20);g.moveTo(-52,-8);g.quadraticCurveTo(-30,4,-6,0);g.stroke();
- g.beginPath();g.ellipse(-2,-36,15,11,.2,0,T);g.fillStyle=R.mad||R.raged?RED:'#ffc21f';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();g.fillStyle=INK;g.beginPath();g.ellipse(2,-36,3.5,10,0,0,T);g.fill();
+ const fury=rapLeft()<RAPHP/2;if(fury){const k=1+.18*sin(time*9);for(const[r,a]of[[46,.18],[32,.3],[22,.45]]){g.fillStyle=`rgba(255,20,30,${a})`;g.beginPath();g.ellipse(-2,-36,r*k,r*k*.75,.2,0,T);g.fill()}}
+ g.beginPath();g.ellipse(-2,-36,15,11,.2,0,T);g.fillStyle=fury?'#ff1a1a':R.mad?RED:'#ffc21f';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();g.fillStyle=INK;g.beginPath();g.ellipse(2,-36,3.5,10,0,0,T);g.fill();
  const brow=new Path2D;brow.moveTo(-34,-58);brow.quadraticCurveTo(-4,-66,30,-38);brow.quadraticCurveTo(0,-46,-32,-44);brow.closePath();line(brow,dark);
- g.beginPath();g.ellipse(115,-17,7,4,.3,0,T);g.fillStyle=INK;g.fill();scar('snout',88,-18,24);scar('cheek',-42,-4,24);scar('crown',-30,-46,20);g.restore();R.spots=spots;
+ g.beginPath();g.ellipse(115,-17,7,4,.3,0,T);g.fillStyle=INK;g.fill();
+ if(fury)drool(o);scar('snout',88,-18,24);scar('cheek',-42,-4,24);scar('crown',-30,-46,20);g.restore();R.spots=spots;
  g.restore();
  
 if(R.ph=='roar'&&R.t>.6){g.save();g.font='800 190px Rubik,sans-serif';g.textAlign='center';g.lineWidth=30;g.strokeStyle=INK;g.fillStyle='#ff5d5d';const[mx,my]=rapHead(),X=R.dir*(mx-x)+60+random()*14,Y=my-230+random()*14;g.translate(x,0);g.scale(R.dir,1);g.strokeText('ROAAAR!',X,Y);g.fillText('ROAAAR!',X,Y);g.restore()}
