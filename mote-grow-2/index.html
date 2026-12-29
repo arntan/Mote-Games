@@ -237,6 +237,10 @@ button[data-a^="swap"]{-webkit-user-select:none;user-select:none;-webkit-touch-c
 #w-more span{display:block;font-size:11px;opacity:.65}
 #w-more b{font-size:14px}
 #w-more .bad b{color:#ff9a3d}
+/* the welcome card sits clear above the buttons */
+#intro{bottom:calc(env(safe-area-inset-bottom,0px) + 164px);padding:10px 14px 12px}
+#intro h1{font-size:40px;margin:0 0 4px}
+#intro p{font-size:15px}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Drag further to go fast. Tap Grow at home to change your body.</p></div>
