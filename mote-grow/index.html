@@ -1294,7 +1294,7 @@ const SHALLOW=-8400,RAPREACH=-8500,RAPOUT=-7600,RAPTRIG=-13500,RS=1.8;
 const rapAt=(lx,ly)=>{const d=RX.sink||0,foot=baseY(RX.x)-4+d;return[RX.x+RX.dir*(lx-RX.x)*RS,foot+(ly+d-foot)*RS]}
 let RX=null,rapWait=0,shT=0,lowBeat=0;
 /* its bite is absurd: the first one in a minute is capped, the rest are not. Its hide can be worn through, slowly */
-const RAPBITE=850,RAPDMG={nip:650,grab:700,kick:750,claw:100,tail:900},rapDocile=()=>rapLeft()>RAPHP*.9,RAPHP=12000,rapLeft=()=>RAPHP-(S.rapHurt||0);
+const RAPBITE=850,RAPDMG={nip:650,grab:700,kick:750,claw:100,tail:900,stomp:800},rapDocile=()=>rapLeft()>RAPHP*.9,RAPHP=12000,rapLeft=()=>RAPHP-(S.rapHurt||0);
 /* what of yours is touching it, and rocks that have found it */
 /* its hide turns shells and soft limbs aside: only spikes get through */
 /* hide: the head is hardness 10, the underbelly 12, everything else 15. Every level your weapon is short takes a tenth off;
@@ -1356,12 +1356,15 @@ const rapBusy=()=>!!RX&&!rapCalm(),rapCalm=()=>RX.ph=='prowl'||RX.ph=='turn'&&RX
 let FL=null;
 function fling(tx,dur,h,msg){tx=clamp(tx,SHORE+400,-200);let ty=clamp(baseY(tx)*.5,70,260);while(ty>40&&earth(tx,ty))ty-=20;FL={t:0,dur,h,from:[P.x,P.y],to:[tx,ty],msg};note(200,.5,.1,'sine',600)}
 /* it takes a mouthful out of the top of the sea bed: a bowl as deep as it reached. Only the loose sand comes away */
+function biteJaws(){const[hx,hy]=rapHead(),d=RX.dir,ax=hx-d*20,ay=baseY(hx)-20,bx=hx+d*130,by=min(hy+190,baseY(hx)+rapDepth(hx)-10),vx=bx-ax,vy=by-ay,L2=vx*vx+vy*vy||1,r=85;S.tun=S.tun||{};
+ for(let i=floor((min(ax,bx)-r)/CELL);i<=(max(ax,bx)+r)/CELL;i++){const x=(i+.5)*CELL;if(x<SHORE+40||x>RAPOUT)continue;const top=baseY(x);for(let j=floor(top/CELL);(j+.5)*CELL<=min(max(ay,by)+r,top+rapDepth(x));j++){const y=(j+.5)*CELL,k=i+','+j;if(S.tun[k]||y<top-CELL/2)continue;const t=clamp(((x-ax)*vx+(y-ay)*vy)/L2,0,1);if(dist(x,y,ax+vx*t,ay+vy*t)>r)continue;
+   S.tun[k]=1;(S.rtun=S.rtun||{})[k]=1;if(random()<.12)pop(x,y,5,x<SOILX&&x>GUARD&&y-top>180?SOIL.dust:SAND.dust,220)}}}
 function biteSand(cx,depth,r){S.tun=S.tun||{};let n=0;for(let i=floor((cx-r)/CELL);i<=(cx+r)/CELL;i++){const x=(i+.5)*CELL,u=(x-cx)/r;if(abs(u)>1||x<SHORE+40||x>RAPOUT)continue;
   const top=baseY(x),low=top+min(depth*sqrt(1-u*u*.8),sandDeep(x));for(let j=floor(top/CELL);(j+.5)*CELL<=low;j++){const k=i+','+j;if((j+.5)*CELL<top-CELL/2||S.tun[k])continue;S.tun[k]=1;(S.rtun=S.rtun||{})[k]=1;n++}}
  if(n){const y=baseY(cx);for(let k=0;k<30;k++)pop(cx+random()*r*2-r,y-random()*60,2,k%3?SAND.dust:'#fff',340);note(55,.25,.16,'square',35)}}
 const PA=-14200,PB=-10000,recent=()=>Date.now()-(S.rapAt||0)<60000;
 function rapNew(x,dir,ph){RX={ph,t:0,first:false,mad:false,x,dir,lift:0,hx:500,hy:-560,open:0,step:0,len:1,crouch:0,kick:0,sus:0,lost:0,walk:0}}
-function rapGoto(ph){const R=RX;R.trace=[];if(!(ph=='strike'&&R.atk=='tail'))R.flip=R.lift=0;R.ph=ph;R.t=0;R.open=0;R.kick=0}
+function rapGoto(ph){const R=RX;R.trace=[];R.stamp=0;if(!(ph=='strike'&&R.atk=='tail'))R.flip=R.lift=0;R.ph=ph;R.t=0;R.open=0;R.kick=0}
 /* seen you: a short roar, then it comes */
 /* a real line of sight, from its eye to you: ground, pit edges and nest walls all hide you */
 function rapSees(){const R=RX,[hx,hy]=rapHead(),ex=hx-R.dir*(headWay(R)<0?98:2)*RS,ey=min(hy-36*RS,baseY(ex)-40),dx=P.x-ex,dy=P.y-ey,d=hypot(dx,dy)||1,end=d-rad()*.6;
@@ -1380,8 +1383,8 @@ function rapTurn(back){rapGoto('turn');RX.back=back;RX.flipped=0}
    or half of what is left if you were already below that. The later swipes of one flurry add nothing then */
 function rapHurtMe(raw,more){const M=hpMax();let dmg=armour(raw,.1);if(rapDocile()){dmg=S.hp>M*.5+.5?min(dmg,S.hp-M*.5):more?0:S.hp*.5;if(RX)RX.mercy=3}hitHp(dmg);S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){RX=null;FL=null;die();return false}return true}
 /* the three things it does, each with its own tell */
-const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7},jump:{wind:.45,hit:.6,rest:.25},flurry:{wind:.6,hit:1.6,rest:1},tail:{wind:.9,hit:1.15,rest:1.2}};
-function rapAttack(k){const R=RX;rapGoto('wind');R.swipes=R.landed=0;R.atk=k;R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
+const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7},jump:{wind:.45,hit:.6,rest:.25},flurry:{wind:.42,hit:1.9,rest:.9},stomp:{wind:.5,hit:.14,rest:.55},tail:{wind:.9,hit:1.15,rest:1.2}};
+function rapAttack(k){const R=RX;rapGoto('wind');R.swipes=R.landed=R.landedTurn=0;R.atk=k;R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
 function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy+=(ty-R.hy)*min(1,dt*k)},ease0=(k,to,sp)=>R[k]+=(to-R[k])*min(1,dt*sp);
  /* it only knows where you are while it can see you: above the ground, or down an open hole */
  R.feel=max(0,(R.feel||0)-dt);
@@ -1395,6 +1398,8 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
  R.hit=max(0,(R.hit||0)-dt);if(!FL&&R.ph!='grab')R.mercy=max(0,(R.mercy||0)-dt);
  /* shoved along by the claws */
  if(R.kb){const d=R.kb*dt;P.x+=d;for(const q of P.trail)q.x+=d;P.y=min(P.y,floorY(P.x)-rad());R.kb*=Math.exp(-6*dt);if(abs(R.kb)<20)R.kb=0}
+ const close=!FL&&!hidden&&!out&&abs(P.x-(R.x+R.dir*60))<370&&P.y>baseY(R.x)-560;R.hug=clamp((R.hug||0)+(close?dt:-dt*.7),0,2);
+ if(R.hug>(rage>1?.55:.9)&&['stalk','rest','look','notice','turn'].includes(R.ph)){R.hug=R.twice=0;rapAttack('stomp');return}
  const walk=sp=>{R.x=clamp(R.x+R.dir*sp*(rage>1?1.1:1)*dt,GUARD+200,RAPREACH+100);R.step+=dt*sp/110;R.walk=1;stomp()};
  R.walk=0;if(!FL&&R.ph!='grab')rapStruck();if(RX!==R||R.ph=='leave')return;
  /* nobody sneaks past the far end */
@@ -1417,7 +1422,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
   if(R.t<.35)return;
   if(under){if(u>900)walk(speed()*.85);else if(u<250)walk(-160);else rapAttack('dig');return}
   /* once properly hurt it brings out the claws and the tail */
-  if(!rapDocile()&&u<950){const r=random(),level=P.y>rapAt(R.x+205,-28)[1]-230;if(level&&u<800&&r<.45){rapAttack('flurry');return}if(u>250&&r<.75){rapAttack('tail');return}}
+  if(!rapDocile()&&u<950){const r=random(),level=P.y>rapAt(R.x+205,-28)[1]-330;if(level&&u<1100&&r<.6){rapAttack('flurry');return}if(u>250&&r<.82){rapAttack('tail');return}}
   if(u<420&&P.y>-160){rapAttack('kick');return}
   if(u<380){walk(-200);return}
   /* it can only bite what is close. From further off it leaps in first, and then has to wind up again */
@@ -1429,19 +1434,25 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
  if(R.ph=='wind'){if(rapDocile())R.t-=dt/3;const k=ATK[R.atk],w=min(1,R.t/k.wind);
   if(R.atk=='lunge'){ease0('crouch',1,7);aim(240,-800,7);R.open=w}
   else if(R.atk=='flurry'){ease0('crouch',.5,7);aim(480,-560,7);R.open=w*.6}
-  else if(R.atk=='tail'){ease0('crouch',1.25,5);aim(300,-600,5);R.open=.2+w*.4;R.flip=-.42*w*w*(3-2*w);if(w>.6)shake=max(shake,.12)}
+  else if(R.atk=='stomp'){ease0('crouch',.15,8);aim(380,-560,7);R.open=w;R.stamp=Math.sin(min(1,w*1.15)*Math.PI/2)}
+   else if(R.atk=='tail'){ease0('crouch',1.25,5);aim(300,-600,5);R.open=.2+w*.4;R.flip=-.42*w*w*(3-2*w);if(w>.6)shake=max(shake,.12)}
   else if(R.atk=='jump'){ease0('crouch',1,9);aim(520,-520,7);R.open=.2}
   else if(R.atk=='dig'){ease0('crouch',.5,7);aim(420,-620,8);R.open=w}
   else if(R.atk=='nip'){aim(330,-430,12);R.open=w}
   else{R.kick=-R.kd*w;aim(470,-640,6);R.open=.2}
   if(R.t>k.wind){R.ph='strike';R.t=0;
    /* it commits to where you are now: move, and it misses */
-   R.tx=R.dir*(T_.x-R.x);R.ty=clamp(T_.y,-420,baseY(T_.x)+rapDepth(T_.x)-50);if(!sees)R.digs=(R.digs||0)+1;R.x0=R.x;R.h0=[R.hx,R.hy];R.x1=clamp(R.atk!='kick'?R.x+R.dir*max(0,R.tx-(R.atk=='jump'?620:R.atk=='tail'?420:520)):R.x,GUARD+200,RAPREACH+300);note(130,.2,.14,'sawtooth',300)}return}
+   R.tx=R.dir*(T_.x-R.x);R.ty=clamp(T_.y,-420,baseY(T_.x)+rapDepth(T_.x)-50);if(!sees)R.digs=(R.digs||0)+1;R.x0=R.x;R.h0=[R.hx,R.hy];R.x1=clamp(R.atk!='kick'&&R.atk!='stomp'?R.x+R.dir*max(0,R.tx-(R.atk=='jump'?620:R.atk=='tail'?420:520)):R.x,GUARD+200,RAPREACH+300);note(130,.2,.14,'sawtooth',300)}return}
  if(R.ph=='strike'){const k=ATK[R.atk],v=min(1,R.t/k.hit),e=v*v;
-  if(R.atk=='flurry'){/* it charges in behind eight swipes; the first few throw you back, and it keeps coming */
-   R.x=clamp(R.x+R.dir*430*dt,GUARD+200,RAPREACH+300);R.step+=dt*12;R.walk=1;R.open=.5;ease0('crouch',.4,8);aim(520,-470,8);stomp();
-   const n=min(8,floor(v*8)+1);if(n>(R.swipes||0)){R.swipes=n;const[cx,cy]=rapAt(R.x+205,-28),rel=(P.x-R.x)*R.dir;note(170+n*25,.07,.1,'square',90);shake=max(shake,.25);for(let i=0;i<6;i++)pop(cx+R.dir*(40+random()*160),cy+random()*160-80,2,'#fff',260);
-    if(!FL&&!hidden&&rel>-60&&rel<720&&P.y>cy-230&&P.y<baseY(P.x)+40){const more=R.landed;R.landed=1;if(!rapHurtMe(RAPDMG.claw,more))return;if(n<=3||n==8)R.kb=R.dir*(n==8?1700:750)}}
+  if(R.atk=='stomp'){R.stamp=1-e;R.open=.6;if(v>=1){const fx=R.x+R.dir*70,fy=baseY(fx);let hit=0;shake=1.3;note(48,.45,.3,'sine',24);navigator.vibrate?.(120);for(let i=0;i<36;i++)pop(fx+random()*800-400,fy-random()*50,2,i%3?SAND.dust:'#fff',320);biteSand(fx,60,90);
+    if(!FL&&!hidden&&abs(P.x-fx)<480&&P.y>fy-620){hit=1;if(!rapHurtMe(RAPDMG.stomp))return;fling(P.x+(Math.sign(P.x-fx)||R.dir)*1100,1.1,420,'The stomp threw you off!')}
+    /* properly angry, a miss is followed at once by another */
+    if(!hit&&!R.twice&&!rapDocile()){R.twice=1;rapGoto('wind');R.t=.2}else{R.ph='rest';R.t=0}}return}
+  if(R.atk=='flurry'){/* a charge behind ten swipes; it comes round after you once, and keeps coming */
+   if(!R.landedTurn&&(P.x-R.x)*R.dir<-140&&v<.75){R.dir*=-1;R.landedTurn=1}
+   R.x=clamp(R.x+R.dir*720*dt,GUARD+200,RAPREACH+300);R.step+=dt*12;R.walk=1;R.open=.5;ease0('crouch',.4,8);aim(520,-470,8);stomp();
+   const n=min(10,floor(v*10)+1);if(n>(R.swipes||0)){R.swipes=n;const[cx,cy]=rapAt(R.x+205,-28),rel=(P.x-R.x)*R.dir;note(170+n*25,.07,.1,'square',90);shake=max(shake,.25);for(let i=0;i<6;i++)pop(cx+R.dir*(40+random()*160),cy+random()*160-80,2,'#fff',260);
+    if(!FL&&!hidden&&rel>-160&&rel<820&&P.y>cy-330&&P.y<baseY(P.x)+40){const more=R.landed;R.landed=1;if(!rapHurtMe(RAPDMG.claw,more))return;if(n<=3||n==10)R.kb=R.dir*(n==10?1900:750)}}
    if(v>=1){R.ph='rest';R.t=0}return}
   if(R.atk=='tail'){/* a front flip that brings the tail down in a wide arc */
    const P0=Math.PI,sm=k=>k*k*(3-2*k),sect=(a,b)=>clamp((v-a)/(b-a),0,1);
@@ -1459,9 +1470,9 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
    if(!R.done&&R.atk!='jump'&&v>.6&&!FL&&!hidden&&dist(P.x,P.y,hx+R.dir*45,hy)<rad()+(R.atk=='nip'?95:125)){R.done=1;const away=Math.sign(P.x-R.x)||R.dir;
     if(R.atk=='nip'){note(200,.12,.14,'square',80);if(rapHurtMe(RAPDMG.nip))fling(P.x+away*1400,1.6,650,'A nip sends you flying!')}
     else{note(70,.5,.22,'square',40);if(rapHurtMe(RAPBITE))fling(P.x+away*520,.9,220,'CHOMP!')}}
-   if(v>=1&&R.atk!='jump'&&R.ty>baseY(hx)-60){R.ground=1;R.chomp=0;biteSand(hx+R.dir*40,max(60,rapHead()[1]+110-baseY(hx)),R.atk=='nip'?65:120);if(T_.y-baseY(T_.x)>sandDeep(T_.x))biteSoil(clamp(T_.x,hx-80,hx+160));shake=max(shake,.6)}}
+   if(v>=1&&R.atk!='jump'&&R.ty>baseY(hx)-60){R.ground=1;R.chomp=0;biteSand(hx+R.dir*40,max(60,rapHead()[1]+110-baseY(hx)),R.atk=='nip'?65:120);if(T_.y-baseY(T_.x)>sandDeep(T_.x))biteSoil(clamp(T_.x,hx-80,hx+160));biteJaws();shake=max(shake,.6)}}
   if(!RX)return;if(v>=1){R.ph='rest';R.t=0;R.lift=0}return}
- if(R.ph=='rest'){R.kick*=max(0,1-dt*6);if(R.ground){R.open=abs(sin(R.t*10))*.8;const n=floor(R.t*10/Math.PI);if(n>(R.chomp||0)){R.chomp=n;const[hx,hy]=rapHead();note(70,.09,.12,'square',45);shake=max(shake,.25);for(let k=0;k<12;k++)pop(hx+R.dir*(40+random()*130),hy+40+random()*40,2,k%4?SAND.dust:'#fff',260)}}else R.open=max(0,R.open-dt*3);ease0('crouch',R.atk=='lunge'?.6:0,5);if(R.t>(R.ground?max(1.1,ATK[R.atk].rest):ATK[R.atk].rest)*(rapDocile()?1:.7)){R.ground=0;R.done=0;rapGoto('stalk')}return}
+ if(R.ph=='rest'){R.kick*=max(0,1-dt*6);if(R.ground){R.open=abs(sin(R.t*10))*.8;const n=floor(R.t*10/Math.PI);if(n>(R.chomp||0)){R.chomp=n;biteJaws();const[hx,hy]=rapHead();note(70,.09,.12,'square',45);shake=max(shake,.25);for(let k=0;k<12;k++)pop(hx+R.dir*(40+random()*130),hy+40+random()*40,2,k%4?SAND.dust:'#fff',260)}}else R.open=max(0,R.open-dt*3);ease0('crouch',R.atk=='lunge'?.6:0,5);if(R.t>(R.ground?max(1.1,ATK[R.atk].rest):ATK[R.atk].rest)*(rapDocile()?1:.7)){R.ground=0;R.done=0;rapGoto('stalk')}return}
  if(R.ph=='guard'){ease0('crouch',.3,6);if((P.x-R.x)*R.dir<-150)return rapTurn('guard');const d=abs(P.x-R.x);R.open=.6+.4*sin(R.t*14);aim(clamp(d,320,760),clamp(P.y,-300,baseY(P.x)+60),7);
   if(FL){rapOff();return}
   const[hx,hy]=rapHead();
@@ -1575,7 +1586,7 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
  g.save();g.clip(torso);g.beginPath();g.moveTo(...tr(x-300,hipY-45));g.bezierCurveTo(...tr(x-110,hipY+5),...tr(x+80,hipY+55),...tr(x+200,hipY-40));g.lineTo(...tr(x+200,hipY+120));g.lineTo(...tr(x-300,hipY+120));g.closePath();g.fillStyle=belly;g.fill();
  g.fillStyle=dark;for(let i=0;i<9;i++){const X=x-330+i*56,w=12+min(i,6)*2.2;g.beginPath();g.moveTo(...tr(X-w,hipY-150));g.lineTo(...tr(X+w,hipY-150));g.lineTo(...tr(X-4,hipY-62+(i<3?-14:0)));g.closePath();g.fill()}g.restore();
  g.strokeStyle=belly;g.lineWidth=20;g.beginPath();g.moveTo(B[0]-uy*40,B[1]+ux*40);g.quadraticCurveTo(mid[0]-uy*20,mid[1]+ux*20,J[0]-uy*24,J[1]+ux*24);g.stroke();
- if(Math.abs(R.kick||0)>.05){const k=R.kick,hip=tr(x-25,hipY+8),knee=[x+40+k*150,hipY+105-abs(k)*40],ankle=[x-10+k*240,foot-60-abs(k)*140],toe=[x+25+k*300,foot-10-abs(k)*170];drawLeg(hip,knee,ankle,toe,skin)}else leg(1,skin,-20);
+ if(Math.abs(R.kick||0)>.05){const k=R.kick,hip=tr(x-25,hipY+8),knee=[x+40+k*150,hipY+105-abs(k)*40],ankle=[x-10+k*240,foot-60-abs(k)*140],toe=[x+25+k*300,foot-10-abs(k)*170];drawLeg(hip,knee,ankle,toe,skin)}else if(R.stamp>.02){const k=R.stamp,hip=tr(x-20,hipY+8);drawLeg(hip,[x+60+k*55,hipY+105-k*75],[x+10+k*40,foot-62-k*150],[x+42+k*55,foot-10-k*185],skin)}else leg(1,skin,-20);
  /* a short, strong arm with two hooks */
  const a0=tr(x+135,hipY+5),a1=tr(x+150,hipY+66),flail=R.atk=='flurry'&&R.ph=='strike',a2=flail?tr(x+215+sin(time*38)*50,hipY+40+cos(time*38)*70):tr(x+205,hipY+62+sin(time*5)*5);blob([...taper(a0,a1,22,13),...taper(a1,a2,13,9)],skin);for(const k of[-9,9]){g.beginPath();g.moveTo(a2[0]-2,a2[1]+k-5);g.quadraticCurveTo(a2[0]+28,a2[1]+k-2,a2[0]+22,a2[1]+k+20);g.quadraticCurveTo(a2[0]+10,a2[1]+k+5,a2[0]-4,a2[1]+k+6);g.closePath();g.fillStyle=claw_;g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}
  /* the head, jaws and all */
