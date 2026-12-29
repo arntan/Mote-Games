@@ -188,6 +188,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #w-body .wstep{display:flex;align-items:center;gap:8px;margin:8px 0;text-align:center;font-size:14px}#w-body .wstep span{flex:1}#w-body .wstep button{width:48px;height:48px;flex:none;border:0;border-radius:14px;background:#07263a;color:#fff;font:800 24px/1 system-ui}#w-body .wstep button:disabled{opacity:.3}
 #b-travel{background:#17596b;color:#ffe18c;position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 274px);z-index:2;min-height:52px;padding:0 20px;border:2px solid #ffe18c;border-radius:24px;font-family:inherit;font-size:15px;font-weight:800}.working #b-travel,.deco #b-travel{display:none}
 .cloudbtn.busy svg{animation:cloudbob .7s ease-in-out infinite alternate}@keyframes cloudbob{to{transform:translateY(-5px);opacity:.5}}#box .cloudbtn.done,.cloudbtn.done{background:#1f8a4c;border-color:#1f8a4c}#box .cloudbtn.fail,.cloudbtn.fail{background:#c9334f;border-color:#c9334f}
+#w-body .upart .ups+.ups{margin-top:8px}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
@@ -1462,11 +1463,9 @@ function travelMarks(){const X=x=>W/2+(x-cam.x)*Z,Y=y=>H/2+(y-cam.y)*Z;
   g.font='800 13px system-ui';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(txt).width+22,bx=clamp(x,w/2+6,W-w/2-6);g.fillStyle='#8be36a';g.beginPath();g.roundRect(bx-w/2,y-13,w,26,13);g.fill();g.fillStyle=INK;g.fillText(txt,bx,y+1);g.textBaseline='alphabetic'}}
 function travelPanel(){const a=P.in,me=S.nests[a],ok=(me.lv||0)>=TUBE_LV,others=S.nests.map((n,i)=>[n,i]).filter(([n,i])=>i!=a&&!(n.b<1));
  let h=`<div class="upart"><b class="pn">Travel tubes${tubesInto(a)?`: ${tubesInto(a)} entering`:''}</b>`;
- if(others.length){h+='<div class="ups">'+others.map(([n,i])=>{const where=`${spanM(dist(n.x,n.y,me.x,me.y))} ${n.x<me.x?'toward the shore':'toward the deep'}`;
-   if(canJump(a)&&tubePath(a,i))return`<button data-a="ride:${i}"><b>Fast travel to ${esc(nestName(i))}</b><small>${where}</small><small>Free</small></button>`;
-   return''}).join('')+'</div>'}
+ if(canJump(a)&&others.some(([n,i])=>tubePath(a,i)))h+='<div class="ups"><button data-a="fmap"><b>Fast travel</b><small>Choose a nest on the map</small></button></div>';
  if(tubesInto(a)&&!canJump(a))h+='<small>Swim into a tube mouth on the wall, or tap Enter tube.</small>';
- h+=canJump(a)?'<small><b>Fast travel is on for this nest.</b></small>':`<div class="ups"><button data-a="ftup"${ok?'':' disabled'}><b>Fast travel</b><small>${ok?'Jump from here to any joined nest':'Needs a level 3 nest'}</small><span>${miniCost(FASTCOST)}</span></button></div>`;
+ h+=canJump(a)?'':`<div class="ups"><button data-a="ftup"${ok?'':' disabled'}><b>Fast travel</b><small>${ok?'Jump from here to any joined nest':'Needs a level 3 nest'}</small><span>${miniCost(FASTCOST)}</span></button></div>`;
  h+=S.lay?`<div class="ups"><button data-a="laystop"><b>Take the tube down</b><small>From ${esc(nestName(S.lay.a))}</small><small>${floor(S.lay.spent)} protein back</small></button></div>`:`<div class="ups"><button data-a="lay"${ok?'':' disabled'}><b>Build quick tube</b><small>${ok?'Swim it out. Uses protein as it grows.':'Needs a level 3 nest'}</small></button></div>`;
  if((S.routes||[]).length){const v=S.tubeSpd||0,c=tspdCost();h+=v<TSPD.length-1?`<div class="ups"><button data-a="tubespd"><b>Faster tubes ${v+1}/${TSPD.length-1}</b><small>${round((TSPD[v+1]/TSPD[v]-1)*100)}% quicker</small><span>${miniCost(c)}</span></button></div>`:'<small>Tubes are at top speed.</small>'}
  return h+'</div>'}
@@ -2133,7 +2132,7 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='body'){if(order('bigger body',bodyCost(),{t:'body'}))done()}
  else if(a=='nest'){const n=S.nests[P.in];if(spendN(nestCost(n))){n.lv=(n.lv||0)+1;n.y=min(n.y,floorY(n.x)-hr(n)+28);done()}}
  else if(a=='layer'){const n=S.nests[P.in],w=LAYERS[k];if((n[k]||0)<w.max&&spendN(layerCost(n,k))){n[k]=(n[k]||0)+1;done()}}
- else if(a=='lay')startLay();else if(a=='ride')ride(+k);else if(a=='laystop'){stopLay();done()}
+ else if(a=='lay')startLay();else if(a=='ride')ride(+k);else if(a=='fmap'){closeWork();travelMap()}else if(a=='laystop'){stopLay();done()}
   else if(a=='tubespd'){if((S.tubeSpd||0)<TSPD.length-1&&spendN(tspdCost())){S.tubeSpd=(S.tubeSpd||0)+1;done()}}
   else if(a=='ftup'){if((S.nests[P.in].lv||0)>=TUBE_LV&&spendN(FASTCOST)){S.nests[P.in].ft=1;toast('Fast travel is on for this nest.');done()}}else if(a=='wpct'){const v=clamp(wallPct()+ +k,10,110);delete S.wallShow;S.wallPct=v;done()}
   else if(a=='noroom'){const n=S.nests[P.in],[x,y]=k.split('_').map(Number);return wsSay(`<b>Can't build there: ${blocked(n,n.x+x*hr(n)*GRID,n.y+y*hr(n)*GRID)}.</b>`)}
