@@ -499,7 +499,7 @@ const orphans=()=>{if(S.limbs.some(l=>l.on&&!hostOf(l)))S.limbs=S.limbs.filter(l
 /* each shooter covers a quarter turn on its own side: front-ish from a front arm, back-ish from a back one */
 const aimAt=new WeakMap,arcOf=l=>({side:Math.sin(l.a)<0?-1:1,mid:clamp(abs(norm(l.a)),.785,2.356)});
 let shots=[];
-function shooting(dt){for(const q of shots){q.l-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(earth(q.x,q.y))q.l=0;for(const c of crit)if(q.l>0&&!c.gone&&dist(q.x,q.y,c.x,c.y)<c.R+5){const hd=!!HARD[c.k];hurt(c,q.d*(hd?.5:1),q.x,q.y,hd);pop(q.x,q.y,5,'#c7d0d6',100);q.l=0}}
+function shooting(dt){for(const q of shots){q.l-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(earth(q.x,q.y))q.l=0;for(const c of crit)if(q.l>0&&!c.gone&&dist(q.x,q.y,c.x,c.y)<c.R+5){hurt(c,q.d,q.x,q.y,true,10);pop(q.x,q.y,5,'#c7d0d6',100);q.l=0}}
  shots=shots.filter(q=>q.l>0);
  for(const l of S.limbs){if(!isArm(l)||l.rest||!l.w||!healthy(l))continue;const has=(l.ad||[]).indexOf('shooter');if(has<0)continue;
   const{side,mid}=arcOf(l),p=armPoint(l,l.w,has).p;let tg=null,bd=250;
@@ -719,14 +719,20 @@ function spawn(dt){const v=view(),put=(k,x,y,D)=>{if(livesAt(k,x))spawnCrit(k,x,
  if(isNight()){const M=moon()[1];if((nightT-=dt)<0){nightT=3/M;if(crit.filter(c=>c.night).length<max(3,round(7*M))){const D=max(1.4,danger(P.x,P.y)),[x,y]=around(280,480),r=random(),big=M>1&&r<.12&&!crit.some(c=>c.night&&BEAST[c.k].big);const soft=/^sh/.test(biome(x));spawnCrit(soft?pick(['pack','pack','crab']):big?pick(['ram','crab','urchin']):r<.35?'pack':r<.55?'wolf':r<.7?'angler':r<.8?'piranha':r<.9?'sword':'zapper',x,y,D,true)}}}}
 
 const HARD={snail:3,hermit:3,urchin:3,turtle:4,crab:4,lobster:4};
-function hurt(c,d,x,y,breaks){if(c.gone)return;const say=s=>{if((c.said||0)<time){c.said=time+.9;float(c.x,c.y-c.R-14,s)}},at=x!=null;
- if(c.hide)return;if(c.clamp&&breaks!='slam'){if(!breaks||hardest()<3)return say('Clamped: needs crushers 3');d*=.5}if(c.cloak>0)return say('Cloaked');if(HARD[c.k]&&!breaks)return say('Too hard');
+/* every creature has a hide: soft ones 1, big beasts 5, small shells 6, hard shells 8 */
+const mobH=c=>HARD[c.k]?HARD[c.k]>=4?8:6:BEAST[c.k].big?5:1;
+/* a hit you can see: a flash of a star and the number coming off */
+function impact(x,y,d,c='#fff'){if(!(d>0))return;const o=floats.find(f=>f.dmg&&f.c===c&&f.l>.7&&dist(f.x,f.y,x,y)<150);if(o){o.n+=d;o.s='-'+max(1,round(o.n));o.l=1.1}else floats.push({x,y:y-14,s:'-'+max(1,round(d)),c,l:1.1,u:'dmg',n:d,dmg:1});floats.push({star:1,x,y,c,l:.18})}
+function hurt(c,d,x,y,breaks,L){if(c.gone)return;const say=s=>{if((c.said||0)<time){c.said=time+.9;float(c.x,c.y-c.R-14,s)}},at=x!=null;
+ if(c.hide)return;if(c.clamp&&breaks!='slam'){if(!breaks||hardest()<3)return say('Clamped: needs crushers 3');d*=.5}if(c.cloak>0)return say('Cloaked');
+ /* L is the hardness of what hit it; a slam against something needs none */
+ if(L==null){if(HARD[c.k]&&!breaks)return say('Too hard')}else{const H=mobH(c),m=hideMult(L,H);if(!(m>0))return say(`Too hard: hide ${H}, yours ${L}`);if(m<1&&(c.said||0)<time){c.said=time+3;float(c.x,c.y-c.R-44,`Hide ${H}, yours ${L}: ${round(m*100)}%`,'#d8cf8e')}d*=m}
  if(c.k=='ram'&&at){if(c.st=='daze')d*=2.5;else if(abs(norm(atan2(y-c.y,x-c.x)-c.a))<1.35)return say('Blocked')}
  if(c.k=='urchin'&&at){if(c.st=='spiny')return say('Too spiny');d*=1.6}
  if(c.k=='crab'&&breaks!='slam'){let b,bd=18*c.sc;if(at)for(const m of c.arms)for(const p of m.p){const z=dist(x,y,p[0],p[1]);if(z<bd){bd=z;b=m}}
   if(b){b.hp-=d;b.k=.15;if(b.hp<=0){for(const p of b.p)bits.push({x:p[0],y:p[1],vx:random()*60-30,vy:0,l:5});c.arms.splice(c.arms.indexOf(b),1);say(c.arms.length?'Claw off':'Now the body');shake=.3;note(130,.3,.1,'square',60)}return}
   if(c.arms.length)return say('Cut the claws first')}
- c.hp-=d;c.hit=.12;if((c.k=='inker'||c.k=='octopus')&&(c.inkT||0)<time)squirt(c);
+ c.hp-=d;c.hit=.14;impact(x??c.x,y??c.y,d);if(!BEAST[c.k].big){const dx=c.x-P.x,dy=c.y-P.y,n=hypot(dx,dy)||1;c.kx=(c.kx||0)+dx/n*60;c.ky=(c.ky||0)+dy/n*60}if((c.k=='inker'||c.k=='octopus')&&(c.inkT||0)<time)squirt(c);
  if(c.k=='ambush'||c.k=='mantis')c.st='hunt';if(c.hp<=0)kill(c,true)}
 function kill(c,mine){c.gone=true;const B=BEAST[c.k],NUM={anchovy:1,seahorse:1,octopus:7,manta:16,whale:60,starfish:2,lobster:5,piranha:3,sword:10,zapper:10,mantis:6,shrimp:2,snail:1,hermit:2,jelly:3,puffer:5,turtle:14,wolf:9,ambush:9,angler:14},night=c.night?2:1;
  const n=max(1,round((B.big?16:NUM[c.k]||(B.ai?max(2,round(B.hp/14)):4))*(c.size||1)*rich(c.x)))*night,v=B.big?5*c.D*c.sc:c.k=='shrimp'?2:3+c.D,shell=((B.shell||0)+(B.big?8:0)+(c.night?3:0));
@@ -1021,7 +1027,7 @@ function spikeHit(c,l,n,spots){const last=healthy(l)-1;for(let i=last;i>=0;i--){
   if(!mul||(c['l'+n]||0)>time)return;c['l'+n]=time+.45;
   resist(c);
   const k=max(0,closing)*(heavy?.15:hard?.8:1.3);c.kx=nx*k;c.ky=ny*k;
-  hurt(c,power(l)*mul,w[0],w[1],true);pop(w[0],w[1],4+round(mul*2),hard?'#ffe9a8':'#fff',100);note(hard?520:200,.1,.06,hard?'square':'sine',hard?300:90);if(mul>1.6)shake=max(shake,.15);
+  hurt(c,power(l)*mul,w[0],w[1],true,hardness(l));pop(w[0],w[1],4+round(mul*2),hard?'#ffe9a8':'#fff',100);note(hard?520:200,.1,.06,hard?'square':'sine',hard?300:90);if(mul>1.6)shake=max(shake,.15);
   if(pierce>=blunt){const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')){c.venom=4;c.vd=5*mult(l)}if(A.includes('hook'))c.slow=1.5}
   l.wr=l.wr||[];l.wr[i]=(l.wr[i]||0)+mul*(pierce>=blunt?1:4)*(hard?3:big?2:.6)*soak(hardness(l))/SPIKEDUR;if(l.wr[i]>=wearMax(l))snapAt(l,i,'The blow');return}}
 function snapAt(l,i,who){const all=i<2;if(l.id)for(const o of[...(S.plan||[])])if((o.job.ids||[o.job.id]).includes(l.id))cancelBroken(o);l.sk=[];lose(l,all?0:i,who);if(!all){l.ad=[];l.al=[];l.ah=[];l.wr.length=i}toast(all?'Your spike broke off at the base.':'Your spike broke where it was struck.')}
@@ -1218,21 +1224,21 @@ function pinch(c){if(c.feed||c.thrown||BEAST[c.k].floor&&BEAST[c.k].root)return;
  let h=H[j];if(h&&(h.gone||!crit.includes(h)||h.heldAt&&time-h.heldAt>.3))h=H[j]=null;
  if(feeds(l)){if(h){H[j]=null;h.hist=null}if(dist(c.x,c.y,at[0],at[1])>c.R+18+4*star(l)+3*adLv(l,j))return;
    if(tossable(c,adLv(l,j))){if(!carry.get(l)&&(l.fcd||0)<time&&(c.free||0)<time){take_up(l,j,c);c.sink=0;float(c.x,c.y-c.R-12,'Snack!','#ffe278')}}
-   else if(!HARD[c.k]&&(c.pn||0)<time){c.pn=time+.8;l.snap=time+.18;hurt(c,(6+(l.e||0)*3)*(1+.5*star(l))*(1+.4*adLv(l,j)),at[0],at[1],false);pop(at[0],at[1],4,'#fff',90)}return}
+   else if((c.pn||0)<time){c.pn=time+.8;l.snap=time+.18;hurt(c,(6+(l.e||0)*3)*(1+.5*star(l))*(1+.4*adLv(l,j)),at[0],at[1],true,adHard(l,j));pop(at[0],at[1],4,'#fff',90)}return}
   const held=h==c;if(held&&!gripping()){H[j]=null;toss(c);return}if(!held&&dist(c.x,c.y,at[0],at[1])>c.R+14+4*star(l)+3*adLv(l,j))return;
  const shelled=!!HARD[c.k]&&c.R<=32+3*adLv(l,j);if(!h&&gripping()&&(c.free||0)<time&&(shelled||weak(c)||(adLv(l,j)>0&&!BEAST[c.k].big&&!BEAST[c.k].floor&&!HARD[c.k]&&c.R<=18+3*adLv(l,j)))){H[j]=h=c;c.hist=[];c.bed=c.sink?c.bed:c.y>floorY(c.x)-c.R-25;c.sink=0;c.pn=time+.35;c.grip=time+8;note(240,.07,.06,'square',120);float(c.x,c.y-c.R-12,shelled?'Gripped!':'Caught!','#ffe278');c.lx=null;c.tvx=c.tvy=0}
  if(h==c&&HARD[c.k]&&c.grip<time){H[j]=null;c.free=time+3;c.hist=null;if(bedDweller(c)||c.bed)c.sink=1;float(c.x,c.y-c.R-12,'Broke free','#ffe278');return}
  if(h==c){c.heldAt=time;if(c.k=='geel')c.up=.8;(c.hist=c.hist||[]).push([time,atan2(at[1]-P.y,at[0]-P.x),P.x,P.y]);while(c.hist.length>2&&time-c.hist[0][0]>.1)c.hist.shift();const dtp=max(.008,P.ldt||.016);if(c.lx!=null){const k=min(1,dtp*14);c.tvx+=((at[0]-c.lx)/dtp-c.tvx)*k;c.tvy+=((at[1]-c.ly)/dtp-c.tvy)*k}c.lx=at[0];c.ly=at[1];const w=Math.sin(time*17)*3;c.x=at[0]+w;c.y=at[1]-w;
   /* something near your size does not just come along: it hauls its own way and you feel it */
   const fit=clamp((c.R/rad()-.5)/.6,0,1)*(.45+.55*c.hp/c.m);if(fit>.08){const dt_=P.ldt||.016,[sx,sy]=steer(),dir=(sx||sy?atan2(-sy,-sx):atan2(c.y-P.y,c.x-P.x))+Math.sin(time*1.7+c.t)*1.3,tug=speed()*.75*fit*(.7+.3*Math.sin(time*6+c.t)),f=tug*6*dt_;P.vx+=cos(dir)*f;P.vy+=sin(dir)*f;c.x+=cos(dir)*7*fit;c.y+=sin(dir)*7*fit;c.a=dir;if((c.tug||0)<time){c.tug=time+3;float(c.x,c.y-c.R-26,'Struggling!','#ffe278')}}c.vx=c.vy=c.kx=c.ky=0;c.cd=max(c.cd||0,.5);c.slow=.3;slam(c,at);if(c.gone){H[j]=null;return}}
- if(!HARD[c.k]&&(c.pn||0)<time){c.pn=time+.7;l.snap=time+.18;hurt(c,(8+(l.e||0)*3)*(1+.5*star(l))*(1+.4*adLv(l,j)),at[0],at[1],false);pop(at[0],at[1],4,'#fff',90);note(150,.08,.07,'square',70);if(c.gone)H[j]=null}})}}
+ if((c.pn||0)<time){c.pn=time+.7;l.snap=time+.18;hurt(c,(8+(l.e||0)*3)*(1+.5*star(l))*(1+.4*adLv(l,j)),at[0],at[1],true,adHard(l,j));pop(at[0],at[1],4,'#fff',90);note(150,.08,.07,'square',70);if(c.gone)H[j]=null}})}}
 function expel(c){const i=nestAt(c.x,c.y,c.R*.5);if(i<0||c.gone)return;const n=S.nests[i],B=BEAST[c.k];if(holed(n))return;
  if(B.root||B.floor||c.hx!=null){c.gone=true;return}
  const o=nestBounds(n),a=atan2(c.y-o.cy,c.x-o.cx);for(let k=0;k<90&&nestAt(c.x,c.y,c.R+12)==i;k++){c.x+=cos(a)*12;c.y+=sin(a)*12}
  if(c.y>floorY(c.x)||c.y<0)c.gone=true}
 function fight(c){if(c.gone||c.hide||dead||sheltered())return;const spots=c.k=='crab'?c.arms.flatMap(m=>m.p.map(p=>[p[0],p[1],8*c.sc])):[];spots.push([c.x,c.y,c.R]);
- S.limbs.forEach((l,n)=>{if(!l.w||l.bud||resting(l))return;if(l.d=='thorn')return spikeHit(c,l,n,spots);if((c['l'+n]||0)>time)return;for(let i=healthy(l)-1;i>=0;i--){const sw=swept(l.pw?.[i],l.w[i],spots);if(sw){const w=sw[0];c['l'+n]=time+.35;if(l.d!='paddle')resist(c);const cracking=l.d=='tentacle'&&l.lash>0&&l.lash<LASH-.4&&l.lash>LASH-.95;hurt(c,power(l)*(cracking?1.5:1),w[0],w[1]);if(cracking)pop(w[0],w[1],4,'#fff',90);const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')&&!HARD[c.k]){c.venom=4;c.vd=5*mult(l)}if(l.d=='blade'&&star(l)&&!HARD[c.k]){c.venom=3;c.vd=max(c.vd||0,4)}if(A.includes('hook'))c.slow=1.5;if(l.d=='tentacle'&&star(l))c.slow=.9;break}}});
- const d=dist(c.x,c.y,P.x,P.y);if(S.mouth){const all=mouthPts(),mi=all.findIndex(M=>dist(c.x,c.y,M[0],M[1])<c.R+mouthR()+2*(M[4]||0)),M=all[mi],mm=mouthFor(mi,all);if(M&&(c.pt||0)<time){c.pt=time+.35;const soft=tooth('h',mm)<(HARD[c.k]||1);if(soft&&(c.said||0)<time){c.said=time+1.2;float(M[0],M[1]-18,'Too hard!','#ffe278');note(900,.07,.06,'square',500);pop(M[0],M[1],4,'#ffe278',70)}if(!soft){hurt(c,biteDmg(mm)*(1+.4*(M[4]||0))*(1+.5*(shp().f-1))*(1+.15*bsize()),M[0],M[1],true);pop(M[0],M[1],3,'#fff',80)}}}
+ S.limbs.forEach((l,n)=>{if(!l.w||l.bud||resting(l))return;if(l.d=='thorn')return spikeHit(c,l,n,spots);if((c['l'+n]||0)>time)return;for(let i=healthy(l)-1;i>=0;i--){const sw=swept(l.pw?.[i],l.w[i],spots);if(sw){const w=sw[0];c['l'+n]=time+.35;if(l.d!='paddle')resist(c);const cracking=l.d=='tentacle'&&l.lash>0&&l.lash<LASH-.4&&l.lash>LASH-.95;hurt(c,power(l)*(cracking?1.5:1),w[0],w[1],true,hardness(l));if(cracking)pop(w[0],w[1],4,'#fff',90);const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')&&!HARD[c.k]){c.venom=4;c.vd=5*mult(l)}if(l.d=='blade'&&star(l)&&!HARD[c.k]){c.venom=3;c.vd=max(c.vd||0,4)}if(A.includes('hook'))c.slow=1.5;if(l.d=='tentacle'&&star(l))c.slow=.9;break}}});
+ const d=dist(c.x,c.y,P.x,P.y);if(S.mouth){const all=mouthPts(),mi=all.findIndex(M=>dist(c.x,c.y,M[0],M[1])<c.R+mouthR()+2*(M[4]||0)),M=all[mi],mm=mouthFor(mi,all);if(M&&(c.pt||0)<time){c.pt=time+.35;const soft=!(hideMult(tooth('h',mm),mobH(c))>0);if(soft&&(c.said||0)<time){c.said=time+1.2;float(M[0],M[1]-18,'Too hard!','#ffe278');note(900,.07,.06,'square',500);pop(M[0],M[1],4,'#ffe278',70)}if(!soft){hurt(c,biteDmg(mm)*(1+.4*(M[4]||0))*(1+.5*(shp().f-1))*(1+.15*bsize()),M[0],M[1],true,tooth('h',mm));pop(M[0],M[1],3,'#fff',80)}}}
  if(P.dash>0&&d<c.R+rad()&&(c.dt||0)<time){c.dt=time+.4;hurt(c,6*(1+.15*bsize()),P.x,P.y)}
  {
   if((BEAST[c.k].big||c.R>40)&&d<c.R+rad()){const k=(c.R+rad()-d)/(d||1);P.x+=(P.x-c.x)*k;P.y+=(P.y-c.y)*k}}}
@@ -1286,16 +1292,25 @@ let RX=null,rapWait=0,shT=0,lowBeat=0;
 const RAPBITE=1500,RAPHP=6000,rapLeft=()=>RAPHP-(S.rapHurt||0);
 /* what of yours is touching it, and rocks that have found it */
 /* its hide turns shells and soft limbs aside: only spikes get through */
-function rapStruck(){if(RX.ph=='thrash'){RX.hit=0;return}const R=RX,[hx,hy]=rapHead(),zones=[[hx+R.dir*25*RS,hy,70*RS],...[[R.x+40,-105,120],[R.x-20,40,60],[R.x+70,40,60],[R.x+30,140,55]].map(([a,b,r])=>[...rapAt(a,b),r*RS])],on=(x,y)=>zones.some(([a,b,r])=>dist(x,y,a,b)<r);let dmg=0,at=null,off=null;
- for(const q of shots)if(q.l>0&&on(q.x,q.y)){off=[q.x,q.y];q.l=0}
- for(const l of S.limbs){if(!l.w||l.rest||!healthy(l)||(l.rapCd||0)>time)continue;const p=l.w.find(p=>on(p[0],p[1]));if(!p)continue;l.rapCd=time+.45;if(l.d=='thorn'){dmg+=power(l)*2;at=p}else off=p}
- /* its tail is soft enough to nip: teeth, pincers and spikes all count there */
- const tail=(p,r)=>(R.tail||[]).some(([a,b,q])=>dist(p[0],p[1],a,b)<q+r);
- if((R.nipCd||0)<time){const m=mouthPts().find(m=>tail(m,mouthR())),c=S.limbs.find(l=>l.w&&!l.rest&&l.d!='thorn'&&healthy(l)&&(l.ad||[]).includes('pincer')&&l.w.some(p=>tail(p,14)));if(m||c){R.nipCd=time+.4;dmg+=biteDmg()*((m?1:0)+(c?1:0));at=m||c.w.at(-1);off=null}}
- for(const l of S.limbs){if(l.d!='thorn'||!l.w||l.rest||!healthy(l)||(l.rapCd||0)>time)continue;const p=l.w.find(p=>tail(p,6));if(p){l.rapCd=time+.45;dmg+=power(l)*2;at=p}}
- if(off&&!dmg){pop(off[0],off[1],4,'#d8cf8e',120);if((R.pinged||0)<time){R.pinged=time+2.5;float(off[0],off[1]-20,'Thick hide','#d8cf8e')}}
- if(!dmg)return;S.rapHurt=(S.rapHurt||0)+dmg;R.hit=.12;if(!(R.feel>0)&&(P.x-R.x)*R.dir<-150)R.react=.5;R.feel=1.6;pop(at[0],at[1],6,'#ff8f8f',120);note(160,.07,.07,'square',90);if(R.ph=='prowl'||R.ph=='rest'&&R.sus<1){if(R.ph=='prowl')rapWake()}if(rapLeft()<=0)rapFall()}
-function rapFall(){const R=RX;S.rapDead=1;R.ph='leave';R.t=0;R.dir=-1;R.kick=R.crouch=R.lift=0;rapRoar();toast('You brought down the raptor!',1);for(let i=0;i<80;i++){const a=random()*T,v=60+random()*220;food.push({k:'meat',x:R.x+random()*240-60,y:40+random()*100,vx:cos(a)*v,vy:sin(a)*v*.4,v:40,r:7,l:90})}save()}
+/* hide: the head is hardness 10, the underbelly 12, everything else 15. Every level your weapon is short takes a tenth off;
+   level with it or up to five over does full damage, and each further five adds a tenth */
+const hideMult=(L,H)=>L<H?max(0,1-(H-L)*.1):1+.1*max(0,floor((L-H-1)/5));
+function rapStruck(){if(RX.ph=='thrash'){RX.hit=0;return}const R=RX,[hx,hy]=rapHead(),torso=rapAt(R.x+40,-105),legs=[[R.x-20,40,60],[R.x+70,40,60],[R.x+30,140,55]].map(([a,b,r])=>[...rapAt(a,b),r*RS]);
+ const hide=(p,pad)=>{const x=p[0],y=p[1],in_=(a,b,r)=>dist(x,y,a,b)<r+pad;
+  if(in_(hx+R.dir*25*RS,hy,70*RS))return 10;
+  if(in_(...torso,120*RS))return y>torso[1]+30*RS?12:15;
+  return legs.some(z=>in_(...z))||(R.tail||[]).some(z=>in_(...z))?15:0};
+ let dmg=0,at=null,weak=null;
+ const strike=(p,H,L,raw)=>{const m=hideMult(L,H);if(m<1&&(!weak||m<weak.m))weak={p,m,L,H};if(m>0){dmg+=raw*m;at=p;impact(p[0],p[1],raw*m)}};
+ /* a shot rock counts as hardness 10 */
+ for(const q of shots){const H=q.l>0&&hide([q.x,q.y],0);if(H){q.l=0;strike([q.x,q.y],H,10,q.d||28)}}
+ for(const l of S.limbs){if(!l.w||l.rest||!healthy(l)||(l.rapCd||0)>time||!(l.d=='thorn'||HARDPART[l.d]))continue;let p=null,H=0;for(const q of l.w){const h=hide(q,6);if(h&&(!H||h<H)){H=h;p=q}}if(!p)continue;l.rapCd=time+.45;strike(p,H,hardness(l),power(l)*(l.d=='thorn'?2:1))}
+ if((R.nipCd||0)<time){let used=0;const m=mouthPts().find(m=>hide(m,mouthR()));if(m){used=1;strike(m,hide(m,mouthR()),tooth('h'),biteDmg())}
+  for(const l of S.limbs){if(!l.w||l.rest||l.d=='thorn'||!healthy(l))continue;const j=(l.ad||[]).indexOf('pincer');if(j<0)continue;const p=l.w.find(p=>hide(p,14));if(p){used=1;strike(p,hide(p,14),adHard(l,j),biteDmg());break}}
+  if(used)R.nipCd=time+.4}
+ if(weak&&(R.pinged||0)<time){R.pinged=time+2.5;float(weak.p[0],weak.p[1]-20,weak.m>0?`Hide ${weak.H}, yours ${weak.L}: ${round(weak.m*100)}%`:`Too hard! Needs more than ${weak.H-10}`,'#d8cf8e');if(!(weak.m>0))pop(weak.p[0],weak.p[1],4,'#d8cf8e',120)}
+ if(!dmg)return;S.rapHurt=(S.rapHurt||0)+dmg;R.hit=.18;shake=max(shake,.2);navigator.vibrate?.(25);if(!(R.feel>0)&&(P.x-R.x)*R.dir<-150)R.react=.5;R.feel=1.6;pop(at[0],at[1],6,'#ff8f8f',120);note(160,.07,.07,'square',90);if(R.ph=='prowl')rapWake();if(rapLeft()<=0)rapFall()}
+function rapFall(){const R=RX;S.rapDead=1;R.ph='leave';R.t=0;R.dir=-1;R.kick=R.crouch=R.lift=0;rapRoar();toast('You brought down the raptor! 50,000 protein and 25,000 calcium.',1);for(let i=0;i<100;i++){const a=random()*T,v=60+random()*220;food.push({k:'bag',m:{p:500,f:0,c:250},x:R.x+random()*240-60,y:40+random()*100,vx:cos(a)*v,vy:sin(a)*v*.4,v:1,r:8,l:900,wait:1})}save()}
 /* small harmless things in the shallows; nothing that bites follows you up there */
 function shallowTick(dt){if(!RX&&!FL&&P.x>-5500&&S.rtun){for(const k in S.rtun)delete S.tun?.[k];delete S.rtun;save()}if(P.x>=SHALLOW+2600)return;crit=crit.filter(c=>!(c.x<SHALLOW&&c.k!='anchovy'));
  if((shT-=dt)>0)return;shT=.8;const v=view(),n=k=>crit.filter(c=>c.k==k).length;
@@ -1410,7 +1425,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
 
 function rapStart(){keepCopy('Before the raptor');RX={ph:'roar',t:0,first:true,mad:false,dir:1,x:P.x-2400,lift:0,hx:450,hy:-600,open:0,step:0,len:3,crouch:0,kick:0,sus:0,lost:0};S.st=stMax();P.winded=false}
 function rapRoar(){shake=max(shake,.7);[95,70,55].forEach((f,i)=>setTimeout(()=>note(f,.7,.16,'sawtooth',f*.6),i*110));navigator.vibrate?.([80,40,160])}
-function rapTick(dt){shallowTick(dt);
+function rapTick(dt){shallowTick(dt);if(started&&!S.rapDead&&S.rapHurt>0&&(!RX||rapCalm()))S.rapHurt=max(0,S.rapHurt-dt*RAPHP/1800);
  if(!RX){rapWait-=dt;if(S.rapDead||!started||dead||ws||dc||inside()||P.tube||P.entering||P.ride)return;
   if(!S.rapN){if(rapWait<0&&P.x<RAPTRIG)rapStart()}
   /* once met, it walks its patch */
@@ -1460,9 +1475,9 @@ function tossStep(dt){const F=FL;F.t+=dt;const u=min(1,F.t/F.dur),k=u*u*(3-2*u),
  P.x=x;P.y=y;P.vx=P.vy=0;P.inv=1.5;P.air=false;P.a+=dt*14;P.trail.forEach(q=>{q.x=x;q.y=y});for(const l of S.limbs){for(const p of l.w||[]){p[0]+=dx;p[1]+=dy}l.pw=null}
  if(u>=1){P.a=0;pop(x,y,30,'#fff',160);shake=.5;note(120,.3,.12,'sine',50);FL=null;toast(F.msg,1);save()}}
 /* the beast itself, drawn feet in the shallows */
-function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x)-4+sink,hx=x+R.hx/RS,hy=foot+(rapHead()[1]-foot)/RS,hipY=-90+(R.crouch||0)*55+sink,sw=sin(R.step)*(R.walk||R.ph=='chase'||R.ph=='charge'||R.ph=='leave'?1:0),skin=R.hit>0?(R.mad?'#a9685a':'#7da566'):R.mad?'#7d4535':'#5b8448',dark=R.mad?'#55291f':'#3b5c33',belly=R.mad?'#cf9a80':'#cfc593',claw_='#eee3c8';
+function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x)-4+sink,hx=x+R.hx/RS,hy=foot+(rapHead()[1]-foot)/RS,hipY=-90+(R.crouch||0)*55+sink,sw=sin(R.step)*(R.walk||R.ph=='chase'||R.ph=='charge'||R.ph=='leave'?1:0),skin=R.hit>.08?'#eaffd9':R.hit>0?'#8fbc74':'#5b8448',dark='#3b5c33',belly='#cfc593',claw_='#eee3c8';
  const world=g.getTransform();let eye=null;
- g.save();g.translate(0,-(R.lift||0));g.translate(x,foot);g.scale(RS*R.dir,RS);g.translate(-x,-foot);g.lineJoin=g.lineCap='round';g.globalAlpha=R.ph=='leave'?clamp(3.5-R.t,0,1):1;
+ g.save();g.translate(R.hit>0?sin(time*90)*9*R.hit/.18:0,-(R.lift||0));g.translate(x,foot);g.scale(RS*R.dir,RS);g.translate(-x,-foot);g.lineJoin=g.lineCap='round';g.globalAlpha=R.ph=='leave'?clamp(3.5-R.t,0,1):1;
  const spin=R.ph=='turn'?max(.3,abs(cos(Math.PI*min(1,R.t/TURN)))):1;g.translate(x+RAPPIVOT,0);g.scale(spin,1);g.translate(-x-RAPPIVOT,0);
  /* one outline round several shapes: ink them all, then fill them all, so there are no seams */
  const blob=(ps,fill)=>{g.strokeStyle=INK;g.lineWidth=13;for(const p of ps)g.stroke(p);g.fillStyle=fill;for(const p of ps)g.fill(p)};
@@ -1504,7 +1519,7 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
  g.save();g.rotate(-o*.5);for(let i=0;i<8;i++)tooth_(6+i*15.5,14-i*.4,i%2?18:28,7);
  const skull=new Path2D;skull.moveTo(-70,-30);skull.quadraticCurveTo(-52,-70,0,-68);skull.quadraticCurveTo(24,-66,40,-52);skull.quadraticCurveTo(80,-46,120,-34);skull.quadraticCurveTo(148,-20,138,6);skull.quadraticCurveTo(130,17,108,13);skull.quadraticCurveTo(50,22,-20,16);skull.quadraticCurveTo(-55,28,-78,8);skull.closePath();line(skull,skin);
  g.strokeStyle=dark;g.lineWidth=6;g.beginPath();g.moveTo(48,-30);g.quadraticCurveTo(80,-24,108,-20);g.moveTo(-52,-8);g.quadraticCurveTo(-30,4,-6,0);g.stroke();
- g.beginPath();g.ellipse(-2,-36,15,11,.2,0,T);g.fillStyle=R.mad?RED:'#ffc21f';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();g.fillStyle=INK;g.beginPath();g.ellipse(2,-36,3.5,10,0,0,T);g.fill();
+ g.beginPath();g.ellipse(-2,-36,15,11,.2,0,T);g.fillStyle=R.mad||R.raged?RED:'#ffc21f';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();g.fillStyle=INK;g.beginPath();g.ellipse(2,-36,3.5,10,0,0,T);g.fill();
  const brow=new Path2D;brow.moveTo(-34,-58);brow.quadraticCurveTo(-4,-66,30,-38);brow.quadraticCurveTo(0,-46,-32,-44);brow.closePath();line(brow,dark);
  g.beginPath();g.ellipse(115,-17,7,4,.3,0,T);g.fillStyle=INK;g.fill();g.restore();
  g.restore();
@@ -1519,7 +1534,7 @@ function youRing(){if(!rapBusy()||ws||Z>.55||FL||RX.ph=='grab'||RX.ph=='thrash')
 function bossBar(){const R=RX;youRing();if(R?.ph=='thrash')return;if(!R||ws||rapCalm()||R.ph=='leave'&&!S.rapDead||FL||R.ph=='roar'&&R.first&&R.t<1.8)return;const fill=R.ph=='roar'&&R.first?min(1,(R.t-1.8)/1.4):1,w=W-48,x=24,y=176,k=max(0,rapLeft()/RAPHP)*fill;
  g.save();g.textAlign='center';g.textBaseline='middle';g.font='800 22px Rubik,sans-serif';g.lineWidth=6;g.strokeStyle=INK;g.fillStyle=R.mad?'#ff6b6b':'#fff';g.strokeText('THE RAPTOR',W/2,y-18);g.fillText('THE RAPTOR',W/2,y-18);
  if(R.ph=='chase'&&R.t<2.2){g.font='900 46px Rubik,sans-serif';g.lineWidth=9;g.fillStyle='#ffe278';const Y=y+90+sin(time*30)*3;g.strokeText('RUN!',W/2,Y);g.fillText('RUN!',W/2,Y);g.lineWidth=6}
- g.fillStyle=INK;g.fillRect(x-4,y-4,w+8,22);g.fillStyle='#4b5560';g.fillRect(x,y,w,14);g.fillStyle='#e63950';g.fillRect(x,y,w*k,14);g.fillStyle='#ffffff55';g.fillRect(x,y,w*k,5);g.restore()}
+ g.fillStyle=INK;g.fillRect(x-4,y-4,w+8,22);g.fillStyle='#4b5560';g.fillRect(x,y,w,14);R.shown=max(k,(R.shown??k)-.0025);g.fillStyle='#fff';g.fillRect(x,y,w*R.shown,14);g.fillStyle='#e63950';g.fillRect(x,y,w*k,14);g.fillStyle='#ffffff55';g.fillRect(x,y,w*k,5);g.restore()}
 /* at a fifth of your life: a slow red breathing at the edges */
 function lowPulse(){if(dead||!started||S.hp>hpMax()*.22)return;const u=.5+.5*sin(time*4.2),G=g.createRadialGradient(W/2,H/2,min(W,H)*.42,W/2,H/2,hypot(W,H)*.55);G.addColorStop(0,'rgba(200,0,30,0)');G.addColorStop(1,`rgba(200,0,30,${(.22+.26*u).toFixed(3)})`);g.fillStyle=G;g.fillRect(0,0,W,H)}
 function shoreBeds(x0,x1,y1){if(x0>=SOILX)return;
@@ -2270,6 +2285,7 @@ function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.ne
  if(!dc)bossBar();
  if(!dc)travelMarks();
  g.font='700 14px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const f of RX?.ph=='thrash'?[]:floats){if(f.hold>0){f.hold-=dt;f.x=P.x+f.dx;f.y=P.y-rad()-f.dy}else{f.l-=dt;if(!f.k)f.y-=dt*22}g.globalAlpha=clamp(f.l*2,0,1);const x=W/2+(f.x-cam.x)*Z,y=H/2+(f.y-cam.y)*Z;g.lineWidth=4;g.strokeStyle=INK;g.fillStyle=f.c;
+  if(f.star){const r=8+(.18-f.l)*110;g.beginPath();for(let i=0;i<16;i++){const a=i*T/16,d=i%2?r*.45:r;g[i?'lineTo':'moveTo'](x+cos(a)*d,y+sin(a)*d)}g.closePath();g.stroke();g.fill();continue}g.font=f.dmg?'900 21px Rubik,sans-serif':'700 14px Rubik,sans-serif';
   /* the letter keeps its place and the number grows to the left of it */
   const put=(t,at,al)=>{g.textAlign=al;g.strokeText(t,at,y);g.fillText(t,at,y)};if(f.k){put(`+${f.n}`,x,'right');put(f.unit,x+1,'left')}else put(f.s,x,'center')}g.textAlign='center';g.globalAlpha=1;floats=floats.filter(f=>f.l>0);
  /* the way to your nearest nest, however far */
