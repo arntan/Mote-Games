@@ -153,9 +153,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #stat.open{width:196px}#stat.open #zone{white-space:normal;font-size:15px}#stat.open #when,#stat.open #food,#stat.open #moon{display:block;font-size:12px}
 #nestbox{width:auto;min-width:74px;padding:5px 6px;background:#07263ac9;font-size:12px;top:122px}
 #nestbox b,#nestbox em{display:none}#nestbox s{margin:2px 0;font-size:12px;line-height:17px;gap:8px}#nestbox small{display:block;font-size:11px;text-align:center;opacity:.85}
-#wallbox{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 216px);z-index:3;width:78px;padding:5px 3px;border:0;border-radius:14px;background:#07263ac9;color:#fff;font:700 11px/13px system-ui;text-align:center}#wallbox[hidden]{display:none}#wallbox svg{display:block;margin:0 auto 2px}
+#wallbox{position:absolute;right:6px;top:calc(env(safe-area-inset-top,0px) + 216px);z-index:3;width:126px;padding:5px 3px;border:0;border-radius:14px;background:#07263ac9;color:#fff;font:700 11px/13px system-ui;text-align:center}#wallbox[hidden]{display:none}#wallbox svg{display:block;margin:0 auto 2px}
 #w-body .wside{display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0}#w-body .wside span{width:86px}#w-body .wside .wbar{flex:1;margin:0}#w-body .wside b{width:44px;text-align:right}
 #w-body .rgrid button.no{opacity:.45;background:#c3ccd3;color:#7a1020}
+#wallbox text{font:800 12px system-ui;text-anchor:middle}#wallbox polygon.bad{animation:wbad .7s infinite alternate}#wallbox polygon.hit{stroke:#fff;stroke-width:4;animation:wbad .2s infinite alternate}@keyframes wbad{to{opacity:.45}}
+#toast{z-index:6}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
@@ -287,8 +289,9 @@ const nestBounds=n=>{const rs=rooms(n),R=hr(n),x0=Math.min(...rs.map(q=>q.x))-R,
 function wallAt(x,y){let best=null,bd=1e9;S.nests.forEach((n,i)=>{if(n.b<1)return;rooms(n).forEach((q,r)=>{const d=Math.abs(dist(x,y,q.x,q.y)-q.R);if(d<bd){bd=d;best={n,i,r,a:atan2(y-q.y,x-q.x)}}})});return best}
 /* night attacks: next to nothing by the shallows, serious far out and deep */
 const siege=n=>clamp((danger(n.x,n.y)-1)*.9+.15,.15,3);
+const hitAt=new Map,struck=(n,k)=>time-(hitAt.get(n.x+':'+k)??-9)<1.6;
 function hurtWall(n,r,a,d,soft,who){const k=wallSide(n,r,a),m=whp(n)*(sideCounts(n)[k]||1),was=1-(n.dmg?.[k]||0)/m;n.dmg??={};n.br??={};n.dmg[k]=min(soft?m*.9:m,(n.dmg[k]||0)+d);const now=1-n.dmg[k]/m;
- n.log??={};const L=n.log[k]??={d:0,by:{},low:1};L.d+=d/m;L.low=min(L.low,now);const w=who||'Something in the dark';L.by[w]=(L.by[w]||0)+d;
+ if(!soft)hitAt.set(n.x+':'+k,time);n.log??={};const L=n.log[k]??={d:0,by:{},low:1};L.d+=d/m;L.low=min(L.low,now);const w=who||'Something in the dark';L.by[w]=(L.by[w]||0)+d;
  if(n.dmg[k]>=m&&!n.br[k]){n.br[k]=1;L.broke=1;if(!soft){toast(`Your wall broke open: ${SIDES[k].toLowerCase()}!`);note(90,.5,.12,'sawtooth',40);shake=max(shake,.4)}}
  else if(!soft)for(const t of[.5,.25])if(was>t&&now<=t){toast(`Nest wall ${SIDES[k].toLowerCase()} is at ${t*100}%.`);note(t<.3?150:210,.3,.09,'square',110)}}
 /* who hit which side last night */
@@ -560,7 +563,7 @@ function spawnCrit(k,x,y,D,night){const B=BEAST[k],m=night&&B.big?1.6:1,sc=night
  const size_=B.big||k=='whale'?1:.7+random()*.7;
  const c={k,x,y,a:random()*T,hp,m:hp,D,sc,R:B.R*sc,t:random()*9,cd:1,tm:0,hit:0,st:prey({k})?'eat':k=='ambush'?'wait':'wander',night,v:B.v,dmg:B.bite*(.8+D*.2)*m,in:-1};
  c.size=size_;c.R*=size_;c.hp*=size_**1.5;c.m=c.hp;c.dmg*=size_**.7;c.v*=1.15-.15*size_;
- if(night){c.hp*=5;c.m=c.hp;c.v*=1.45;c.dmg=max(c.dmg,hpMax()*.37)}else if(D>1.2&&B.bite){c.hp*=1.4;c.m=c.hp;c.dmg*=1.25}
+ if(night){c.hp*=3;c.m=c.hp;c.v*=1.25;c.dmg=max(c.dmg,hpMax()*.24)}else if(D>1.2&&B.bite){c.hp*=1.4;c.m=c.hp;c.dmg*=1.25}
  if(k=='mantis'){c.st='wait'}
  if(k=='ambush'||k=='mantis'){c.x=x;c.y=floorY(x)-12;c.hx=c.x;c.hy=c.y}
  if(k=='crab'){c.arms=[-.85,.85].map(a=>({a,hp:40+D*14,m:40+D*14,p:[],k:0}))}
@@ -864,7 +867,7 @@ function think(c,dt){const B=BEAST[c.k],ox=c.x,oy=c.y;if(c.kx||c.ky){c.x+=c.kx*d
  if((c.k!='ambush'&&c.k!='mantis')||c.st!='wait'){const fy=floorY(c.x)-c.R*.7;if(c.y>fy){c.y=fy;c.a=-abs(norm(c.a))||-.5}if(c.y<c.R&&!BEAST[c.k].air){c.y=c.R;c.a=abs(norm(c.a))}if(c.x<SHORE){c.x=SHORE;c.a=0}if(c.x<(WEST[c.k]??-1e9)){c.x=WEST[c.k];c.a=0;if(c.st=='hunt')c.st='wander'}}
  /* the wall holds, and shows it */
  if(!B.root&&!B.floor){const o=rockAt(c.x,c.y,c.R*.6);if(o){const u=(c.x-o.x)/(o.rx+c.R*.6),v=(c.y-o.y)/(o.ry+c.R*.6),d=hypot(u,v)||.01;c.x=o.x+u/d*(o.rx+c.R*.6);c.y=o.y+v/d*(o.ry+c.R*.6);c.a=atan2(v,u)}}
- c.nin=c.dawn?-1:nestAt(ox,oy);const[x,y]=c.dawn?[c.x,c.y]:side(c.x,c.y,c.nin,c.R,c.R);if(x!=c.x||y!=c.y){const w=c.nin<0&&hunter(c.k)&&wallAt(c.x,c.y);if(w){if((c.night||c.st=='charge')&&(c.wcd||0)<time){c.wcd=time+2.2;hurtWall(w.n,w.r,w.a,(B.bite||6)*(c.st=='charge'?2:1)*siege(w.n),false,B.n)}if(w.n.acid&&(c.acd||0)<time){c.acd=time+.7;c.hp-=5*w.n.acid;c.hit=.12;if(c.hp<=0)kill(c,false)}}if(c.night&&inside()||c.st=='charge')bulge(c.x,c.y,c.st=='charge'?30:BEAST[c.k].big?22:9);if(c.st=='charge'){c.st='daze';c.tm=2.6;shake=max(shake,.3)}c.x=x;c.y=y}
+ c.nin=c.dawn?-1:nestAt(ox,oy);const[x,y]=c.dawn?[c.x,c.y]:side(c.x,c.y,c.nin,c.R,c.R);if(x!=c.x||y!=c.y){const w=c.nin<0&&hunter(c.k)&&wallAt(c.x,c.y);if(w){if((c.night||c.st=='charge')&&(c.wcd||0)<time){c.wcd=time+2.2;hurtWall(w.n,w.r,w.a,(B.bite||6)*(c.st=='charge'?2:1)*siege(w.n)*.5,false,B.n)}if(w.n.acid&&(c.acd||0)<time){c.acd=time+.7;c.hp-=5*w.n.acid;c.hit=.12;if(c.hp<=0)kill(c,false)}}if(c.night&&inside()||c.st=='charge')bulge(c.x,c.y,c.st=='charge'?30:BEAST[c.k].big?22:9);if(c.st=='charge'){c.st='daze';c.tm=2.6;shake=max(shake,.3)}c.x=x;c.y=y}
  c.vx=(c.x-ox)/(dt||1);c.vy=(c.y-oy)/(dt||1);
  if(B.big&&!S.tips[c.k]&&dP<300)tip(c.k,{ram:'A Ram. Its shield blocks the front. Dodge the charge, then hit it while dazed or from behind.',crab:'A Clawback. Cut its claws off before you can hurt it.',urchin:'An Urchin. Keep off while the spines are out. Strike when they pull in.'}[c.k])}
 
@@ -1243,7 +1246,7 @@ function clock(dt){const was=S.t;S.t+=dt;const at=q=>was<q&&S.t>=q;
  if(at(DAY)){toast('The light is going. Get home.');note(220,1,.07,'triangle',110)}
  if(at(DAY+DUSK)){nightT=2;for(const n of S.nests)delete n.log;toast(`Night, ${moon()[0].toLowerCase()}. What hunts now is worth more if you can kill it.`);[147,98,65].forEach((f,i)=>setTimeout(()=>note(f,1.3,.11,'sawtooth',f*.85),i*300))}
  if(S.t>=LEN)dawn()}
-function dawn(){for(const n of S.nests)if(!(n.b<1)&&dist(n.x,n.y,P.x,P.y)>1500){const d=siege(n)*90-wrg(n)*30,sec=sections(n);if(d>0)for(let k=0;k<2;k++){const[r,a]=pick(sec);hurtWall(n,r,a,d,true)}}S.t=0;S.day++;for(const c of crit)if(c.night){c.dawn=time;c.fed=0;c.snack=null}let h=0;for(const b of S.babies)if(!b.ready){b.ready=1;h++}
+function dawn(){for(const n of S.nests)if(!(n.b<1)&&dist(n.x,n.y,P.x,P.y)>1500){const d=siege(n)*45-wrg(n)*30,sec=sections(n);if(d>0)for(let k=0;k<2;k++){const[r,a]=pick(sec);hurtWall(n,r,a,d,true)}}S.t=0;S.day++;for(const c of crit)if(c.night){c.dawn=time;c.fed=0;c.snack=null}let h=0;for(const b of S.babies)if(!b.ready){b.ready=1;h++}
  toast(h?`Day ${S.day}. ${h>1?'Your eggs have':'Your egg has'} hatched.`:`Day ${S.day}`);[392,494,587,784].forEach((f,i)=>setTimeout(()=>note(f,.5,.05),i*140));save();nightReport()}
 function nightReport(){const i=S.nests.findIndex(n=>Object.values(n.log||{}).some(L=>L.broke));if(i<0||dead)return;const n=S.nests[i];sheet(`<h2>Your wall was broken</h2><p>${S.nests.length>1?`Nest ${i+1}. `:''}Here is what hit it last night.</p>`+report(n).map(q=>`<p><b style="color:${icol(q.broke?0:q.low)}">${q.n}: ${q.broke?'broke open':'down to '+ceil(q.low*100)+'%'}</b><br>${q.by}</p>`).join('')+`<div class="row"><button class="go" data-a="close">OK</button></div>`)}
 
@@ -1494,7 +1497,7 @@ function nestDraw(n,i){const R=hr(n);const col=HUES[n.c],rs=rooms(n),built=n.b<1
 function wallMarks(){S.nests.forEach(n=>{const hurt_=Object.keys(n.dmg||{}).length;if(n.b<1||!(hurt_||isNight())||dist(n.x,n.y,P.x,P.y)>1500)return;
  const rs=rooms(n),R=hr(n),sec=sections(n),sl=sideList(n),c=nestBounds(n);
  g.save();g.translate(W/2,H/2);g.scale(Z,Z);g.translate(-cam.x,-cam.y);g.lineCap='butt';
- for(const[r,a,s]of sec){const q=sl.find(q=>q.s==s),o=rs[r],h=T/SEC/2;for(const[w,col,t]of[[11,INK,0],[7,q.open?'rgba(255,59,92,.45)':wcol(q.left),.015]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(o.x,o.y,R+22,a-h+t,a+h-t);g.stroke()}}
+ for(const[r,a,s]of sec){const q=sl.find(q=>q.s==s),o=rs[r],h=T/SEC/2;const bad=q.open||q.left<.5,p=bad?3+3*sin(time*8):0,hit=struck(n,s)&&sin(time*22)>0;for(const[w,col,t]of[[11+p,INK,0],[7+p,hit?'#fff':q.open?'rgba(255,59,92,.6)':wcol(q.left),.015]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(o.x,o.y,R+22,a-h+t,a+h-t);g.stroke()}}
  if(hurt_){g.font=`800 ${15/Z}px system-ui`;g.textAlign='center';g.textBaseline='middle';for(const q of sl){if(q.left>.995&&!q.open)continue;const t=-Math.PI/2+q.s*T/6;let far=0;for(const[r,a,s]of sec)if(s==q.s){const o=rs[r];far=max(far,(o.x+cos(a)*o.R-c.cx)*cos(t)+(o.y+sin(a)*o.R-c.cy)*sin(t))}
    const txt=q.open?'OPEN':ceil(q.left*100)+'%',w=g.measureText(txt).width+14/Z,hw=W/2/Z-w/2-4,x=clamp(c.cx+cos(t)*(far+48),cam.x-hw,cam.x+hw),y=c.cy+sin(t)*(far+48);g.fillStyle=INK;g.beginPath();g.roundRect(x-w/2,y-11/Z,w,22/Z,11/Z);g.fill();g.fillStyle=wcol(q.open?0:q.left);g.fillText(txt,x,y+1/Z)}}
  g.restore()})}
@@ -1940,12 +1943,12 @@ $('#d-c').onclick=e=>{const b=e.target.closest('button');if(b){S.nests[P.in].c=+
 
 /* ---------- Screen ---------- */
 let wallSig='';
-/* a six-sided gauge: each wedge is that side of your wall */
-function wallHud(){const e=$('#wallbox');let n=null;if(!ws&&!dc&&!dead){const[m,d]=nearNest();if(!(m.b<1)&&(inside()?isNight()||Object.keys(S.nests[P.in].dmg||{}).length:Object.keys(m.dmg||{}).length&&d<1500))n=inside()?S.nests[P.in]:m}
+/* a six-sided gauge: each wedge is that side of your wall, with what is left of it */
+function wallHud(){const e=$('#wallbox');let n=null;if(!ws&&!dc&&!dead){const[m,d]=nearNest();if(inside())n=S.nests[P.in];else if(!(m.b<1)&&Object.keys(m.dmg||{}).length&&d<1500)n=m}
  e.hidden=!n;if(!n)return;const sl=sideList(n),low=sl.reduce((a,q)=>(q.open?-1:q.left)<(a.open?-1:a.left)?q:a,sl[0]),fine=low.left>.995&&!low.open;
- const sig=sl.map(q=>q.open?'x':ceil(q.left*50)).join()+inside();if(sig==wallSig)return;wallSig=sig;
- const pt=(a,r)=>`${(40+cos(a)*r).toFixed(1)},${(40+sin(a)*r).toFixed(1)}`;
- e.innerHTML=`<svg viewBox="0 0 80 80" width="64" height="64">${sl.map(q=>{const t=-Math.PI/2+q.s*T/6,a=t-T/12+.05,b=t+T/12-.05;return`<polygon points="${pt(a,38)} ${pt(b,38)} ${pt(b,17)} ${pt(a,17)}" fill="${q.open?'#07263a':wcol(q.left)}" stroke="${q.open?'#ff3b5c':'none'}" stroke-width="3"/>`}).join('')}</svg><small style="color:${wcol(low.open?0:low.left)}">${fine?'Wall full':low.n+'<br>'+(low.open?'OPEN':ceil(low.left*100)+'%')}</small>`}
+ const sig=sl.map(q=>(q.open?'x':ceil(q.left*100))+(struck(n,q.s)?'!':'')).join();if(sig==wallSig)return;wallSig=sig;
+ const pt=(a,r)=>`${(60+cos(a)*r).toFixed(1)},${(60+sin(a)*r).toFixed(1)}`,any=sl.some(q=>struck(n,q.s));
+ e.innerHTML=`<svg viewBox="0 0 120 120" width="116" height="116">${sl.map(q=>{const t=-Math.PI/2+q.s*T/6,a=t-T/12+.03,b=t+T/12-.03,bad=q.open||q.left<.5;return`<polygon class="${struck(n,q.s)?'hit':bad?'bad':''}" points="${pt(a,58)} ${pt(b,58)} ${pt(b,20)} ${pt(a,20)}" fill="${q.open?'#ff3b5c':wcol(q.left)}"/><text x="${(60+cos(t)*38).toFixed(1)}" y="${(64+sin(t)*38).toFixed(1)}" fill="${q.open||q.left<=.3?'#fff':'#07263a'}">${q.open?'OPEN':ceil(q.left*100)}</text>`}).join('')}</svg><small style="color:${wcol(low.open?0:low.left)}">${fine?'Wall full':(any?'Under attack<br>':'')+low.n+': '+(low.open?'OPEN':ceil(low.left*100)+'%')}</small>`}
 function hud(){if(!P)return;wallHud();const set=(q,t)=>{const e=$(q);if(e.textContent!=t)e.textContent=t};
  set('#zone',zone(P.x));set('#when',`Day ${S.day}\n${depthM(P.y)} m deep, ${landM(P.x)} m from land`);set('#moon',moon()[0]);const hp=max(0,ceil(S.hp)),en=ceil(S.cal);$('#hp i').style.width=hp/hpMax()*100+'%';$('#hp').className=hp<hpMax()*.35?'low':'';set('#hp b',`Life ${hp}`);$('#en i').style.width=S.cal/calMax()*100+'%';$('#en').className=S.cal<25?'low':'';set('#en b',$('#stat').classList.contains('open')?`Calories ${en}  (-${cps(upkeep())}/s)`:`Cal ${en} · -${cps(upkeep())}/s`);$('#st i').style.width=S.st/stMax()*100+'%';set('#st b','Stamina');
  const raw=total(S.carry)+rk(),cap=max(belly(),raw);document.querySelectorAll('#bl i').forEach((e,i)=>e.style.width=S.carry['pfc'[i]]/cap*100+'%');set('#bl b',`Belly ${round(min(raw,belly()))} of ${belly()}`+(sackFood()>=1?`, pouch ${round(sackFood())}`:'')+(rk()>=1||S.haul?`, rocks ${floor(rk())}${S.haul?` +${floor(S.haul)}`:''}`:''));
@@ -1971,7 +1974,7 @@ $('#b-repair').onclick=()=>{wake();begin();if(!inside())return;const c=repairCos
 $('#b-fire').onclick=()=>{wake();begin();S.fire=S.fire===false;save();hud()};
 $('#b-eat').onclick=()=>{wake();begin();if(inside())P.meal=!P.meal};
 
-$('#nestbox').onclick=()=>openWork('nest');$('#stat').onclick=e=>{if(!e.target.closest('button'))$('#stat').classList.toggle('open')};
+$('#nestbox').onclick=$('#wallbox').onclick=()=>openWork('nest');$('#stat').onclick=e=>{if(!e.target.closest('button'))$('#stat').classList.toggle('open')};
 $('#b-sleep').onclick=()=>{wake();if(!inside())return;if(!isNight())return;if(!sheltered())return toast('The wall is open. Fight them off until it mends.');P.nap=false;const left=LEN-S.t;bankIt();let need=upkeep()*left*.6,used=0;const from=min(need,S.cal);S.cal-=from;used=feed(calMax()-S.cal);if(S.cal>0)S.hp=min(hpMax(),S.hp+left*3);growTick(left*2);mendTick(left*2);dawn();toast(used>=1?`You slept. It cost ${round(used)} stored food.`:'You slept on an empty store.');hud()};
 
 /* ---------- Run ---------- */
