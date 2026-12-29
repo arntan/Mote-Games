@@ -605,7 +605,7 @@ function digging(dt){seeing();if(S.dig){S.tun=S.tun||{};for(const k in S.dig){co
   /* also whatever your sides would snag on, so a tunnel never pinches shut on you */
   if((dist(x,y,bx,by)>br&&!(lift&&dist(x,y,bx,by-15)<=br)&&!(dist(x,y,P.x,P.y)<=R+11&&(x-P.x)*cos(P.a)+(y-P.y)*sin(P.a)>-5))||S.tun?.[k])continue;const O=y<=baseY(x)&&rockBand(x,y);if(!O&&y+CELL/2<=baseY(x))continue;const B=O||bandAt(x,y);if(h<B.h){hard=B;continue}
   did=B;/* the middle of the bite goes first, so the face wears back evenly */
-  bitAt[k]=time;crumb[k]=(crumb[k]||0)+dt*crush*B.rate*clamp(1.7-dist(x,y,bx,by)/br,.6,1.6);if(crumb[k]>=1){delete crumb[k];(S.tun=S.tun||{})[k]=1;n++}}
+  bitAt[k]=time;crumb[k]=(crumb[k]||0)+dt*crush*(1+.2*min(10,h-B.h))*B.rate*clamp(1.7-dist(x,y,bx,by)/br,.6,1.6);if(crumb[k]>=1){delete crumb[k];(S.tun=S.tun||{})[k]=1;n++}}
  if(!did){if(hard&&(P.spent||0)<time){P.spent=time+1.4;float(P.x,P.y-R-16,`Too hard! Needs hardness ${hard.h}`,'#ffe278');tip('rock','Darker layers and harder rocks need harder crushing teeth, and give more calcium.');note(900,.07,.06,'square',500);pop(bx,by,5,hard.dust,110)}return}
  if((P.rg=(P.rg||0)+dt*did.ry)>=1){P.rg-=1;if(rk()<rockRoom()&&belly()-total(S.carry)-rk()>=1)S.rk=rk()+1;else S.haul=min(150,(S.haul||0)+1);float(bx,by-34,'+1 rock','#dfe6ea')}
  const rate=({1:.35,2:.45,3:.55,5:.7,8:.9,10:1,100:1.6}[did.h]||.35)*chewUp('c');/* harder ground is richer */
@@ -2564,7 +2564,7 @@ function buyInfo(b){const[a,k,j]=buyId(b.dataset.a),p=(b.dataset.a||'').split(':
   :a=='adhd'?(ad=='pincer'?'Harder: bites hurt it less.':'More HP: survives more damage.')
   :a=='tsp'?(k=='side'?'A spike on each side of the tentacle. Stabs on contact.':'A spike on the tentacle. Stabs on contact.'):a=='tipspike'?'A spike on this arm. Stabs on contact.'
   :a=='ad'?(k=='pincer'?ADD.pincer.d:k=='mouth'?'An extra mouth that eats what the arm reaches.':k=='shooter'?'Shoots rocks from your supply.':'Lights the dark around you.')
-  :a=='mouth'?(k=='out'?'Moves this mouth out to a new arm. It keeps its teeth.':{t:'Jaws swallow faster, bite harder and take a slightly wider bite, in food, soil and rock.',i:'Incisors eat protein faster.',g:'Grinders eat fibre faster.',h:`Crushers eat calcium faster, crack shells and bite harder rock and soil. Each level adds 1 hardness (your best now: ${hardest()}). The shore soil needs 10.`}[j]||'')
+  :a=='mouth'?(k=='out'?'Moves this mouth out to a new arm. It keeps its teeth.':{t:'Jaws swallow faster, bite harder and take a slightly wider bite, in food, soil and rock.',i:'Incisors eat protein faster.',g:'Grinders eat fibre faster.',h:`Crushers eat calcium faster, crack shells and bite harder rock and soil, and the further your teeth are above its hardness the faster you eat it. Each level adds 1 hardness (your best now: ${hardest()}). The shore soil needs 10.`}[j]||'')
   :a=='ftup'?'Jump straight from this nest to any nest joined by tube.':a=='tubespd'?`Travel through your tubes ${b.querySelector('small')?.textContent}.`:b.querySelector('em')?.textContent||'';
  const cost=[...b.querySelectorAll('s[data-n]')].map(x=>[x.dataset.q,+x.dataset.n]);return{name,d,cost}}
 function showInfo(b){const{name,d,cost}=buyInfo(b),short=cost.map(([q,n])=>[q,ceil(n-stockFor(q,b.dataset.a))]).filter(x=>x[1]>0);let t=$('#info');if(!t){t=document.createElement('div');t.id='info';t.setAttribute('role','status');document.body.append(t)}
