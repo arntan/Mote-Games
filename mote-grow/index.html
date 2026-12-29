@@ -167,8 +167,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #acts #b-diet::before,#acts #b-deco::before{width:17px;height:17px}
 #acts #b-diet::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3v7a2 2 0 004 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10'/%3E%3C/svg%3E")}
 #acts #b-travel{order:2;flex-direction:row;gap:6px;min-height:44px;min-width:0;padding:0 14px;border-width:1.5px;border-radius:22px;font-size:13px;font-weight:700;background:#17596b}
-#acts #b-travel::before{display:none}
-#tube{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 190px);display:flex;justify-content:center;gap:8px;pointer-events:none}#tube[hidden],.working #tube,.deco #tube{display:none}#tube button{pointer-events:auto;min-height:48px;padding:0 16px;border:2px solid #fff;border-radius:24px;background:#07263ae6;color:#fff;font-weight:800;font-size:14px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#acts #b-travel::before{display:none}#b-travel.far{background:#0f8f86;border-color:#ffe18c;color:#ffe18c;animation:bloom 1.8s ease-in-out infinite}@keyframes bloom{50%{box-shadow:0 0 0 6px #8fe3df66}}
+#tube{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 190px);display:flex;justify-content:center;gap:8px;pointer-events:none}#tube[hidden],.working #tube,.deco #tube,#tube button[hidden]{display:none}#tube #tube-io{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 150px);background:#0f7c86;min-height:52px;padding:0 20px;font-size:15px}#tube button{pointer-events:auto;min-height:48px;padding:0 16px;border:2px solid #fff;border-radius:24px;background:#07263ae6;color:#fff;font-weight:800;font-size:14px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #tmap{position:relative;height:250px;margin:6px 0;border-radius:16px;background:linear-gradient(#2a93b0,#12495f);overflow:hidden}#tmap svg{position:absolute;inset:0;width:100%;height:100%}#tmap polyline{fill:none;stroke:#cdf5ff;stroke-width:5px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}#box #tmap button{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;min-height:0;margin:0;padding:0;flex:none;border-radius:50%;border:3px solid #fff;background:#9a5312;color:#fff;font-weight:800;font-size:16px}#box #tmap button.here{background:#1c7c46;font-size:13px}
 .mtabs{display:flex;gap:8px;margin:0 0 10px}#box .mtabs button{flex:1;min-height:44px;margin:0;border-radius:22px;border:0;background:#e4edf1;color:var(--ink);font-weight:700}#box .mtabs button[aria-pressed=true]{background:var(--ink);color:#fff}#box button.cloudbtn{flex:0 0 100%;max-width:none;display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;background:#1666c5;border-color:#1666c5;color:#fff;text-align:left}.cloudbtn svg{flex:none}.cloudbtn b{display:block;font-size:17px}.cloudbtn small{display:block;font-size:12px;font-weight:500}
 #w-body s[data-n].lack{background:#fff!important;border:2px dashed;text-decoration:none}#w-body s.rp[data-n].lack{color:#c9334f!important;border-color:#c9334f}#w-body s.rf[data-n].lack{color:#2f8f3e!important;border-color:#2f8f3e}#w-body s.rc[data-n].lack{color:#7a5cc0!important;border-color:#7a5cc0}
@@ -184,11 +184,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #w-body .upart.app{margin-left:16px;border:0;border-left:5px solid #f4a11a;border-radius:6px 14px 14px 6px;background:#fff6e3}#w-body .upart.app>.ups button{background:#fff;border:1.5px solid #f0d9a8}#w-body .upart.on.app{box-shadow:0 0 0 2px var(--ink)}
 .newbox{margin:12px 0 6px;border:2.5px dashed #1c7c46;border-radius:16px;background:#e9f7ee;padding:8px}.newbox h5{margin:0 2px 8px;font-size:15px;color:#14603a}
 #w-body .newbox .ups button.add{background:#1c7c46;color:#fff;flex:1 1 96px;padding:7px 4px}.newbox .add i{display:block}.newbox .add .pi{width:28px;height:28px;margin:0}.newbox .add s{box-shadow:0 0 0 1.5px #fff}
+#w-body button{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}#w-body button.buying{background-image:linear-gradient(#24b3b066,#24b3b066);background-repeat:no-repeat;background-size:0 100%;animation:buyfill .55s linear forwards}@keyframes buyfill{to{background-size:100% 100%}}#info{position:fixed;left:16px;right:16px;max-width:420px;margin:auto;z-index:59;background:#08263a;color:#fff;border:2px solid #fff;border-radius:14px;padding:10px 12px;font-size:14px;text-align:center;pointer-events:none}#info[hidden]{display:none}#info b,#info span,#info i{display:block}#info b{font-size:16px}#info span{margin-top:4px}#info i{margin-top:6px;color:#ffe18c;font-weight:700;font-style:normal}#info s{text-decoration:none;border-radius:8px;padding:0 6px;margin:0 2px;font-weight:700;background:#444}#info s.rp{background:#c9334f}#info s.rf{background:#2f8f3e}#info s.rc{background:#7a5cc0}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
 <div id="pill" hidden></div><div id="toast" role="status"><span></span></div>
-<div id="tube" hidden><button id="tube-back">Hold to take back</button><button id="tube-stop">✕ Stop building</button></div><button id="wallbox" hidden aria-label="Nest wall health"></button><button id="b-fire" hidden></button><button id="nestbox" hidden></button>
+<div id="tube" hidden><button id="tube-back">Hold to take back</button><button id="tube-stop">✕ Stop building</button><button id="tube-io"></button></div><button id="wallbox" hidden aria-label="Nest wall health"></button><button id="b-fire" hidden></button><button id="nestbox" hidden></button>
 <div id="acts"><button id="b-eat" hidden>Eat</button><button id="b-shape" hidden>Shape new body</button><button id="b-repair" hidden></button><button id="b-sleep" hidden>Sleep till morning</button><button id="b-found" hidden>New nest here</button><button id="b-travel" hidden>Travel</button><button id="b-diet" hidden>Diet</button><button id="b-deco" hidden>Decorate</button><button id="b-work" hidden>Grow</button><button id="b-nest" hidden>Nest</button></div>
 <div id="ws"><div class="head"><h1 id="w-title">Grow</h1></div><div id="w-stats"></div><div id="w-plans"></div><div id="w-panel"><div id="w-tabs"><button data-a="tab:body">Body</button><button data-a="tab:mouth">Mouth</button><button data-a="tab:gut">Gut</button><button data-a="tab:limbs">Limbs</button></div><div id="w-body"></div><div id="w-foot"><button id="w-rush" hidden>Hold to rush</button><button id="w-done">Done</button></div></div></div>
 <div id="deco"><div class="head"><h1>Your nest</h1><div id="d-food"></div></div><div id="d-panel"><div id="d-msg" role="status"></div><div id="d-t"></div><div id="d-row"><button id="d-w"></button><button id="d-f"></button><div id="d-c"></div></div><button id="d-done">Done</button></div></div>
@@ -447,7 +448,7 @@ function moveLimbs(dt){orphans();
   if(isArm(l)){l.lag=ws?0:clamp((l.lag||0)+norm((l.pa??P.a)-P.a),-1,1)*Math.exp(-dt*4);l.pa=P.a}
   if(l.d=='tentacle'||l.d=='whip'){l.aim=(l.aim||0)+clamp((aim-(l.aim||0))*min(1,dt*2.5),-dt*.9,dt*.9);
    /* soft limbs trail behind a turn instead of snapping round with the body */
-   l.lag=ws?0:clamp((l.lag||0)+norm((l.pa??P.a)-P.a),-1.3,1.3)*Math.exp(-dt*4);l.pa=P.a}else l.aim=(l.aim||0)+(aim-(l.aim||0))*min(1,dt*4);l.fl=max(0,(l.fl||0)-dt);if(dt>0){l.pw=l.w;P.ldt=dt}l.w=limbPts(l,P.x,P.y,P.a,ws?null:nestAt(P.x,P.y),true);const busy_=carry.get(l);if(busy_){l.w=toMouth(l,l.w);l.until=time+.5;l.far=1;l.ease=time+1}if((l.d=='tentacle'||l.d=='whip'||(l.ease||0)>time)&&!l.on&&!ws&&!dc&&dt>0)flow(l,dt);else l.rel=null}}
+   l.lag=ws?0:clamp((l.lag||0)+norm((l.pa??P.a)-P.a),-1.3,1.3)*Math.exp(-dt*4);l.pa=P.a}else l.aim=(l.aim||0)+(aim-(l.aim||0))*min(1,dt*4);l.fl=max(0,(l.fl||0)-dt);if(dt>0){l.pw=l.w;P.ldt=dt}l.w=limbPts(l,P.x,P.y,P.a,ws?null:nestAt(P.x,P.y),true);const busy_=carry.get(l);if(busy_){l.w=toMouth(l,l.w);l.until=time+.5;l.far=1;l.ease=time+1}if((l.d=='tentacle'||l.d=='whip'||(l.ease||0)>time)&&!l.on&&!ws&&!dc&&dt>0)flow(l,dt);else l.rel=null;if((P.tube||P.ride?.lay)&&!ws&&!l.on&&l.w?.length)l.w=trailing(l)}}
 /* slack: the shape eases over in the body's own frame; turning leaves it behind, more the further out */
 function flow(l,dt){const n=l.w.length,soft=l.d=='tentacle'||l.d=='whip',busy=l.lash>0||carry.get(l),r=rAt(l.a)*.8,old=l.rel,turn=old&&old.length==n?norm(P.a-l.fa):0;
  let px=P.x+cos(P.a+l.a)*r,py=P.y+sin(P.a+l.a)*r,x=px,y=py;const now=[],lag=[];
@@ -497,7 +498,7 @@ function flash(d){hurtFx=min(1,max(hurtFx,.12+d/45+(1-S.hp/hpMax())*.25*min(1,d/
 const ARM={shell:{n:'Shell plating',red:v=>min(.6,.1+.1*v),q:'c',per:6,cost:v=>({c:round(30*1.6**v)})},skin:{n:'Tough skin',red:v=>min(.4,.08+.07*v),q:'p',per:4,cost:v=>({p:round(50*1.6**v)})}},ARMMAX=5,LAMP={p:80,f:60,c:30},NVIS={p:600,f:600,c:300},armHp=()=>60+40*(S.armor?.lv||0),regenCost=v=>({p:round(80*1.7**v),f:round(20*1.7**v)}),resCost=v=>({p:round(40*1.6**v),f:round(40*1.6**v)}),suckCost=v=>({p:round(30*1.6**v),f:round(30*1.6**v)});
 function armour(d){const A=S.armor;if(!A||(A.wear||0)>=armHp())return d;const took=d*ARM[A.t].red(A.lv);A.wear=min(armHp(),(A.wear||0)+took);if(A.wear>=armHp())toast(`Your ${ARM[A.t].n.toLowerCase()} is broken. Repair it at home.`);return d-took}
 const poisonHurt=(d,x,y)=>hurtMe(d*(1-.18*(S.resist||0)),x,y,true);
-function hurtMe(d,x,y,poison){if(dead||P.ride||P.inv>0||P.dash>0||inside()&&!raided(x,y))return;if(!poison)d=armour(d);if(isNight())d*=1+.15*max(0,moon()[1]-.6);S.hp-=d;P.inv=.6;flash(d);shake=max(shake,min(.5,d/50));note(140,.2,.09,'square',60);
+function hurtMe(d,x,y,poison){if(dead||P.ride||P.tube||P.inv>0||P.dash>0||inside()&&!raided(x,y))return;if(!poison)d=armour(d);if(isNight())d*=1+.15*max(0,moon()[1]-.6);S.hp-=d;P.inv=.6;flash(d);shake=max(shake,min(.5,d/50));note(140,.2,.09,'square',60);
  const a=atan2(P.y-y,P.x-x);P.vx+=cos(a)*200;P.vy+=sin(a)*200;pop(P.x,P.y,6,RED);if(S.hp<=0)die()}
 
 /* ---------- Food: your belly is safe, the rest trails in a sack ---------- */
@@ -640,7 +641,7 @@ function squirt(c){c.inkT=time+15;for(let i=0;i<5;i++)ink.push({x:c.x+random()*4
 function bulge(x,y,amp){const i=nestAt(x,y,70);if(i<0)return;const w=wallAt(x,y),rm=w.r,a=w.a,b=bulges.find(b=>b.i==i&&(b.r||0)==rm&&abs(norm(b.a-a))<.3);if(b){b.amp=max(b.amp,amp);b.t=1}else{bulges.push({i,r:rm,a,amp,t:1});note(60,.3,.1,'triangle',40)}}
 
 /* What can it bite: your sack, then your limbs, then you */
-function tryBite(c){if(P.ride||c.dawn||c.fed>time||c.cd>0||dead||inside()&&!raided(c.x,c.y))return false;const big=BEAST[c.k].big,reach=c.R*.75+4,R=sackR();
+function tryBite(c){if(P.ride||P.tube||c.dawn||c.fed>time||c.cd>0||dead||inside()&&!raided(c.x,c.y))return false;const big=BEAST[c.k].big,reach=c.R*.75+4,R=sackR();
  if(R){const q=sackPos();if(dist(c.x,c.y,q.x,q.y)<R+reach){c.cd=1.4;if(big){spill(sackFood(),q.x,q.y);pop(q.x,q.y,30,FOOD,220);shake=.5;note(80,.5,.14,'square',40);toast(`A ${BEAST[c.k].n} burst your sack!`)}else{spill(6+c.D*3,q.x,q.y);float(q.x,q.y-R,'Sack nipped',FOOD)}return true}}
  for(const l of S.limbs){if(!l.w||(resting(l)&&random()<.85))continue;for(let i=l.w.length-1;i>=0;i--)if(dist(c.x,c.y,l.w[i][0],l.w[i][1])<reach){c.cd=1.5;biteLimb(l,i,c.dmg*.9,BEAST[c.k].n,big&&c.night&&l.d!='plate');return true}}
  if(dist(c.x,c.y,P.x,P.y)<c.R+rad()){c.cd=1.3;hurtMe(c.dmg,c.x,c.y);return true}return false}
@@ -1128,12 +1129,12 @@ const up=e=>{if(ws)return wsUp(e);if(dc)return dcUp(e);if(!stick||e.pointerId!=s
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 addEventListener('keydown',e=>{if(busy())return;keys[e.key]=1;if(/^Arrow/.test(e.key))begin();if(e.key==' ')dash();});addEventListener('keyup',e=>delete keys[e.key]);
 const dashWait=()=>2.4-(sum('paddle',l=>star(l))?.4:0)-(sum('spring',l=>star(l))?.8:0);
-function dash(){if(P.dcd>0||busy()||sheltered()||S.st<15)return;const n=S.limbs.reduce((a,l)=>a+(l.d=='spring'?healthy(l)*mult(l):0),0),v=330+min(450,n*40);S.st-=15;P.dash=n?.32:.2;P.dcd=dashWait();P.vx=cos(P.a)*v;P.vy=sin(P.a)*v;note(240,.2,.06,'sine',n?700:420)}
+function dash(){if(P.tube||P.dcd>0||busy()||sheltered()||S.st<15)return;const n=S.limbs.reduce((a,l)=>a+(l.d=='spring'?healthy(l)*mult(l):0),0),v=330+min(450,n*40);S.st-=15;P.dash=n?.32:.2;P.dcd=dashWait();P.vx=cos(P.a)*v;P.vy=sin(P.a)*v;note(240,.2,.06,'sine',n?700:420)}
 function steer(){let x=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),y=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
  if(stick){x=(stick.x-stick.ox)/44;y=(stick.y-stick.oy)/44}
  if(x||y){idle=0;const d=hypot(x,y);return d<.12?[0,0]:d>1?[x/d,y/d]:[x,y]}
  if(stick){idle=0;return[0,0]}
- if(idle<1.5||!started||inside())return[0,0];
+ if(idle<1.5||!started||inside()||P.tube)return[0,0];
  /* let go and it grazes about on its own, keeping clear of hunters */
  let ax=0,ay=0;for(const c of crit)if(hunter(c.k)){const d=dist(c.x,c.y,P.x,P.y)||1;if(d<200){ax+=(P.x-c.x)/d*(1.6-d/200);ay+=(P.y-c.y)/d*(1.6-d/200)}}
  const[n,nd]=nearNest();if(dark()>.1&&nd<FAR){ax+=(n.x-P.x)/nd;ay+=(n.y-P.y)/nd}else{let b,bd=300;for(const f of food){if(!edible(f))continue;const d=dist(f.x,f.y,P.x,P.y);if(d<bd){bd=d;b=f}}if(b){ax+=(b.x-P.x)/(bd||1)*.6;ay+=(b.y-P.y)/(bd||1)*.6}}
@@ -1164,13 +1165,13 @@ function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||s
  /* drag far to go fast; do it too long and you are winded until you catch your breath */
   const far=stick&&hypot(stick.x-stick.ox,stick.y-stick.oy)>70;
   if(S.st<=1)P.winded=true;else if(!far&&!keys.Shift&&S.st>stMax()*.15)P.winded=false;
-  const running=(far||keys.Shift)&&!P.winded&&!inside()&&hypot(P.vx,P.vy)>20;S.st=clamp(S.st+dt*(running?-20:S.cal<25?6:14),0,stMax());
+  const running=(far||keys.Shift)&&!P.winded&&!inside()&&!P.tube&&hypot(P.vx,P.vy)>20;S.st=clamp(S.st+dt*(running?-20:S.cal<25?6:14),0,stMax());
  
  const[sx,sy]=steer(),spd=speed()*(1-min(.3,sackFood()/900))*(S.cal<25?.65:1)*(running?1.7:1),k=1-Math.exp(-dt*(P.dash>0?1:6));
  P.vx+=(sx*spd-P.vx)*k;P.vy+=(sy*spd-P.vy)*k;let nx=P.x+P.vx*dt,ny=P.y+P.vy*dt;
  nx=max(SHORE,nx);ny=max(ny,18);
  /* the wall opens for you, and only you */
- if(P.ride)rideStep(dt);else swimTo(nx,ny,dt);P.in=homeOf(P.x,P.y);layTick();
+ if(P.tube)tubeStep(dt,sx,sy);else if(P.ride)rideStep(dt);else swimTo(nx,ny,dt);P.in=P.tube?-1:homeOf(P.x,P.y);layTick();
  if(hypot(P.vx,P.vy)>12){const d=norm(atan2(P.vy,P.vx)-P.a);if(abs(d)>.04)P.spin=Math.sign(d);P.a+=d*min(1,dt*8*waterTurn())*(P.stiff>0?.12:1)*(Math.sign(d)==P.dragDir?1-.92*P.drag:1)}
  moveLimbs(dt);propSpikes();shooting(dt);moveSack(dt);
  /* healing is slow; a body burns energy all the time */
@@ -1179,8 +1180,8 @@ function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||s
   else{if(S.cal<25)tip('hungry','You are low on calories and slowing down. At zero you lose life.');if(!dead)S.hp=min(hpMax(),S.hp+dt*(inside()?(1.5+.8*(S.nests[P.in].lv||0))*(1+.25*(S.nests[P.in].lf||0))*(P.nap?2:1):.15+.2*(S.regen||0)))}}
  if(started)digest(dt);
  if(!inside())P.meal=false;
- if(!P.ride)digging(dt);if(under())tip('burrow','Down here nothing can find you. Burrows that join your bubble are part of your home.');
- regenShow(dt);if(inside()){if(!P.ride)homeTick(dt)}else if(!P.ride){graze(dt);floraTick(dt)}if(!sheltered()&&!P.ride){carryTick(dt);feeding(dt)}
+ if(!P.ride&&!P.tube)digging(dt);if(under())tip('burrow','Down here nothing can find you. Burrows that join your bubble are part of your home.');
+ regenShow(dt);if(inside()){if(!P.ride)homeTick(dt)}else if(!P.ride&&!P.tube){graze(dt);floraTick(dt)}if(!sheltered()&&!P.ride&&!P.tube){carryTick(dt);feeding(dt)}
  for(const f of food){f.l-=dt;if(f.wait>0)f.wait-=dt;if(f.vx||f.vy){const[x,y]=side(f.x+f.vx*dt,f.y+f.vy*dt,-1,2);f.x=x;f.y=min(y,floorY(x)-4);f.vx*=.96;f.vy*=.96}if(f.l<0)f.gone=true}
  for(const c of crit)if(!c.gone){if(c.venom>0){c.venom-=dt;c.hp-=c.vd*dt;if(c.hp<=0){kill(c,true);continue}}
   if(c.k=='zapper'&&!c.dawn){c.z=(c.z??3)-dt;c.zt=(c.zt||0)-dt;if(c.z<0){c.z=4;c.zt=.35;if(!sheltered()&&dist(c.x,c.y,P.x,P.y)<90+rad())hurtMe(c.night?c.dmg:10,c.x,c.y)}}
@@ -1286,17 +1287,17 @@ const tubeStock=L=>S.nests[L.a].store.p+S.pouch.p+S.carry.p;
 function drawStock(L,v){L.spent+=v;for(const src of[S.nests[L.a].store,S.pouch,S.carry]){const m=min(src.p,v);src.p-=m;v-=m}}
 /* the closest open water just outside this nest's wall */
 function wayOut(n){const rs=rooms(n);let best=null,bd=1e9;for(const q of rs)for(let k=0;k<36;k++){const a=k*T/36,x=q.x+cos(a)*(q.R+80),y=q.y+sin(a)*(q.R+80);if(y<20||stuckIn(x,y)||rs.some(o=>dist(x,y,o.x,o.y)<o.R+40))continue;const d=dist(x,y,P.x,P.y);if(d<bd){bd=d;best=[round(x),round(y)]}}return best||[round(n.x),round(n.y-hr(n)-80)]}
-function startLay(){const a=P.in,n=S.nests[a];if(S.lay)return;if((n.lv||0)<TUBE_LV)return wsSay('<b>A tube needs a level 3 nest to start from.</b>');S.lay={a,spent:0,pts:[[round(n.x),round(n.y)]]};if(tubeStock(S.lay)<1){delete S.lay;return wsSay('<b>You need protein to build a tube.</b>')}closeWork();P.ride={pts:[wayOut(n)],i:0,lay:1};toast('Building a tube. Swim it out: it joins the first other nest you reach.');save()}
+function startLay(){const a=P.in,n=S.nests[a];if(S.lay)return;if((n.lv||0)<TUBE_LV)return wsSay('<b>A tube needs a level 3 nest to start from.</b>');S.lay={a,spent:0,pts:[[round(n.x),round(n.y)]]};if(tubeStock(S.lay)<1){delete S.lay;return wsSay('<b>You need protein to build a tube.</b>')}closeWork();P.tube=null;P.ride={pts:[wayOut(n)],i:0,lay:1};toast('Building a tube. Swim it out: it joins the first other nest you reach.');save()}
 function stopLay(){if(!S.lay)return;S.nests[S.lay.a].store.p+=S.lay.spent;delete S.lay;save()}
 /* from a level 3 nest you simply appear there; from smaller ones you shoot along the tube */
-const TSPD=[1100,1600,2200,3000],tspdCost=()=>({p:200*2**(S.tubeSpd||0),f:80*2**(S.tubeSpd||0)});
+const TSPD=[520,700,900,1150],tspdCost=()=>({p:200*2**(S.tubeSpd||0),f:80*2**(S.tubeSpd||0)});
 const canJump=i=>(S.nests[i].lv||0)>=TUBE_LV;
-function jump(b){const n=S.nests[b],dx=n.x-P.x,dy=n.y-P.y;P.x=n.x;P.y=n.y;P.vx=P.vy=0;P.trail.forEach(q=>{q.x=P.x;q.y=P.y});for(const l of S.limbs){for(const p of l.w||[]){p[0]+=dx;p[1]+=dy}l.pw=null}cam.x=P.x;cam.y=P.y;P.in=b;S.home=b;P.meal=false;
+function jump(b){P.tube=null;const n=S.nests[b],dx=n.x-P.x,dy=n.y-P.y;P.x=n.x;P.y=n.y;P.vx=P.vy=0;P.trail.forEach(q=>{q.x=P.x;q.y=P.y});for(const l of S.limbs){for(const p of l.w||[]){p[0]+=dx;p[1]+=dy}l.pw=null}cam.x=P.x;cam.y=P.y;P.in=b;S.home=b;P.meal=false;
  toast(`You are at ${nestName(b)}.`);[660,880,1100].forEach((f,i)=>setTimeout(()=>note(f,.25,.05),i*70));save()}
 function travelMap(){const a=P.in;if(a<0)return;const all=S.nests.map((n,i)=>[n,i]).filter(([n,i])=>!(n.b<1)&&(i==a||tubePath(a,i)));
  const pts=all.map(([n])=>[n.x,n.y]).concat(...(S.routes||[]).map(r=>r.pts)),x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1])),X=x=>12+(x-x0)/(x1-x0||1)*76,Y=y=>15+(y-y0)/(y1-y0||1)*70;
  begin();sheet(`<h2>${canJump(a)?'Fast travel':'Go to'}</h2><div id="tmap"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${(S.routes||[]).map(r=>`<polyline points="${r.pts.map(([x,y])=>X(x).toFixed(1)+','+Y(y).toFixed(1)).join(' ')}"/>`).join('')}</svg>${all.map(([n,i])=>`<button data-a="${i==a?'close':'go:'+i}" class="${i==a?'here':''}" style="left:${X(n.x)}%;top:${Y(n.y)}%">${i==a?'You':i+1}${n.name?`<em>${esc(n.name)}</em>`:''}</button>`).join('')}</div><p class="sm">Shore is to the left. ${canJump(a)?'You will appear there at once.':'Fast travel needs a level 3 nest.'}</p><div class="row"><button data-a="close">Stay here</button></div>`)}
-function ride(b){const pts=tubePath(P.in,b);if(!pts)return;closeWork();if(canJump(P.in))return jump(b);P.ride={pts,i:0,b};[330,440,660].forEach((f,i)=>setTimeout(()=>note(f,.3,.05),i*90))}
+function ride(b){const pts=tubePath(P.in,b);if(!pts)return;closeWork();if(canJump(P.in))return jump(b);enterFrom(P.in,b)}
 function rideStep(dt){const q=P.ride;let go=(q.lay?420:TSPD[S.tubeSpd||0])*dt;const ox=P.x,oy=P.y;while(go>0&&q.i<q.pts.length){const[x,y]=q.pts[q.i],d=dist(P.x,P.y,x,y);if(d<=go){P.x=x;P.y=y;go-=d;q.i++}else{P.x+=(x-P.x)/d*go;P.y+=(y-P.y)/d*go;go=0}}
  P.vx=(P.x-ox)/(dt||1);P.vy=(P.y-oy)/(dt||1);if(hypot(P.vx,P.vy)>1)P.a=atan2(P.vy,P.vx);P.inv=max(P.inv,.3);
  if(q.i>=q.pts.length){P.ride=null;P.vx=P.vy=0;if(q.lay&&S.lay){const L=S.lay,end=q.pts[0];drawStock(L,min(tubeStock(L),dist(...L.pts[L.pts.length-1],...end)/TUBE_PX));L.pts.push(end)}save()}}
@@ -1304,17 +1305,19 @@ function rideStep(dt){const q=P.ride;let go=(q.lay?420:TSPD[S.tubeSpd||0])*dt;co
 const tubeNear=()=>!!S.lay&&S.lay.pts.some(([x,y])=>dist(x,y,P.x,P.y)<520);
 function tubeReel(){const L=S.lay;if(!P.reel||time<(P.reelAt||0))return;P.reelAt=time+.07;const a=L.pts.length>1?L.pts.pop():null;if(a){const back=min(L.spent,dist(...a,...L.pts[L.pts.length-1])/TUBE_PX);L.spent-=back;S.nests[L.a].store.p+=back}
  if(L.pts.length<2){S.nests[L.a].store.p+=L.spent;delete S.lay;P.reel=0;toast('The tube is all taken back.');save()}}
-function tubeBar(){const e=$('#tube'),show=!!S.lay&&!ws&&!dc&&!dead&&!paused&&(P.reel||tubeNear());e.hidden=!show;if(!show){if(P.reel)P.reel=0;return}const t=S.lay.off?'Resume building':'✕ Stop building',b=$('#tube-stop');if(b.textContent!=t)b.textContent=t}
+function tubeBar(){const e=$('#tube'),free=!ws&&!dc&&!dead&&!paused,show=free&&!!S.lay&&(P.reel||tubeNear());
+ let io='';if(free&&!S.lay&&!P.ride){if(P.tube)io='Exit tube';else if(S.routes?.length){const q=snapTube(P.x,P.y);if(q&&q.d<rad()+55)io='Enter tube'}}
+ const bio=$('#tube-io');bio.hidden=!io;if(io&&bio.textContent!=io)bio.textContent=io;$('#tube-stop').hidden=$('#tube-back').hidden=!show;e.hidden=!show&&!io;if(!show){if(P.reel)P.reel=0;return}const t=S.lay.off?'Resume building':'✕ Stop building',b=$('#tube-stop');if(b.textContent!=t)b.textContent=t}
 /* where two different tubes cross, they make a junction */
 function segX(a,b,c,d){const rx=b[0]-a[0],ry=b[1]-a[1],sx=d[0]-c[0],sy=d[1]-c[1],den=rx*sy-ry*sx;if(!den)return null;const t=((c[0]-a[0])*sy-(c[1]-a[1])*sx)/den,u=((c[0]-a[0])*ry-(c[1]-a[1])*rx)/den;return t>=0&&t<=1&&u>=0&&u<=1?{t,u,p:[a[0]+rx*t,a[1]+ry*t]}:null}
 let netKey='',net=null;
-function network(){const rs=S.routes||[],key=S.nests.length+':'+rs.map(r=>r.a+'-'+r.b+'-'+r.pts.length+'-'+r.pts[1]).join();if(key==netKey&&net)return net;netKey=key;
- const pt=[],adj=[],node=p=>{adj.push([]);return pt.push(p)-1},link=(i,j)=>{const d=dist(...pt[i],...pt[j]);adj[i].push([j,d]);adj[j].push([i,d])};
- const hub=S.nests.map(n=>node([n.x,n.y])),ids=rs.map(r=>r.pts.map(node)),cuts=rs.map(r=>r.pts.map(()=>[])),junc=[],pairs=[];
- for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const A=rs[i].pts,B=rs[j].pts;for(let a=1;a<A.length;a++)for(let b=1;b<B.length;b++){const x=segX(A[a-1],A[a],B[b-1],B[b]);if(!x)continue;const m=node(x.p);cuts[i][a].push([x.t,m]);cuts[j][b].push([x.u,m]);pairs.push([rs[i].a,rs[j].a]);
+function network(){const rs=S.routes||[],key=S.nests.length+':'+rs.map(r=>r.a+'-'+r.b+'-'+r.pts.length+'-'+r.pts[1]).join()+S.nests.map(n=>hr(n)+'/'+rooms(n).length);if(key==netKey&&net)return net;netKey=key;
+ const P_=rs.map(shown),pt=[],adj=[],node=p=>{adj.push([]);return pt.push(p)-1},link=(i,j)=>{const d=dist(...pt[i],...pt[j]);adj[i].push([j,d]);adj[j].push([i,d])};
+ const hub=S.nests.map(n=>node([n.x,n.y])),ids=P_.map(p=>p.map(node)),cuts=P_.map(p=>p.map(()=>[])),junc=[],pairs=[];
+ for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const A=P_[i],B=P_[j];for(let a=1;a<A.length;a++)for(let b=1;b<B.length;b++){const x=segX(A[a-1],A[a],B[b-1],B[b]);if(!x)continue;const m=node(x.p);cuts[i][a].push([x.t,m]);cuts[j][b].push([x.u,m]);pairs.push([rs[i].a,rs[j].a]);
    /* tubes leaving the same nest are not crossing there */
    if(S.nests.every(n=>dist(n.x,n.y,...x.p)>hr(n)*1.5)&&junc.every(q=>dist(...q,...x.p)>60))junc.push(x.p)}}
- rs.forEach((r,i)=>{for(let a=1;a<r.pts.length;a++){let last=ids[i][a-1];for(const[,m]of cuts[i][a].sort((p,q)=>p[0]-q[0])){link(last,m);last=m}link(last,ids[i][a])}link(hub[r.a],ids[i][0]);link(hub[r.b],ids[i][r.pts.length-1]);pairs.push([r.a,r.b])});
+ rs.forEach((r,i)=>{for(let a=1;a<P_[i].length;a++){let last=ids[i][a-1];for(const[,m]of cuts[i][a].sort((p,q)=>p[0]-q[0])){link(last,m);last=m}link(last,ids[i][a])}link(hub[r.a],ids[i][0]);link(hub[r.b],ids[i][P_[i].length-1]);pairs.push([r.a,r.b])});
  return net={pt,adj,hub,junc,pairs}}
 /* the shortest way through the tubes from one nest to another, or nothing */
 function tubePath(a,b){const{pt,adj,hub}=network(),D=pt.map(()=>1e12),from=[],done=[];D[hub[a]]=0;
@@ -1345,12 +1348,65 @@ function layTick(){const L=S.lay;if(!L||dead||P.ride?.lay)return;tubeReel();if(L
 /* tubes sit in the world, behind you and everything that swims */
 /* the tube you are building trails right behind your tail, from the first stroke */
 function liveTube(){const L=S.lay,last=L.pts[L.pts.length-1];if(L.off||P.reel||dead||tubeStock(L)<1)return L;const t=[P.x-cos(P.a)*rad(),P.y-sin(P.a)*rad()];return !P.ride?.lay&&dist(...t,...last)>300?L:{a:L.a,pts:[...L.pts,t],live:1}}
-function tubesDraw(x0,x1,y0,y1){const all=(S.routes||[]).concat(S.lay?[liveTube()]:[]);if(!all.length)return;g.save();g.lineJoin='round';
- for(const r of all){if(!r.pts.some(([x,y])=>x>x0-300&&x<x1+300&&y>y0-300&&y<y1+300))continue;g.save();g.beginPath();g.rect(x0-99,y0-99,x1-x0+198,y1-y0+198);for(const n of[S.nests[r.a],S.nests[r.b]].filter(n=>n&&!r.live))for(const q of rooms(n)){g.moveTo(q.x+q.R,q.y);g.arc(q.x,q.y,q.R,0,T)}g.clip('evenodd');
-  const path=()=>{g.beginPath();r.pts.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y))};g.lineCap='round';
-  for(const[w,c]of[[46,INK],[40,'rgba(205,245,255,.85)'],[32,'rgba(60,150,175,.75)']]){g.strokeStyle=c;g.lineWidth=w;path();g.stroke()}
-  g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=40;g.lineCap='butt';g.setLineDash([3,45]);path();g.stroke();g.setLineDash([]);g.restore()}
- if(S.routes?.length>1)for(const[x,y]of network().junc){dot(x,y,30,INK);dot(x,y,27,'rgba(205,245,255,.95)');dot(x,y,17,'#3c96af')}
+/* ---------- in the tube: you stay in until you tap Exit, steering along its shape ---------- */
+/* a tube is shown from wall to wall: it leaves a nest square to its side, never through the inside */
+const inRooms=(p,n,pad=4)=>rooms(n).some(q=>dist(p[0],p[1],q.x,q.y)<=q.R+pad);
+function trimEnd(pts,n){let i=0;while(i<pts.length&&inRooms(pts[i],n))i++;if(!i||i==pts.length)return pts;let a=pts[i-1],b=pts[i];for(let k=0;k<12;k++){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(inRooms(m,n))a=m;else b=m}
+ const q=rooms(n).reduce((x,y)=>abs(dist(...b,x.x,x.y)-x.R)<abs(dist(...b,y.x,y.y)-y.R)?x:y),d=dist(...b,q.x,q.y)||1,ux=(b[0]-q.x)/d,uy=(b[1]-q.y)/d,elbow=[b[0]+ux*46,b[1]+uy*46];
+ let rest=pts.slice(i);while(rest.length>1&&dist(...rest[0],...b)<80)rest=rest.slice(1);return[b,elbow,...rest]}
+const shownMemo=new WeakMap;
+function shown(r){const A=S.nests[r.a],B=S.nests[r.b],key=r.pts.length+':'+[A,B].map(n=>n?hr(n)+'/'+rooms(n).length:'').join(),m=shownMemo.get(r.pts);if(m?.key==key)return m.p;
+ let p=trimEnd(r.pts,A);if(B)p=trimEnd(p.slice().reverse(),B).reverse();shownMemo.set(r.pts,{key,p});return p}
+const tspdNow=()=>TSPD[S.tubeSpd||0];
+/* the nearest point on any tube, as a place in the network */
+function snapTube(x,y){const{pt,adj,hub}=network();let best=null,bd=1e9;adj.forEach((l,u)=>{if(hub.includes(u))return;for(const[v]of l){if(v<u||hub.includes(v))continue;const[ax,ay]=pt[u],[bx,by]=pt[v],dx=bx-ax,dy=by-ay,L=hypot(dx,dy);if(L<1)continue;const t=clamp(((x-ax)*dx+(y-ay)*dy)/L,0,L),d=dist(x,y,ax+dx/L*t,ay+dy/L*t);if(d<bd){bd=d;best={u,v,t}}}});return best&&{...best,d:bd}}
+const nodePos=q=>{const{pt}=network(),[ax,ay]=pt[q.u],[bx,by]=pt[q.v],L=dist(ax,ay,bx,by)||1;return[ax+(bx-ax)*q.t/L,ay+(by-ay)*q.t/L]};
+function moveTo(x,y){const dx=x-P.x,dy=y-P.y;P.x=x;P.y=y;P.vx=P.vy=0;P.trail.forEach(q=>{q.x=x;q.y=y});for(const l of S.limbs){for(const p of l.w||[]){p[0]+=dx;p[1]+=dy}l.pw=null}}
+function enterTube(q){if(!q||S.lay)return;for(const l of S.limbs)carry.delete(l);P.ride=null;P.tube={u:q.u,v:q.v,t:q.t,net:network()};moveTo(...nodePos(P.tube));cam.x=P.x;cam.y=P.y;P.in=-1;P.meal=false;stick=null;
+ toast('In the tube. Steer along it. Tap Exit tube to get out.');[330,440,660].forEach((f,i)=>setTimeout(()=>note(f,.25,.05),i*70))}
+/* from a nest: its one tube, or its middle so you can pick one by steering */
+function enterFrom(a,toward){const{hub,adj,pt}=network(),h=hub[a],l=adj[h];if(!l.length)return;closeWork();
+ if(toward!=null){const path=tubePath(a,toward);if(path&&path.length>1){const v=l.find(([v])=>pt[v]==path[1])?.[0];if(v!=null)return enterTube({u:h,v,t:dist(...pt[h],...pt[v])})}}
+ if(l.length==1){const v=l[0][0],nx=adj[v].find(([w])=>w!=h);return enterTube(nx?{u:v,v:nx[0],t:1}:{u:h,v,t:l[0][1]})}
+ enterTube({u:h,v:l[0][0],t:0})}
+function tubeStep(dt,sx,sy){if(P.tube.net!==network()){const q=snapTube(P.x,P.y);if(!q){P.tube=null;return}P.tube={...q,net:network()}}
+ const{pt,adj,hub}=network(),q=P.tube,mag=min(1,hypot(sx,sy)),ox=P.x,oy=P.y;
+ if(mag>.15){const dx=sx/hypot(sx,sy),dy=sy/hypot(sx,sy),dot_=(a,b)=>{const L=dist(...pt[a],...pt[b]);return L<1?-2:((pt[b][0]-pt[a][0])*dx+(pt[b][1]-pt[a][1])*dy)/L};
+  /* a nest only carries you through its middle when there is another tube to reach */
+  const ways=(n,seen=[n])=>adj[n].flatMap(([m,d])=>seen.includes(m)||hub.includes(m)&&adj[m].length<2?[]:d<1?ways(m,[...seen,m]):[[n,m]]);
+  let budget=tspdNow()*mag*dt;for(let k=0;k<40&&budget>.01;k++){const L=dist(...pt[q.u],...pt[q.v]),c=dot_(q.u,q.v),end=c>0?L-q.t:q.t;
+   if(L>=1&&abs(c)>=.2&&end>.01){const step=min(budget,end);q.t+=c>0?step:-step;budget-=step;continue}
+   const node=q.t<=.01?q.u:q.t>=L-.01?q.v:null;if(node==null)break;let best=null,bv=.2;for(const[a,b]of ways(node)){const v=dot_(a,b);if(v>bv){bv=v;best=[a,b]}}if(!best)break;q.u=best[0];q.v=best[1];q.t=0}}
+ [P.x,P.y]=nodePos(q);P.vx=(P.x-ox)/(dt||1);P.vy=(P.y-oy)/(dt||1);if(hypot(P.vx,P.vy)>20)P.a=atan2(P.vy,P.vx);P.inv=max(P.inv,.3)}
+function exitTube(){const q=P.tube;if(!q)return;const{pt}=network();P.tube=null;
+ /* at a nest's door you step inside; anywhere else you slip out beside the tube */
+ for(const n of S.nests){if(n.b<1)continue;for(const r of rooms(n))if(dist(P.x,P.y,r.x,r.y)<r.R+70){const d=dist(P.x,P.y,r.x,r.y),k=min(d,max(0,r.R-70))/(d||1);moveTo(r.x+(P.x-r.x)*k,r.y+(P.y-r.y)*k);return save()}}
+ const L=dist(...pt[q.u],...pt[q.v])||1,nx=-(pt[q.v][1]-pt[q.u][1])/L,ny=(pt[q.v][0]-pt[q.u][0])/L,off=rad()+40;
+ const side=[1,-1].find(s=>!stuckIn(P.x+nx*off*s,P.y+ny*off*s)&&P.y+ny*off*s>20)||1;moveTo(P.x+nx*off*side,P.y+ny*off*side);save()}
+/* limbs stream out behind you in the narrow tube */
+function trailing(l){const r=rAt(l.a)*.8,cs=cos(P.a),sn=sin(P.a);let px=P.x+cos(P.a+l.a)*r,py=P.y+sin(P.a+l.a)*r,along=cos(l.a)*r,lat=sin(l.a)*r;
+ return l.w.map((p,i)=>{const len=hypot(p[0]-px,p[1]-py);px=p[0];py=p[1];along-=len;lat*=.78;const y=lat+sin(time*9-i*.8)*min(5,1+i);return[P.x+cs*along-sn*y,P.y+sn*along+cs*y]})}
+/* the tube itself: a soft membrane that ripples and swells around you */
+function tubeSkin(pts,x0,x1,y0,y1){const p=[];for(let i=1;i<pts.length;i++){const[ax,ay]=pts[i-1],[bx,by]=pts[i],n=max(1,round(dist(ax,ay,bx,by)/18));for(let k=i==1?0:1;k<=n;k++)p.push([ax+(bx-ax)*k/n,ay+(by-ay)*k/n])}
+ for(let pass=0;pass<3;pass++)for(let i=2;i<p.length-2;i++)p[i]=[(p[i-1][0]+p[i][0]*2+p[i+1][0])/4,(p[i-1][1]+p[i][1]*2+p[i+1][1])/4];
+ const swell=P.tube?max(5,rad()+7-23):0,L=[],R=[],N=[];let s=0;
+ p.forEach(([x,y],i)=>{const a=p[max(0,i-1)],b=p[min(p.length-1,i+1)],d=dist(...a,...b)||1,nx=-(b[1]-a[1])/d,ny=(b[0]-a[0])/d;if(i)s+=dist(x,y,...p[i-1]);
+  let w=23+2.5*sin(s*.05-time*2.6);if(swell){const q=dist(x,y,P.x,P.y);if(q<160)w+=swell*Math.exp(-q*q/3600)}
+  L.push([x+nx*w,y+ny*w]);R.push([x-nx*w,y-ny*w]);N.push([x,y,nx,ny,w,s])});
+ const see=([x,y])=>x>x0-90&&x<x1+90&&y>y0-90&&y<y1+90;
+ for(let i=1;i<p.length;i++){if(!see(p[i])&&!see(p[i-1]))continue;g.fillStyle='rgba(120,215,225,.42)';g.beginPath();g.moveTo(...L[i-1]);g.lineTo(...L[i]);g.lineTo(...R[i]);g.lineTo(...R[i-1]);g.closePath();g.fill()}
+ const line=(side,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();let on=false;side.forEach((q,i)=>{if(!see(p[i])){on=false;return}g[on?'lineTo':'moveTo'](...q);on=true});g.stroke()};
+ g.lineCap=g.lineJoin='round';line(L,INK,6);line(R,INK,6);line(L,'#bff3f0',2.5);line(R,'#bff3f0',2.5);line(N.map(([x,y,nx,ny,w])=>[x+nx*w*.55,y+ny*w*.55]),'rgba(255,255,255,.35)',4);
+ g.strokeStyle='rgba(210,250,245,.55)';g.lineWidth=3;g.beginPath();let next=40;N.forEach(([x,y,nx,ny,w,at])=>{if(at<next)return;next=at+56;if(!see([x,y]))return;const tx=ny,ty=-nx;g.moveTo(x+nx*w,y+ny*w);g.quadraticCurveTo(x+tx*11,y+ty*11,x-nx*w,y-ny*w)});g.stroke()}
+/* the mouth of a tube, sat flat against the nest wall */
+function collar(at,next){const a=atan2(next[1]-at[1],next[0]-at[0]);g.save();g.translate(...at);g.rotate(a);g.beginPath();g.ellipse(0,0,11,34,0,0,T);g.fillStyle='#8fe3df';g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke();g.beginPath();g.ellipse(2,0,5,21,0,0,T);g.fillStyle='#17566b';g.fill();g.restore()}
+function tubesDraw(x0,x1,y0,y1){const all=(S.routes||[]).concat(S.lay?[liveTube()]:[]);if(!all.length)return;g.save();
+ for(const r of all){const pts=shown(r);if(pts.length<2||!pts.some(([x,y])=>x>x0-300&&x<x1+300&&y>y0-300&&y<y1+300))continue;g.save();
+  /* one room at a time, so overlapping rooms stay clear */
+  for(const n of S.nests)for(const q of rooms(n)){if(q.x+q.R<x0||q.x-q.R>x1||q.y+q.R<y0||q.y-q.R>y1)continue;g.beginPath();g.rect(x0-99,y0-99,x1-x0+198,y1-y0+198);g.moveTo(q.x+q.R,q.y);g.arc(q.x,q.y,q.R,0,T);g.clip('evenodd')}
+  tubeSkin(pts,x0,x1,y0,y1);g.restore();
+  if(inRooms(pts[0],S.nests[r.a],8))collar(pts[0],pts[1]);const B=S.nests[r.b];if(B&&inRooms(pts[pts.length-1],B,8))collar(pts[pts.length-1],pts[pts.length-2])}
+ if(S.routes?.length>1)for(const[x,y]of network().junc){dot(x,y,30,INK);dot(x,y,27,'#8fe3df');dot(x,y,17,'#3c96af')}
  g.restore()}
 function travelMarks(){const X=x=>W/2+(x-cam.x)*Z,Y=y=>H/2+(y-cam.y)*Z;
  if(S.lay&&!ws&&!dead){const[ex,ey]=S.lay.pts[S.lay.pts.length-1],dx=X(ex)-W/2,dy=Y(ey)-H/2,k=min(1,(W/2-60)/(abs(dx)||1),(H/2-190)/(abs(dy)||1)),x=W/2+dx*k,y=H/2+dy*k-(k<1?0:rad()*Z+44),txt=`${S.lay.off?'Tube paused':'Building tube'}${k<1?' · '+spanM(dist(ex,ey,P.x,P.y)):''} · ${floor(tubeStock(S.lay))} P`;
@@ -1358,8 +1414,9 @@ function travelMarks(){const X=x=>W/2+(x-cam.x)*Z,Y=y=>H/2+(y-cam.y)*Z;
 function travelPanel(){const a=P.in,me=S.nests[a],ok=(me.lv||0)>=TUBE_LV,others=S.nests.map((n,i)=>[n,i]).filter(([n,i])=>i!=a&&!(n.b<1));
  let h=`<div class="upart"><b class="pn">Travel tubes${tubesInto(a)?`: ${tubesInto(a)} entering`:''}</b>`;
  if(others.length){h+='<div class="ups">'+others.map(([n,i])=>{const where=`${spanM(dist(n.x,n.y,me.x,me.y))} ${n.x<me.x?'toward the shore':'toward the deep'}`;
-   if(tubePath(a,i))return`<button data-a="ride:${i}"><b>${canJump(a)?'Fast travel':'Go'} to ${esc(nestName(i))}</b><small>${where}</small><small>Free</small></button>`;
+   if(canJump(a)&&tubePath(a,i))return`<button data-a="ride:${i}"><b>Fast travel to ${esc(nestName(i))}</b><small>${where}</small><small>Free</small></button>`;
    return''}).join('')+'</div>'}
+ if(tubesInto(a)&&!canJump(a))h+='<small>Swim into a tube mouth on the wall, or tap Enter tube. Fast travel needs level 3.</small>';
  h+=S.lay?`<div class="ups"><button data-a="laystop"><b>Take the tube down</b><small>From ${esc(nestName(S.lay.a))}</small><small>${floor(S.lay.spent)} protein back</small></button></div>`:`<div class="ups"><button data-a="lay"${ok?'':' disabled'}><b>Build quick tube</b><small>${ok?'Swim it out. Uses protein as it grows.':'Needs a level 3 nest'}</small></button></div>`;
  if((S.routes||[]).length){const v=S.tubeSpd||0,c=tspdCost();h+=v<TSPD.length-1?`<div class="ups"><button data-a="tubespd"><b>Faster tubes ${v+1}/${TSPD.length-1}</b><small>${round((TSPD[v+1]/TSPD[v]-1)*100)}% quicker</small><small>${c.p} protein, ${c.f} fibre</small></button></div>`:'<small>Tubes are at top speed.</small>'}
  return h+'</div>'}
@@ -1375,7 +1432,7 @@ function nightReport(){const i=S.nests.findIndex(n=>Object.values(n.log||{}).som
 const partText=b=>[b.limb?`a ${DES[b.limb.d].n.toLowerCase()} of ${b.limb.s.length} sections`:'',''].filter(Boolean).join(' and ')||'';
 function makeBaby(nest){const b={nest,ready:0,limb:null,gut:{p:min(1,S.gut.p),f:min(1,S.gut.f),c:min(1,S.gut.c)},size:max(0,bsize()-1)},l=S.limbs.some(q=>!q.on)&&pick(S.limbs.filter(q=>!q.on));
  if(l){const n=max(2,ceil(healthy(l)/2));b.limb={d:l.d,a:l.a,s:l.s.slice(0,n),t:max(0,l.t-1),e:max(0,(l.e||0)-1),k:0,ad:[]}}return b}
-function die(){if(dead)return;dead=true;delete S.lay;P.ride=null;S.hp=0;stick=null;pop(P.x,P.y,60,'#fff',240);spill(sackFood(),P.x,P.y);S.carry=zero();S.pouch=zero();S.res=zero();S.rk=S.haul=0;note(300,1.2,.1,'triangle',40);flash(60);
+function die(){if(dead)return;dead=true;delete S.lay;P.ride=null;P.tube=null;S.hp=0;stick=null;pop(P.x,P.y,60,'#fff',240);spill(sackFood(),P.x,P.y);S.carry=zero();S.pouch=zero();S.res=zero();S.rk=S.haul=0;note(300,1.2,.1,'triangle',40);flash(60);
  S.limbs=[];S.size=0;S.armor=null;S.suck=0;S.resist=0;S.regen=0;save();setTimeout(deathSheet,1400)}
 function deathSheet(){const bs=S.babies;if(!bs.length)return sheet(`<h2>Your line has ended</h2><p>There was no baby left to carry on. You lasted ${S.day} ${S.day>1?'days':'day'}, over ${S.life} ${S.life>1?'lives':'life'}.</p><div class="row"><button class="go" data-a="reset">Start a new line</button></div>`,true);
  sheet(`<h2>You died</h2><p>That body is gone. Your nests and stored food remain. Choose who you become.</p>`+bs.map((b,i)=>`<button class="card" data-baby="${i}"><b>${b.ready?'Hatchling':'Egg, hatching early'}</b><span>Born with one flipper${partText(b)?', '+partText(b):''}. ${esc(nestName(b.nest))}.</span></button>`).join(''),true)}
@@ -1389,7 +1446,7 @@ function spendN(c){if(!canN(c)){note(150,.15,.05,'square',110);wsSay(`<b>You nee
 const eggCost=()=>{const v=max(30,round(60*upkeep()));return{p:v,f:v}},foundCost=()=>{const e=eggCost();return{p:NESTCOST.p+e.p,f:NESTCOST.f+e.f}};
 const canAfford=c=>Object.keys(c).every(q=>S.carry[q]+S.pouch[q]>=c[q]);
 const canFound=c=>{const t=onTube();return Object.keys(c).every(q=>S.carry[q]+S.pouch[q]+(t?S.nests[t.r.a].store[q]:0)>=c[q])};
-function foundNest(){const cost=foundCost(),t=onTube();if(!canFound(cost))return toast(`A new nest and its egg cost ${price(cost)}, carried with you.`);const n=newNest(P.x);n.y=min(n.y,max(HR*.8,P.y));if(t){n.x=t.x;n.y=max(HR*.8,t.y)}n.b=0;n.egg=1;for(const q in cost){let need=cost[q];for(const src of[t&&S.nests[t.r.a].store,S.pouch,S.carry]){if(!src)continue;const m=min(src[q],need);src[q]-=m;need-=m}}S.nests.push(n);if(t)plugIn(S.nests.length-1);toast('Building your nest. Stay close.');note(220,.4,.06,'triangle',330);save()}
+function foundNest(){if(P.tube)P.tube=null;const cost=foundCost(),t=onTube();if(!canFound(cost))return toast(`A new nest and its egg cost ${price(cost)}, carried with you.`);const n=newNest(P.x);n.y=min(n.y,max(HR*.8,P.y));if(t){n.x=t.x;n.y=max(HR*.8,t.y)}n.b=0;n.egg=1;for(const q in cost){let need=cost[q];for(const src of[t&&S.nests[t.r.a].store,S.pouch,S.carry]){if(!src)continue;const m=min(src[q],need);src[q]-=m;need-=m}}S.nests.push(n);if(t)plugIn(S.nests.length-1);toast('Building your nest. Stay close.');note(220,.4,.06,'triangle',330);save()}
 function enter(){linkStores();P={x:S.x,y:S.y,vx:0,vy:0,a:-.2,inv:2,dash:0,dcd:0,swing:0,sid:0,trail:[],in:-1};P.in=nestAt(P.x,P.y);for(let i=0;i<4;i++)P.trail.push({x:P.x,y:P.y});shots=[];food=[];crit=[];bits=[];severed=[];ink=[];parts=[];floats=[];bulges=[];grass=new Map;flora=new Map;highs=new Map;P.held=0;dead=false;cam={x:P.x,y:P.y};for(let i=0;i<16;i++)addFood(true);moveLimbs(0)}
 const save=()=>{if(!S||!P)return;if(!dead){S.x=P.x;S.y=P.y}S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}};
 const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,pair:l.pair,bud:l.bud,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pm:l.pm,pose:l.pose,ad:l.ad||[],al:l.al||[],ah:l.ah,aat:l.aat,aside:l.aside,sm:l.sm,rest:l.rest,mm:l.mm}))});
@@ -1584,7 +1641,15 @@ function thing(k,x,y,c,q=g){const d=(X,Y,r,col)=>dot(x+X,y+Y,r,col,q),sw=sin(tim
 const wallR=(i,a,rm=0)=>{let r=hr(S.nests[i]);for(const b of bulges)if(b.i==i&&(b.r||0)==rm){const q=abs(norm(a-b.a));if(q<.55)r-=b.amp*1.3*(1-q/.55)**2*b.t*(1+.15*sin(time*40))}return r};
 /* nothing from outside is ever seen past a wall: claws and spines stop at it */
 function outsideOnly(x0,x1,y0,y1){S.nests.forEach((n,i)=>{if(n.b<1)return;rooms(n).forEach((q,r)=>{g.beginPath();g.rect(x0-99,y0-99,x1-x0+198,y1-y0+198);for(let k=0;k<=48;k++){const a=k/48*T,d=breached(n,r,a)?0:wallR(i,a,r)+9;g[k?'lineTo':'moveTo'](q.x+cos(a)*d,q.y+sin(a)*d)}g.closePath();g.clip('evenodd')})})}
-function nestDraw(n,i){const R=hr(n);const col=HUES[n.c],rs=rooms(n),built=n.b<1?n.b:1;
+function nestDraw(n,i){nestBody(n,i);if(!(n.b<1)&&(n.lv||0)>=TUBE_LV)jumpBloom(n)}
+/* a level 3 nest is alive with its own current: an endless loop you can leap away on */
+function jumpBloom(n){const R=hr(n),x=n.x,y=n.y,ring=(a,o=0)=>{const r=R+30+o+5*sin(a*5+time*2)+3*sin(a*9-time*3.1);return[x+cos(a)*r,y+sin(a)*r]};
+ g.save();g.lineCap=g.lineJoin='round';g.beginPath();for(let k=0;k<=72;k++)g[k?'lineTo':'moveTo'](...ring(k/72*T));
+ g.strokeStyle=INK;g.lineWidth=15;g.stroke();g.strokeStyle='#8fe3df';g.lineWidth=10;g.stroke();g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=3;g.stroke();
+ for(let k=0;k<7;k++){const a=k/7*T+time*.7,s=1+.25*sin(time*4+k*2);for(let j=2;j>=0;j--){const[px,py]=ring(a-j*.075);dot(px,py,(8-j*2)*s,j?'rgba(255,225,140,.75)':'#ffe18c')}}
+ g.strokeStyle='rgba(190,250,240,.5)';for(let k=0;k<3;k++){g.lineWidth=7;g.beginPath();for(let j=0;j<=14;j++){const u=j/14,a=k/3*T+time*.9+u*3.4,r=8+u*min(70,R*.5);g[j?'lineTo':'moveTo'](x+cos(a)*r,y+sin(a)*r)}g.stroke()}
+ g.restore()}
+function nestBody(n,i){const R=hr(n);const col=HUES[n.c],rs=rooms(n),built=n.b<1?n.b:1;
  rs.forEach((q,r)=>{if(built<1)return;g.save();g.translate(q.x,q.y);dot(0,0,R,'rgba(255,255,255,.2)');g.save();g.beginPath();g.arc(0,0,R,0,T);g.clip();g.strokeStyle=g.fillStyle=col;g.globalAlpha=.3;g.lineWidth=5;
  if(n.f==1)for(let q=R-28;q>0;q-=28){g.beginPath();g.arc(0,0,q,0,T);g.stroke()}if(n.f==2)for(let a=-R;a<R;a+=34)for(let b=-R;b<R;b+=34)if((floor(a/34)+floor(b/34))&1)g.fillRect(a,b,34,34);
  if(n.f==3){const r=rng(S.seed,i,4);g.beginPath();for(let k=0;k<200;k++){const a=r()*T,d=sqrt(r())*R;disc(g,cos(a)*d,sin(a)*d,3+r()*5)}g.fill()}g.restore();g.globalAlpha=1;
@@ -1686,7 +1751,7 @@ const limbCost=(d=ws?.d,len=NEWSEG)=>{const c={p:30+18*max(0,used()-draftNew()-2
 const bodyCost=()=>{const m=1.9**bsize();return{p:round(150*m),f:round(200*m),c:round(30*m)}},nestCost=n=>{const m=2**(n.lv||0)*(1+.5*((n.rm?.length||1)-1));return{p:120*m,f:250*m,c:50*m}};
 const local=e=>[cam.x+(e.clientX-W/2)/Z,cam.y+(e.clientY-H/2)/Z];
 function openWork(mode){if(dead||!inside())return;begin();ws={sel:null,page:mode=='diet'?'diet':'',mode:mode=='nest'||mode=='diet'?'nest':'body',draft:null,drag:null,ph:round(min(H*.58,480))};stick=null;keys={};P.vx=P.vy=0;P.a=-Math.PI/2;bankIt();$('#ws').style.setProperty('--ph',ws.ph+'px');document.body.classList.add('working');const u=mode!='nest'&&S.ui;if(u){const l=S.limbs[u.ix];Object.assign(ws,{mode:u.m=='limb'&&!l?'list':u.m,sel:u.m=='limb'&&l||null,acc:u.acc,kid:u.kid})}wsUI();if(u)$('#w-body').scrollTop=u.y}
-function closeWork(){$('#need')&&($('#need').hidden=true);rushStop();dropDraft();if(ws&&ws.mode!='nest'){const m={body:'body',shape:'body',mouth:'mouth',m2:'mouth',gutlist:'gutlist',gut:'gutlist',limb:'limb'}[ws.mode]||'list';S.ui={m,ix:m=='limb'?S.limbs.indexOf(ws.sel):-1,acc:ws.acc,kid:ws.kid,y:$('#w-body').scrollTop}}ws=null;document.body.classList.remove('working');P.a=-.2;hud();save()}
+function closeWork(){hideInfo();$('#need')&&($('#need').hidden=true);rushStop();dropDraft();if(ws&&ws.mode!='nest'){const m={body:'body',shape:'body',mouth:'mouth',m2:'mouth',gutlist:'gutlist',gut:'gutlist',limb:'limb'}[ws.mode]||'list';S.ui={m,ix:m=='limb'?S.limbs.indexOf(ws.sel):-1,acc:ws.acc,kid:ws.kid,y:$('#w-body').scrollTop}}ws=null;document.body.classList.remove('working');P.a=-.2;hud();save()}
 /* a set is several spikes side by side: on the body they fan out, on an arm they line up */
 const MAXSPIKES=12,setOf=l=>l.set?S.limbs.filter(q=>q.set===l.set):[l];
 function spikeCopy(b,k,len){const o=ceil(k/2)*(k%2?1:-1),n={d:'thorn',a:b.a,set:b.set,t:b.t||0,e:b.e||0,k:0,ad:[],s:Array(len).fill(0)};
@@ -2017,7 +2082,7 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='mend'){if(fixSome([{...l,k:0,get wr(){return l.wr},set wr(v){l.wr=v}}]))done();else spend(mendCost(l))}
  else if(a=='repair'){const w=l.wr;l.wr=[];const r=fixSome([l]);l.wr=w;if(r)done();else spend(fixCost(1))}
  else if(a=='fixall'){if(fixSome(S.limbs))done();else spend(fixCost(1))}
- else if(a=='arm'){const on=S.armor?.t==k,v=on?S.armor.lv:0;if(!on&&S.armor&&sure!=id){ws.sure=id;wsUI();return wsSay(`<b>Tap again to replace your ${ARM[S.armor.t].n.toLowerCase()}.</b> Its levels are lost.`)}if(order(ARM[k].n.toLowerCase(),ARM[k].cost(v),{t:'arm',k,v:v+1}))done()}
+ else if(a=='arm'){const on=S.armor?.t==k,v=on?S.armor.lv:0;if(!on&&S.armor&&sure!=id){ws.sure=id;wsUI();return wsSay(`<b>Hold again to replace your ${ARM[S.armor.t].n.toLowerCase()}.</b> Its levels are lost.`)}if(order(ARM[k].n.toLowerCase(),ARM[k].cost(v),{t:'arm',k,v:v+1}))done()}
  else if(a=='suck'){if(order('suckers',suckCost(S.suck||0),{t:'suck'}))done()}
  else if(a=='lamp'){if(order('light bulb',LAMP,{t:'lamp'}))done()}
  else if(a=='nvis'){if(order('night vision',NVIS,{t:'nvis'}))done()}
@@ -2067,13 +2132,42 @@ const stockFor=(q,a)=>a=='egg'?bank()[q]:haveN(q);
 function markShort(){if(!S)return;for(const e of $('#w-body').querySelectorAll('s[data-n]'))e.classList.toggle('lack',stockFor(e.dataset.q,e.closest('button')?.dataset.a)<+e.dataset.n-.001)}
 new MutationObserver(markShort).observe($('#w-body'),{childList:true,subtree:true});setInterval(()=>{if(ws)markShort()},500);
 let needT=0;
-$('#w-body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ws)return;markShort();const a=b.dataset.a,short=[...b.querySelectorAll('s[data-n].lack')].map(x=>[x.dataset.q,ceil(+x.dataset.n-stockFor(x.dataset.q,a))]);if(!short.length)return;const at=b.getBoundingClientRect(),was=(S.plan||[]).length;
+$('#w-body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ws)return;markShort();hideInfo();const a=b.dataset.a,short=[...b.querySelectorAll('s[data-n].lack')].map(x=>[x.dataset.q,ceil(+x.dataset.n-stockFor(x.dataset.q,a))]);if(!short.length)return;const at=b.getBoundingClientRect(),was=(S.plan||[]).length;
  setTimeout(()=>{if(!ws)return;markShort();let t=$('#need');if(!t){t=document.createElement('div');t.id='need';t.setAttribute('role','status');document.body.append(t)}
   t.innerHTML='Not enough. You need '+short.map(([q,n])=>`<s class="r${q}">${n} more ${MAT[q]}</s>`).join(' ')+((S.plan||[]).length>was?'<br>It grows once you have it.':'');t.hidden=false;const h=t.offsetHeight;t.style.top=(at.top-h-10>8?at.top-h-10:at.bottom+10)+'px';
   for(const x of $('#w-body').querySelectorAll(`button[data-a="${a}"] s.lack`)){x.classList.remove('flick');void x.offsetWidth;x.classList.add('flick')}
   clearTimeout(needT);needT=setTimeout(()=>t.hidden=true,3200)},0)},true);
 $('#w-rush').onpointerdown=e=>{e.preventDefault();if(!ws||!inside())return;P.rush=0;P.rushUI=0;e.target.setPointerCapture?.(e.pointerId);rushLabel()};
 for(const ev of['pointerup','pointercancel','lostpointercapture'])$('#w-rush').addEventListener(ev,rushStop);addEventListener('blur',rushStop);$('#w-rush').oncontextmenu=e=>e.preventDefault();$('#w-tabs').onclick=$('#w-body').onclick;
+/* ---------- spending: a tap says what it is, a press and hold buys it ---------- */
+const HOLD_MS=550,buyId=id=>{const p=(id||'').split(':');return p[0]=='q'?p.slice(2):p},isBuy=b=>{const[a,k]=buyId(b.dataset.a);if(!a)return false;return/^(grow|pow|hard|stam|mend|repair|adup|adhd|tsp|ad|tipspike|mouth|body|arm|suck|resist|regen|lamp|nvis|mup|gut|egg|layer|nest|tubespd|fixall)$/.test(a)||a.startsWith('tup-')||a[0]=='w'&&!!NUP[a.slice(1)]};
+function buyInfo(b){const[a,k,j]=buyId(b.dataset.a),p=(b.dataset.a||'').split(':'),part=p[0]=='q'?S.limbs[+p[1]]:ws?.sel;
+ const name=b.querySelector('b')?.textContent||b.textContent.trim(),ad=part?.ad?.[+k];
+ const d=a=='grow'?(part?.d=='paddle'?'A bigger paddle swims faster. Burns more calories.':'Longer reaches further and opens slots. Turns slower and burns more.')
+  :a=='pow'?'Hits harder. Burns a little more.':a=='hard'?(HARDPART[part?.d]?'Harder: bites and crashes hurt it less.':'More HP: takes more bites before it breaks.')
+  :a=='stam'?'You can swim fast for longer.':a=='mend'?'Mends the damaged spike.':a=='repair'?'Grows back lost sections.'
+  :a=='adup'?({mouth:'This mouth eats and bites better.',pincer:'Grips and strikes harder.',shooter:'Its shots do more.',bulb:'Lights further.'}[ad]||'Makes it stronger.')
+  :a=='adhd'?(ad=='pincer'?'Harder: bites hurt it less.':'More HP: survives more damage.')
+  :a=='tsp'?(k=='side'?'A spike on each side of the tentacle. Stabs on contact.':'A spike on the tentacle. Stabs on contact.'):a=='tipspike'?'A spike on this arm. Stabs on contact.'
+  :a=='ad'?(k=='pincer'?ADD.pincer.d:k=='mouth'?'An extra mouth that eats what the arm reaches.':k=='shooter'?'Shoots rocks from your supply.':'Lights the dark around you.')
+  :a=='mouth'?(k=='out'?'Moves this mouth out to a new arm. It keeps its teeth.':{t:'Jaws swallow faster and bite harder.',i:'Incisors eat protein faster.',g:'Grinders eat fibre faster.',h:'Crushers eat calcium faster and crack shells.'}[j]||'')
+  :b.querySelector('em')?.textContent||'';
+ const cost=[...b.querySelectorAll('s[data-n]')].map(x=>[x.dataset.q,+x.dataset.n]);return{name,d,cost}}
+function showInfo(b){const{name,d,cost}=buyInfo(b),short=cost.map(([q,n])=>[q,ceil(n-stockFor(q,b.dataset.a))]).filter(x=>x[1]>0);let t=$('#info');if(!t){t=document.createElement('div');t.id='info';t.setAttribute('role','status');document.body.append(t)}
+ const line=l=>l.map(([q,n])=>`<s class="r${q}">${round(n)} ${MAT[q]}</s>`).join('');
+ t.innerHTML=`<b>${name}</b><span>${d}</span>`+(cost.length?`<span>Costs ${line(cost)}</span>`:'')+(short.length?`<span>You need ${line(short)} more</span>`:'')+'<i>Press and hold the button to get it</i>';
+ t.hidden=false;const r=b.getBoundingClientRect();t.style.top=max(8,r.top-t.offsetHeight-8)+'px';clearTimeout(t.timer);t.timer=setTimeout(()=>t.hidden=true,6000)}
+const hideInfo=()=>{const t=$('#info');if(t)t.hidden=true};
+{const body=$('#w-body');let h=null,bought=false,pass=false;const stop=()=>{if(!h)return;clearTimeout(h.timer);h.b.classList.remove('buying');h=null};
+ body.addEventListener('pointerdown',e=>{bought=false;stop();hideInfo();const b=e.target.closest('button');if(!b||b.disabled||!isBuy(b))return;b.classList.add('buying');
+  h={b,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{const b=h.b;stop();bought=true;if(!b.isConnected)return;pass=true;b.click();pass=false;navigator.vibrate?.(15)},HOLD_MS)}});
+ body.addEventListener('pointermove',e=>{if(h&&hypot(e.clientX-h.x,e.clientY-h.y)>10)stop()});
+ for(const ev of['pointerup','pointercancel','pointerleave'])body.addEventListener(ev,stop);
+ body.addEventListener('scroll',()=>{stop();hideInfo()});body.addEventListener('contextmenu',e=>e.preventDefault());
+ body.addEventListener('click',e=>{if(pass)return;const b=e.target.closest('button');if(bought){bought=false;e.stopPropagation();return}
+  /* keyboards have no hold, so enter still buys */
+  if(!b||!isBuy(b)||e.detail==0)return;e.stopPropagation();showInfo(b)},true)}
+
 
 /* ---------- Decorating ---------- */
 /* drag to look around, pinch to zoom, tap to place */
@@ -2113,7 +2207,7 @@ function hud(){if(!P)return;wallHud();tubeBar();const set=(q,t)=>{const e=$(q);i
  wsStats();
  const n=isNight(),q=n?(S.t-DAY-DUSK)/NIGHT:S.t/(DAY+DUSK);$('#dial').style.setProperty('--p',(100-q*100).toFixed(1)+'%');$('#dial').className=n?'night':S.t>DAY?'dusk':'';
  const free=started&&!ws&&!dc&&!dead,pill=$('#pill');pill.hidden=!(free&&S.t>=DAY);if(!pill.hidden)set('#pill',n?`Night, dawn in ${ceil(LEN-S.t)}s`:`Dark in ${ceil(DAY+DUSK-S.t)}s`);
- const home=!ws&&!dc&&!dead&&inside();$('#b-diet').hidden=$('#b-work').hidden=$('#b-deco').hidden=$('#b-nest').hidden=!home;$('#b-sleep').hidden=!(home&&started&&isNight());$('#b-travel').hidden=!(home&&S.nests.some((n,i)=>i!=P.in&&tubePath(P.in,i)));{const t='Sleep till morning';if($('#b-sleep').textContent!=t)$('#b-sleep').textContent=t}{const e=$('#grow'),o=(S.plan||[]).find(q=>!stuck(q))||(S.plan||[]).find(q=>!q.off)||S.plan?.[0];e.hidden=!o;if(o)set('#grow',`${stuck(o)?'Paused':P.nap?'Sleeping':'Growing'}: ${o.label} ${round(progress(o)*100)}%${stuck(o)&&!o.off?', '+stuck(o):''}`)}{const e=$('#burn'),on=!dead&&!S.noBurnWarn&&overBurn();e.hidden=!on;if(on)set('#burn span',`⚠ Burning ${cps(upkeep())}/s, gut gives ${cps(digestMax())}/s at most`)}{const f=$('#b-fire'),on=S.fire!==false,has=addons('shooter')>0;f.hidden=!has||dead||!!ws||!!dc;if(has){const h_=`Auto fire ${on?'on':'off'}<small>${floor(rk())} rock${floor(rk())==1?'':'s'}</small>`;if(f.innerHTML!=h_)f.innerHTML=h_;f.classList.toggle('off',!on);f.setAttribute('aria-pressed',on)}}$('#b-eat').textContent=P.meal?'Stop eating':'Eat';$('#b-eat').hidden=true;$('#b-shape').hidden=!(home&&S.reshape);$('#b-found').hidden=!(free&&canNest()&&canFound(foundCost()));const fb=$('#b-found');if(!fb.hidden){const h=`${onTube()?'Nest on the tube':'New nest + egg'}<span>${chips(foundCost())}</span>`;if(fb.innerHTML!=h)fb.innerHTML=h}
+ const home=!ws&&!dc&&!dead&&inside();$('#b-diet').hidden=$('#b-work').hidden=$('#b-deco').hidden=$('#b-nest').hidden=!home;$('#b-sleep').hidden=!(home&&started&&isNight());{const b=$('#b-travel'),any=home&&S.nests.some((n,i)=>i!=P.in&&tubePath(P.in,i)),far=any&&canJump(P.in),t=far?'Fast travel':'Enter tube';b.hidden=!any;b.classList.toggle('far',!!far);if(any&&b.textContent!=t)b.textContent=t}{const t='Sleep till morning';if($('#b-sleep').textContent!=t)$('#b-sleep').textContent=t}{const e=$('#grow'),o=(S.plan||[]).find(q=>!stuck(q))||(S.plan||[]).find(q=>!q.off)||S.plan?.[0];e.hidden=!o;if(o)set('#grow',`${stuck(o)?'Paused':P.nap?'Sleeping':'Growing'}: ${o.label} ${round(progress(o)*100)}%${stuck(o)&&!o.off?', '+stuck(o):''}`)}{const e=$('#burn'),on=!dead&&!S.noBurnWarn&&overBurn();e.hidden=!on;if(on)set('#burn span',`⚠ Burning ${cps(upkeep())}/s, gut gives ${cps(digestMax())}/s at most`)}{const f=$('#b-fire'),on=S.fire!==false,has=addons('shooter')>0;f.hidden=!has||dead||!!ws||!!dc;if(has){const h_=`Auto fire ${on?'on':'off'}<small>${floor(rk())} rock${floor(rk())==1?'':'s'}</small>`;if(f.innerHTML!=h_)f.innerHTML=h_;f.classList.toggle('off',!on);f.setAttribute('aria-pressed',on)}}$('#b-eat').textContent=P.meal?'Stop eating':'Eat';$('#b-eat').hidden=true;$('#b-shape').hidden=!(home&&S.reshape);$('#b-found').hidden=!(free&&canNest()&&canFound(foundCost()));const fb=$('#b-found');if(!fb.hidden){const h=`${onTube()?'Nest on the tube':'New nest + egg'}<span>${chips(foundCost())}</span>`;if(fb.innerHTML!=h)fb.innerHTML=h}
  const fix=repairCost(),rb=$('#b-repair');rb.hidden=true;if(!rb.hidden){const h=`${can(fix)?'Repair':canFixSome()?'Repair part':'Repair'}<span>${Object.entries(fix).filter(([,n])=>n).map(([q,n])=>`<s class="r${q}">${n} ${MAT[q]}</s>`).join('')}</span>`;if(rb.dataset.h!==h){rb.dataset.h=h;rb.innerHTML=h}rb.classList.toggle('short',!can(fix))}}
 function sheet(h,locked){paused=true;stick=null;keys={};$('#box').innerHTML=h;$('#sheet').hidden=false;$('#sheet').dataset.locked=locked?1:'';$('#box').scrollTop=0}
 function close(){paused=false;$('#sheet').hidden=true;hud();save()}
@@ -2126,7 +2220,7 @@ $('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
 $('#sheet').onclick=e=>{if(e.target.id=='sheet'&&!$('#sheet').dataset.locked)close()};
 $('#burn button').onclick=()=>{S.noBurnWarn=1;save();hud();toast('Warning off. Turn it back on from the menu.')};
 $('#menu').onclick=()=>{begin();if(!dead)menu()};$('#b-work').onclick=()=>openWork();$('#b-shape').onclick=()=>{openWork();if(!ws)return;S.reshape=0;S.shape=S.shape||{f:1,b:1,w:1};wsMode('shape');save()};$('#b-nest').onclick=()=>openWork('nest');$('#b-diet').onclick=()=>openWork('diet');$('#tube-stop').onclick=()=>{if(!S.lay)return;S.lay.off=S.lay.off?0:1;save()};
-$('#tube-back').onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(!S.lay)return;S.lay.off=1;P.reel=1;P.reelAt=0;e.target.setPointerCapture?.(e.pointerId)};for(const ev of['pointerup','pointercancel','lostpointercapture'])$('#tube-back').addEventListener(ev,()=>{if(P?.reel){P.reel=0;save()}});$('#tube-back').oncontextmenu=e=>e.preventDefault();$('#b-travel').onclick=()=>{if(!inside())return;const to=S.nests.map((n,i)=>i).filter(i=>i!=P.in&&tubePath(P.in,i));if(to.length==1&&!canJump(P.in)){begin();ride(to[0])}else travelMap()};$('#b-deco').onclick=openDc;$('#b-found').onclick=()=>{begin();foundNest()};
+$('#tube-io').onclick=()=>{begin();if(P.tube)exitTube();else enterTube(snapTube(P.x,P.y))};$('#tube-back').onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(!S.lay)return;S.lay.off=1;P.reel=1;P.reelAt=0;e.target.setPointerCapture?.(e.pointerId)};for(const ev of['pointerup','pointercancel','lostpointercapture'])$('#tube-back').addEventListener(ev,()=>{if(P?.reel){P.reel=0;save()}});$('#tube-back').oncontextmenu=e=>e.preventDefault();$('#b-travel').onclick=()=>{if(!inside())return;const to=S.nests.map((n,i)=>i).filter(i=>i!=P.in&&tubePath(P.in,i));if(!canJump(P.in)){begin();enterFrom(P.in,to.length==1?to[0]:null)}else travelMap()};$('#b-deco').onclick=openDc;$('#b-found').onclick=()=>{begin();foundNest()};
 $('#b-repair').onclick=()=>{wake();begin();if(!inside())return;const c=repairCost();if(!total({p:0,f:0,c:0,...c}))return;const r=fixSome(S.limbs);if(!r){note(150,.15,.05,'square',110);return toast(`Not enough for even part of it. You need ${lack(c)} more for all of it.`)}[330,415,494].forEach((f,i)=>setTimeout(()=>note(f,.12,.05),i*70));toast(r==2?'All repaired.':'Partly repaired. Bring more for the rest.');save();hud()};
 $('#b-fire').onclick=()=>{wake();begin();S.fire=S.fire===false;save();hud()};
 $('#b-eat').onclick=()=>{wake();begin();if(inside())P.meal=!P.meal};
