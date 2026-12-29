@@ -1193,7 +1193,7 @@ cv.addEventListener('pointermove',e=>{if(ws)return wsMove(e);if(dc)return dcMove
 const up=e=>{holdEnd();if(ws)return wsUp(e);if(dc)return dcUp(e);if(!stick)return;if(zf&&(e.pointerId==zf.id||e.pointerId==stick.id)){const on=zf.on,other=e.pointerId==zf.id;zf=null;if(on){stick=null;return save()}if(other)return}if(e.pointerId!=stick.id)return;stick=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 addEventListener('keydown',e=>{if(busy())return;keys[e.key]=1;if(/^Arrow/.test(e.key))begin();});addEventListener('keyup',e=>delete keys[e.key]);
-function steer(){if(RX&&RX.ph!='chase'&&RX.ph!='leave')return[0,0];
+function steer(){if(RX&&(RX.ph=='leap'||RX.ph=='thrash'||RX.ph=='toss'))return[0,0];
  let x=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),y=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
  if(stick){x=(stick.x-stick.ox)/44;y=(stick.y-stick.oy)/44}
  if(x||y){idle=0;const d=hypot(x,y);return d<.12?[0,0]:d>1?[x/d,y/d]:[x,y]}
@@ -1240,14 +1240,15 @@ function shallowTick(dt){if(P.x>=SHALLOW+600)return;crit=crit.filter(c=>!(c.x<SH
  if((shT-=dt)>0)return;shT=.8;const v=view(),n=k=>crit.filter(c=>c.k==k).length;
  for(const[k,max_,group]of[['anchovy',14,6],['shrimp',4,1],['seahorse',3,1],['starfish',3,1],['snail',2,1],['hermit',2,1]]){if(n(k)>=max_)continue;const x=P.x+(random()<.5?-1:1)*(v*.6+random()*220);if(x<SHORE+40||x>SHALLOW)continue;const y=40+random()*max(10,floorY(x)-90);for(let i=0;i<group;i++)spawnCrit(k,x+(i?random()*70-35:0),y+(i?random()*40-20:0),1)}}
 const rapHead=()=>[RX.x+RX.hx,RX.hy];
-function rapStart(){const first=!S.rapN,mad=!first&&Date.now()-(S.rapAt||0)<60000;RX={ph:'roar',t:0,first,mad,x:P.x-(first?2400:1900),lift:0,hx:450,hy:-600,open:0,step:0,len:first?6:2.4};stick=null;keys={};P.vx=P.vy=0;S.st=stMax();P.winded=false}
+function rapStart(){const first=!S.rapN,mad=!first&&Date.now()-(S.rapAt||0)<60000;RX={ph:'roar',t:0,first,mad,x:P.x-(first?2400:1900),lift:0,hx:450,hy:-600,open:0,step:0,len:first?3:1.2};S.st=stMax();P.winded=false}
 function rapRoar(){shake=max(shake,.7);[95,70,55].forEach((f,i)=>setTimeout(()=>note(f,.7,.16,'sawtooth',f*.6),i*110));navigator.vibrate?.([80,40,160])}
 function rapTick(dt){shallowTick(dt);if(!RX){if((rapWait-=dt)<0&&!S.rapDead&&started&&!dead&&!ws&&!dc&&P.x<RAPTRIG&&!inside()&&!P.tube&&!P.entering&&!P.ride)rapStart();return}
  const R=RX;R.t+=dt;
  if(R.ph=='toss')return;
  const aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy+=(ty-R.hy)*min(1,dt*k)};
- if(R.ph=='roar'){R.open=R.t>.5?min(1,(R.t-.5)*4):0;aim(R.t>.5?540:450,R.t>.5?-720:-580,6);if(!R.roared&&R.t>.6){R.roared=1;rapRoar()}if(R.first&&R.roared==1&&R.t>3.4){R.roared=2;rapRoar()}if(R.first&&R.t>.6)shake=max(shake,.22);
+ if(R.ph=='roar'){R.open=R.t>.5?min(1,(R.t-.5)*4):0;aim(R.t>.5?540:450,R.t>.5?-720:-580,6);if(!R.roared&&R.t>.6){R.roared=1;rapRoar()}if(R.first&&R.roared==1&&R.t>1.7){R.roared=2;rapRoar()}if(R.first&&R.t>.6)shake=max(shake,.22);
   if(R.t>R.len){if(R.first){R.ph='charge';R.t=0;R.x0=R.x}else rapGo()}return}
+ if(R.ph=='roar'||R.ph=='charge'){P.x=max(P.x,R.x+900)}
  /* the first time it throws itself at you, and misses */
  if(R.ph=='charge'){R.x+=max(0,P.x-1150-R.x0)/2.2*dt;R.step+=dt*9;R.open=.5;aim(600,-380,4);stomp();if(R.t>2.2){R.ph='leap';R.t=0;R.x0=R.x;R.p0=[P.x,clamp(P.y,60,floorY(P.x)-40)];note(120,.6,.14,'sawtooth',300)}return}
  if(R.ph=='leap'){const u=min(1,R.t/1.3),to=R.p0[0]-560;R.x=R.x0+(to-R.x0)*u;R.lift=sin(u*Math.PI)*650;R.open=1;aim(560,-600+(R.p0[1]+600)*u*u,14);
@@ -1280,12 +1281,12 @@ function rapBite(){const R=RX,M=hpMax();let dmg;
  if(R.first)dmg=max(0,S.hp-M*.2);else if(R.mad)dmg=armour(RAPBITE);else dmg=max(0,min(armour(RAPBITE),S.hp-M*.5));
  S.hp=R.mad?S.hp-dmg:max(1,S.hp-dmg);S.rapHurt=max(0,S.rapHurt||0);flash(max(30,dmg*.5));shake=1;note(70,.5,.2,'square',40);navigator.vibrate?.(200);pop(P.x,P.y,30,RED,220);S.rapN=(S.rapN||0)+1;S.rapAt=Date.now();
  if(S.hp<=0){RX=null;die();return}
- if(R.first){R.ph='thrash';R.t=0;stick=null;keys={}}else rapThrow()}
+ if(R.first){R.ph='thrash';R.t=0}else rapThrow()}
 /* flung clear: into the shallow water just past its reach, further for a smaller body. High over the top, so through nothing */
 function rapThrow(){const R=RX,heft=bsize()+S.limbs.length*.5,tx=RAPREACH+(R.first?750:450+1100/(1+.22*heft));let ty=clamp(floorY(tx)*.5,70,260);while(ty>40&&earth(tx,ty))ty-=20;
  /* the first time there is somewhere to crawl to */
  if(R.first&&S.nests.length<NESTMAX&&!S.nests.some(n=>dist(n.x,n.y,tx,ty)<1500)){const n=newNest(tx+320);n.y=floorY(n.x)-HR+28;n.store={p:30,f:30,c:0};S.nests.push(n)}
- R.ph='toss';R.t=0;R.open=0;R.from=[P.x,P.y];R.to=[tx,ty];R.dur=R.first?2.4:1.6;stick=null;keys={};note(200,.5,.1,'sine',600)}
+ R.ph='toss';R.t=0;R.open=0;R.from=[P.x,P.y];R.to=[tx,ty];R.dur=R.first?2.4:1.6;note(200,.5,.1,'sine',600)}
 function tossStep(dt){const R=RX,u=min(1,R.t/R.dur),k=u*u*(3-2*u),x=R.from[0]+(R.to[0]-R.from[0])*k,y=R.from[1]+(R.to[1]-R.from[1])*k-sin(u*Math.PI)*(R.first?900:600),dx=x-P.x,dy=y-P.y;
  P.x=x;P.y=y;P.vx=P.vy=0;P.inv=2.5;P.a+=dt*14;P.trail.forEach(q=>{q.x=x;q.y=y});for(const l of S.limbs){for(const p of l.w||[]){p[0]+=dx;p[1]+=dy}l.pw=null}
  if(u>=1){P.a=0;pop(x,y,30,'#fff',160);shake=.5;note(120,.3,.12,'sine',50);RX=null;toast(R.first?'It flung you clear. There is a nest close by.':'It flung you back into the water.');rapWait=8;save()}}
@@ -1983,7 +1984,7 @@ function topTint(){if(time<topAt)return;topAt=time+.4;const c=mix(sea()[0],'#010
 function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.nests[P.in]||S.nests[0];
  let tx=P.x,ty=P.y,tz=v/(1+.1*bsize())/(ws||dc?1:zoom())*(slow>0?1.3:1),oy=0;if(dc){const bb=nestBounds(n);dc.base=min(W/(bb.w*1.15),(H-390)/(bb.h*1.125));tx=bb.cx+dc.x;ty=bb.cy+dc.y;tz=dc.base*dc.z;oy=(300-80)/2}if(ws){/* keep every tip on screen, above the panel */let R=ws.mode=='place'?10*SP:40;for(const l of S.limbs)for(const w of l.w||[])R=max(R,dist(w[0],w[1],P.x,P.y));if(ws.mode=='grow')R+=8*SP;tz=ws.mode=='nest'?min(W/(hr(n)*2.2),(H-ws.ph-60)/(hr(n)*2.1)):ws.mode=='shape'?min(1.4,(W-170)/170)*min(1,30/rad()):ws.drag?Z:clamp(min((W-170)/2/(R+10),(H-ws.ph-70)/2/(R+18)),.35,1.5);oy=(ws.ph-50)/2;if(ws.mode=='m2'||ws.mode=='place'&&ws.d!='thorn'&&!ws.draft)tz=clamp(min((W-170)/2,(H-ws.ph-70)/2)/(rad()+20),1,3);if(ws.mode=='nest'){const bb=nestBounds(n);tz=min((W-175)/(bb.w*1.05),(H-ws.ph-60)/(bb.h*1.05));tx=nestBounds(n).cx+85/tz;ty=nestBounds(n).cy}else tx=P.x+85/tz}
  /* the beast gets the whole screen */
- if(RX&&!ws&&!dc){if(RX.ph=='roar'){const far=RX.first?min(1,RX.t/1.5):.5;tz=W/(1800+2300*far);tx=(RX.x+P.x)/2+150}else if(RX.ph=='charge'||RX.ph=='leap'){tz=W/3100;tx=(RX.x+P.x)/2+200}else if(RX.ph=='recover'){tz=W/2400;tx=(RX.x+P.x)/2+200}else if(RX.ph=='thrash'){tz=W/1350;tx=RX.x+600}else if(RX.ph=='chase'){tz=min(W/1500,H/2300);tx=P.x-430}
+ if(RX&&!ws&&!dc){if(RX.ph=='roar'){const far=RX.first?min(1,RX.t/1.5):.5;tz=W/(1800+2300*far);tx=(RX.x+P.x)/2+150}else if(RX.ph=='charge'||RX.ph=='leap'){tz=W/3100;tx=(RX.x+P.x)/2+200}else if(RX.ph=='recover'){tz=W/2400;tx=(RX.x+P.x)/2+200}else if(RX.ph=='thrash'){tz=W/1150;tx=RX.x+580}else if(RX.ph=='chase'){tz=min(W/1500,H/2300);tx=P.x-430}
   /* the bed sits low on the screen, leaving the sky for the beast */
   if(RX.ph!='toss'&&RX.ph!='leave')ty=190-H*(RX.ph=='thrash'?.24:.14)/tz;if(RX.ph=='toss'){tz=v*.55;tx=P.x;ty=P.y;cam.x=tx;cam.y=ty}else if(RX.ph=='leave')tz*=.7}
  if(ws?.man){Z=ws.man.z;cam.x=ws.man.x;cam.y=ws.man.y}else{Z+=(tz-Z)*min(1,dt*(zf?.on?14:4));const k=min(1,dt*(ws||dc?6:12));cam.x+=(tx-cam.x)*k;cam.y+=(ty+oy/Z-cam.y)*k}
@@ -2005,8 +2006,8 @@ function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.ne
   if(ws)wsOverlay()}
  if(!dc)raptorDraw();
  /* in its jaws: drawn big and on top, so you can see it has you, teeth clamped across */
- if(RX?.ph=='thrash'&&!dead){g.save();g.translate(P.x,P.y);g.scale(3,3);g.translate(-P.x,-P.y);for(const l of S.limbs)limbDraw(g,l,l.w,ws&&ws.sel==l);const gu=P.gulp>0&&!calm?sin(P.gulp/.28*Math.PI)*.16:0;g.save();g.translate(P.x,P.y);g.scale(1+gu,1+gu);g.translate(-P.x,-P.y);body(P.x,P.y,P.a);g.restore();mouthDraw(P.x,P.y,P.a,S.mouth);g.restore();
-  const k=rad()*3;g.lineWidth=5;g.strokeStyle=INK;g.fillStyle='#fff6e0';for(const s of[-1,1])for(const o of[-.7,0,.7]){g.beginPath();g.moveTo(P.x+o*k-13,P.y+s*k*1.15);g.lineTo(P.x+o*k+13,P.y+s*k*1.15);g.lineTo(P.x+o*k,P.y+s*k*.45);g.closePath();g.stroke();g.fill()}}
+ if(RX?.ph=='thrash'&&!dead){for(const l of S.limbs)limbDraw(g,l,l.w,ws&&ws.sel==l);const gu=P.gulp>0&&!calm?sin(P.gulp/.28*Math.PI)*.16:0;g.save();g.translate(P.x,P.y);g.scale(1+gu,1+gu);g.translate(-P.x,-P.y);body(P.x,P.y,P.a);g.restore();mouthDraw(P.x,P.y,P.a,S.mouth);
+  const k=rad(),w=k*.3;g.lineWidth=5;g.strokeStyle=INK;g.fillStyle='#fff6e0';for(const s of[-1,1])for(const o of[-.7,0,.7]){g.beginPath();g.moveTo(P.x+o*k-w,P.y+s*k*1.3);g.lineTo(P.x+o*k+w,P.y+s*k*1.3);g.lineTo(P.x+o*k,P.y+s*k*.55);g.closePath();g.stroke();g.fill()}}
  if(!ws&&!dc){for(const q of ink)dot(q.x,q.y,q.r,`rgba(12,6,26,${min(.55,q.l/2)})`);for(const p of parts)dot(p.x,p.y,p.r*min(1,p.l*3),p.c)}
  g.setTransform(DPR,0,0,DPR,0,0);
  if(nd>.02&&!RX)night(nd);
@@ -2014,7 +2015,7 @@ function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.ne
  if(!dc)wallMarks();
  if(!dc)bossBar();
  if(!dc)travelMarks();
- g.font='700 14px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const f of floats){if(f.hold>0){f.hold-=dt;f.x=P.x+f.dx;f.y=P.y-rad()-f.dy}else{f.l-=dt;if(!f.k)f.y-=dt*22}g.globalAlpha=clamp(f.l*2,0,1);const x=W/2+(f.x-cam.x)*Z,y=H/2+(f.y-cam.y)*Z;g.lineWidth=4;g.strokeStyle=INK;g.fillStyle=f.c;
+ g.font='700 14px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const f of RX?.ph=='thrash'?[]:floats){if(f.hold>0){f.hold-=dt;f.x=P.x+f.dx;f.y=P.y-rad()-f.dy}else{f.l-=dt;if(!f.k)f.y-=dt*22}g.globalAlpha=clamp(f.l*2,0,1);const x=W/2+(f.x-cam.x)*Z,y=H/2+(f.y-cam.y)*Z;g.lineWidth=4;g.strokeStyle=INK;g.fillStyle=f.c;
   /* the letter keeps its place and the number grows to the left of it */
   const put=(t,at,al)=>{g.textAlign=al;g.strokeText(t,at,y);g.fillText(t,at,y)};if(f.k){put(`+${f.n}`,x,'right');put(f.unit,x+1,'left')}else put(f.s,x,'center')}g.textAlign='center';g.globalAlpha=1;floats=floats.filter(f=>f.l>0);
  /* the way to your nearest nest, however far */
@@ -2671,7 +2672,7 @@ if(HOSTED){if(GD.on)gdLoadLib();setTimeout(gdLoadLib,1500);
  setTimeout(()=>{gdChip();if(GD.on)gdSync()},800);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){GD.tapped=false;gdSilent()}if(GD.on)gdSync()});
  if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
-let on=false;function start(d){if(on)return;on=true;S=d?.v==7?d:load()||fresh();if(!S.rap3){S.rap3=1;S.rapN=0}if(!S.rap4){S.rap4=1;S.rapN=0;S.rapAt=S.rapHurt=S.rapDead=0}if(!S.rap2){S.rap2=1;S.rapN=0}/* the new first meeting plays once, even for those who had met it */if(!S.fix2){const L=S.limbs.filter(l=>l.d!='thorn');if(L.length==1&&L[0].d=='paddle'){L[0].a=3.14;L[0].s=L[0].s.map(()=>3.14)}S.fix2=1}if(!S.fix1){S.limbs=S.limbs.filter(l=>l.d!='thorn'||l.s.length>=4);S.fix1=1}if(!S.fixh){for(const l of S.limbs)if(l.d=='thorn'&&l.wr)l.wr=l.wr.map(v=>v&&v*1.1/1.3);S.fixh=1}S.mouth.i=S.mouth.i??S.mouth.h??1;S.mouth.g=S.mouth.g??1;if(S.m2!=null&&!S.mouth2)S.mouth2={...S.mouth};if(!S.mm1){S.mm1=1;for(const l of S.limbs)(l.ad||[]).forEach((k,j)=>{if(k=='mouth')(l.mm=l.mm||[])[j]={...S.mouth}})}if(S.res){for(const q in S.res)S.carry[q]+=S.res[q];delete S.res}S.gut.c=max(1,S.gut.c||0);S.pouch=S.pouch||zero();for(const q in S.carry)if(!S.gut[q]){S.pouch[q]+=S.carry[q];S.carry[q]=0}S.m2=S.m2??null;for(const l of S.limbs)if(l.d=='thorn'&&l.ad?.includes('pincer')){S.nests[S.home].store.c+=15*l.ad.filter(k=>k=='pincer').length;l.ad=l.ad.filter(k=>k!='pincer')}for(const l of[...S.limbs,...(S.babies||[]).map(b=>b.limb)])if(l?.d=='whip')l.d='tentacle';{const gone=l=>l&&!DES[l.d];for(const l of S.limbs)if(gone(l))S.nests[S.home].store.p+=20+10*l.s.length;S.limbs=S.limbs.filter(l=>!gone(l));for(const b of S.babies||[])if(gone(b.limb))b.limb=null}for(const o of [...(S.plan||[])])if(o.label.startsWith('regrowing')){for(const q in o.paid)S.nests[o.nest].store[q]+=o.paid[q];S.plan.splice(S.plan.indexOf(o),1)}for(const l of S.limbs)if(isArm(l)&&l.ad?.length>2)l.ad.length=2;fixSlots();S.mouth.h??=S.mouth.t;for(const l of S.limbs)l.w=null;size();Z=max(.55,sqrt(W*H)/600);enter();if(S.hp<=0||dead){dead=true;deathSheet()}hud();if(!looping){looping=true;requestAnimationFrame(frame)}}
+let on=false;function start(d){if(on)return;on=true;S=d?.v==7?d:load()||fresh();if(!S.rap3){S.rap3=1;S.rapN=0}if(!S.rap5){S.rap5=1;S.rapN=0;S.rapAt=S.rapHurt=S.rapDead=0}if(!S.rap2){S.rap2=1;S.rapN=0}/* the new first meeting plays once, even for those who had met it */if(!S.fix2){const L=S.limbs.filter(l=>l.d!='thorn');if(L.length==1&&L[0].d=='paddle'){L[0].a=3.14;L[0].s=L[0].s.map(()=>3.14)}S.fix2=1}if(!S.fix1){S.limbs=S.limbs.filter(l=>l.d!='thorn'||l.s.length>=4);S.fix1=1}if(!S.fixh){for(const l of S.limbs)if(l.d=='thorn'&&l.wr)l.wr=l.wr.map(v=>v&&v*1.1/1.3);S.fixh=1}S.mouth.i=S.mouth.i??S.mouth.h??1;S.mouth.g=S.mouth.g??1;if(S.m2!=null&&!S.mouth2)S.mouth2={...S.mouth};if(!S.mm1){S.mm1=1;for(const l of S.limbs)(l.ad||[]).forEach((k,j)=>{if(k=='mouth')(l.mm=l.mm||[])[j]={...S.mouth}})}if(S.res){for(const q in S.res)S.carry[q]+=S.res[q];delete S.res}S.gut.c=max(1,S.gut.c||0);S.pouch=S.pouch||zero();for(const q in S.carry)if(!S.gut[q]){S.pouch[q]+=S.carry[q];S.carry[q]=0}S.m2=S.m2??null;for(const l of S.limbs)if(l.d=='thorn'&&l.ad?.includes('pincer')){S.nests[S.home].store.c+=15*l.ad.filter(k=>k=='pincer').length;l.ad=l.ad.filter(k=>k!='pincer')}for(const l of[...S.limbs,...(S.babies||[]).map(b=>b.limb)])if(l?.d=='whip')l.d='tentacle';{const gone=l=>l&&!DES[l.d];for(const l of S.limbs)if(gone(l))S.nests[S.home].store.p+=20+10*l.s.length;S.limbs=S.limbs.filter(l=>!gone(l));for(const b of S.babies||[])if(gone(b.limb))b.limb=null}for(const o of [...(S.plan||[])])if(o.label.startsWith('regrowing')){for(const q in o.paid)S.nests[o.nest].store[q]+=o.paid[q];S.plan.splice(S.plan.indexOf(o),1)}for(const l of S.limbs)if(isArm(l)&&l.ad?.length>2)l.ad.length=2;fixSlots();S.mouth.h??=S.mouth.t;for(const l of S.limbs)l.w=null;size();Z=max(.55,sqrt(W*H)/600);enter();if(S.hp<=0||dead){dead=true;deathSheet()}hud();if(!looping){looping=true;requestAnimationFrame(frame)}}
 const hr_=window.claude?.hot;hr_?.snapshot?.(()=>S?pack():{});hr_?.ready?hr_.ready(boot):boot(hr_?.data);
 }
 </script></body></html>
