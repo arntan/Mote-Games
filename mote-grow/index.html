@@ -1278,7 +1278,9 @@ const tubeGuess=(a,b)=>max(10,round(dist(S.nests[a].x,S.nests[a].y,S.nests[b].x,
 const routeTo=(a,b)=>(S.routes||[]).find(r=>r.a==a&&r.b==b||r.a==b&&r.b==a);
 const tubeStock=L=>S.nests[L.a].store.p+S.pouch.p+S.carry.p;
 function drawStock(L,v){L.spent+=v;for(const src of[S.nests[L.a].store,S.pouch,S.carry]){const m=min(src.p,v);src.p-=m;v-=m}}
-function startLay(){const a=P.in,n=S.nests[a];if(S.lay)return;if((n.lv||0)<TUBE_LV)return wsSay('<b>A tube needs a level 3 nest to start from.</b>');S.lay={a,spent:0,pts:[[round(n.x),round(n.y)]]};if(tubeStock(S.lay)<1){delete S.lay;return wsSay('<b>You need protein to build a tube.</b>')}closeWork();toast('Building a tube. Swim it out: it joins the first other nest you reach.');save()}
+/* the closest open water just outside this nest's wall */
+function wayOut(n){const rs=rooms(n);let best=null,bd=1e9;for(const q of rs)for(let k=0;k<36;k++){const a=k*T/36,x=q.x+cos(a)*(q.R+80),y=q.y+sin(a)*(q.R+80);if(y<20||stuckIn(x,y)||rs.some(o=>dist(x,y,o.x,o.y)<o.R+40))continue;const d=dist(x,y,P.x,P.y);if(d<bd){bd=d;best=[round(x),round(y)]}}return best||[round(n.x),round(n.y-hr(n)-80)]}
+function startLay(){const a=P.in,n=S.nests[a];if(S.lay)return;if((n.lv||0)<TUBE_LV)return wsSay('<b>A tube needs a level 3 nest to start from.</b>');S.lay={a,spent:0,pts:[[round(n.x),round(n.y)]]};if(tubeStock(S.lay)<1){delete S.lay;return wsSay('<b>You need protein to build a tube.</b>')}closeWork();P.ride={pts:[wayOut(n)],i:0,lay:1};toast('Building a tube. Swim it out: it joins the first other nest you reach.');save()}
 function stopLay(){if(!S.lay)return;S.nests[S.lay.a].store.p+=S.lay.spent;delete S.lay;save()}
 /* from a level 3 nest you simply appear there; from smaller ones you shoot along the tube */
 const TSPD=[1100,1600,2200,3000],tspdCost=()=>({p:200*2**(S.tubeSpd||0),f:80*2**(S.tubeSpd||0)});
@@ -1289,9 +1291,9 @@ function travelMap(){const a=P.in;if(a<0)return;const all=S.nests.map((n,i)=>[n,
  const pts=all.map(([n])=>[n.x,n.y]).concat(...(S.routes||[]).map(r=>r.pts)),x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1])),X=x=>12+(x-x0)/(x1-x0||1)*76,Y=y=>15+(y-y0)/(y1-y0||1)*70;
  begin();sheet(`<h2>${canJump(a)?'Fast travel':'Go to'}</h2><div id="tmap"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${(S.routes||[]).map(r=>`<polyline points="${r.pts.map(([x,y])=>X(x).toFixed(1)+','+Y(y).toFixed(1)).join(' ')}"/>`).join('')}</svg>${all.map(([n,i])=>`<button data-a="${i==a?'close':'go:'+i}" class="${i==a?'here':''}" style="left:${X(n.x)}%;top:${Y(n.y)}%">${i==a?'You':i+1}${n.name?`<em>${esc(n.name)}</em>`:''}</button>`).join('')}</div><p class="sm">Shore is to the left. ${canJump(a)?'You will appear there at once.':'Fast travel needs a level 3 nest.'}</p><div class="row"><button data-a="close">Stay here</button></div>`)}
 function ride(b){const pts=tubePath(P.in,b);if(!pts)return;closeWork();if(canJump(P.in))return jump(b);P.ride={pts,i:0,b};[330,440,660].forEach((f,i)=>setTimeout(()=>note(f,.3,.05),i*90))}
-function rideStep(dt){const q=P.ride;let go=TSPD[S.tubeSpd||0]*dt;const ox=P.x,oy=P.y;while(go>0&&q.i<q.pts.length){const[x,y]=q.pts[q.i],d=dist(P.x,P.y,x,y);if(d<=go){P.x=x;P.y=y;go-=d;q.i++}else{P.x+=(x-P.x)/d*go;P.y+=(y-P.y)/d*go;go=0}}
+function rideStep(dt){const q=P.ride;let go=(q.lay?420:TSPD[S.tubeSpd||0])*dt;const ox=P.x,oy=P.y;while(go>0&&q.i<q.pts.length){const[x,y]=q.pts[q.i],d=dist(P.x,P.y,x,y);if(d<=go){P.x=x;P.y=y;go-=d;q.i++}else{P.x+=(x-P.x)/d*go;P.y+=(y-P.y)/d*go;go=0}}
  P.vx=(P.x-ox)/(dt||1);P.vy=(P.y-oy)/(dt||1);if(hypot(P.vx,P.vy)>1)P.a=atan2(P.vy,P.vx);P.inv=max(P.inv,.3);
- if(q.i>=q.pts.length){P.ride=null;P.vx=P.vy=0;save()}}
+ if(q.i>=q.pts.length){P.ride=null;P.vx=P.vy=0;if(q.lay&&S.lay){const L=S.lay,end=q.pts[0];drawStock(L,min(tubeStock(L),dist(...L.pts[L.pts.length-1],...end)/TUBE_PX));L.pts.push(end)}save()}}
 /* near the tube you can stop building, or reel some of it back in */
 const tubeNear=()=>!!S.lay&&S.lay.pts.some(([x,y])=>dist(x,y,P.x,P.y)<520);
 function tubeReel(){const L=S.lay;if(!P.reel||time<(P.reelAt||0))return;P.reelAt=time+.07;const a=L.pts.length>1?L.pts.pop():null;if(a){const back=min(L.spent,dist(...a,...L.pts[L.pts.length-1])/TUBE_PX);L.spent-=back;S.nests[L.a].store.p+=back}
@@ -1328,7 +1330,7 @@ function plugIn(k){const n=S.nests[k],out=[],c=[round(n.x),round(n.y)];for(const
   out.push({a:r.a,b:k,pts:[...r.pts.slice(0,q.i).filter(p=>dist(...p,...c)>40),c]},{a:k,b:r.b,pts:[c,...r.pts.slice(q.i).filter(p=>dist(...p,...c)>40)]})}
  S.routes=out;netKey='';linkStores()}
 const tubesInto=i=>(S.routes||[]).filter(r=>r.a==i||r.b==i).length;
-function layTick(){const L=S.lay;if(!L||dead)return;tubeReel();if(L.off||P.reel)return;const last=L.pts[L.pts.length-1],say=s=>{if((P.tubeSay||0)<time){P.tubeSay=time+4;toast(s)}};
+function layTick(){const L=S.lay;if(!L||dead||P.ride?.lay)return;tubeReel();if(L.off||P.reel)return;const last=L.pts[L.pts.length-1],say=s=>{if((P.tubeSay||0)<time){P.tubeSay=time+4;toast(s)}};
  const b=P.in;if(b>=0&&b!=L.a&&!(S.nests[b].b<1)&&!routeTo(L.a,b)&&dist(P.x,P.y,...last)<hr(S.nests[b])*2+80){const n=S.nests[b],end=[round(n.x),round(n.y)];drawStock(L,min(tubeStock(L),dist(...last,...end)/TUBE_PX));L.pts.push(end);(S.routes??=[]).push({a:L.a,b,pts:L.pts});delete S.lay;linkStores();toast(`Tube joined to ${nestName(b)}. They share one store now.`);[330,415,494,659].forEach((f,i)=>setTimeout(()=>note(f,.4,.055),i*110));save();return}
  const d=dist(P.x,P.y,...last);if(d<60)return;
  if(d>260)return say('Go back to the end of your tube to carry on building.');
@@ -1336,7 +1338,7 @@ function layTick(){const L=S.lay;if(!L||dead)return;tubeReel();if(L.off||P.reel)
  drawStock(L,d/TUBE_PX);L.pts.push([round(P.x),round(P.y)])}
 /* tubes sit in the world, behind you and everything that swims */
 /* the tube you are building trails right behind your tail, from the first stroke */
-function liveTube(){const L=S.lay,last=L.pts[L.pts.length-1];if(L.off||P.reel||dead||tubeStock(L)<1)return L;const t=[P.x-cos(P.a)*rad(),P.y-sin(P.a)*rad()];return dist(...t,...last)>300?L:{a:L.a,pts:[...L.pts,t],live:1}}
+function liveTube(){const L=S.lay,last=L.pts[L.pts.length-1];if(L.off||P.reel||dead||tubeStock(L)<1)return L;const t=[P.x-cos(P.a)*rad(),P.y-sin(P.a)*rad()];return !P.ride?.lay&&dist(...t,...last)>300?L:{a:L.a,pts:[...L.pts,t],live:1}}
 function tubesDraw(x0,x1,y0,y1){const all=(S.routes||[]).concat(S.lay?[liveTube()]:[]);if(!all.length)return;g.save();g.lineJoin='round';
  for(const r of all){if(!r.pts.some(([x,y])=>x>x0-300&&x<x1+300&&y>y0-300&&y<y1+300))continue;g.save();g.beginPath();g.rect(x0-99,y0-99,x1-x0+198,y1-y0+198);for(const n of[S.nests[r.a],S.nests[r.b]].filter(n=>n&&!r.live))for(const q of rooms(n)){g.moveTo(q.x+q.R,q.y);g.arc(q.x,q.y,q.R,0,T)}g.clip('evenodd');
   const path=()=>{g.beginPath();r.pts.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y))};g.lineCap='round';
