@@ -1502,7 +1502,7 @@ function shoreLand(x0,x1,y0,y1){if(x0>SHORE+60)return;const top=x=>{const t=clam
  g.beginPath();g.moveTo(x0-20,y1+60);for(let x=x0-20;x<SHORE+60;x+=24)g.lineTo(x,top(x));g.lineTo(SHORE+60,top(SHORE+60));g.lineTo(SHORE+60,y1+60);g.closePath();g.fillStyle='#e9c987';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();
  for(let i=floor((x0-SHORE)/260);i<0;i++){const x=SHORE+i*260-300;if(x<x0-200||x>x1)continue;const y=top(x),s=1+rng(S.seed,i,77)()*.5;g.lineCap='round';for(const[c,w]of[[INK,22],['#8a5a33',14]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-14*s,y-90*s,x+12*s,y-170*s);g.stroke()}for(const a of[-2.9,-2.3,-1.5,-.7,-.15]){const X=x+12*s,Y=y-170*s;g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(X+cos(a)*60*s,Y+sin(a)*60*s-22,X+cos(a)*105*s,Y+sin(a)*105*s+22);g.quadraticCurveTo(X+cos(a)*55*s,Y+sin(a)*55*s+6,X,Y);g.fillStyle='#4fa35a';g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}}}
 
-function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||stick||keys.ArrowUp))P.nap=false;if(P.rush!=null){if(ws&&ws.mode!='nest'&&inside()&&!dead)rushTick(dt);else rushStop()}if(started&&!dead){growTick(dt*(P.nap?2:1));mendTick(dt*(P.nap?2:1))}nestTick(dt);if(started)pouchTick(dt);spawn(dt);rapTick(dt);
+function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||stick||keys.ArrowUp))P.nap=false;if(P.rush!=null){if(ws&&ws.mode!='nest'&&inside()&&!dead)rushTick(dt);else rushStop()}if(started&&!dead){growTick(dt*(P.nap?2:1));mendTick(dt*(P.nap?2:1))}nestTick(dt);if(started)pouchTick(dt);if(!inside())P.coughed=0;spawn(dt);rapTick(dt);
  if((foodT-=dt)<0){foodT=.25;if(food.filter(f=>dist(f.x,f.y,P.x,P.y)<view()+100).length<round(22*rich(P.x)))addFood()}
  P.drag=max(0,(P.drag||0)-dt*.3);if(started)gardenTick(dt);
  for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=P[k]||0;for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=max(0,P[k]-dt);
@@ -1635,7 +1635,11 @@ function mendTick(secs){P.mend=(P.mend||0)+secs;while(P.mend>=5){P.mend-=5;P.slo
  if(A?.wear>0&&S.gut[ARM[A.t].q]&&B[ARM[A.t].q]>=1){B[ARM[A.t].q]-=1;A.wear=max(0,A.wear-ARM[A.t].per)}}}
 /* a green number now and then, so you can see yourself healing out there */
 function regenShow(dt){if(!S.regen||dead||inside()||S.hp>=hpMax()){P.rgn=0;return}P.rgn=(P.rgn||0)+dt*(.15+.2*S.regen);if(P.rgn>=3){P.rgn-=3;tally('hp',0,34,3,' life','#7be36a')}}
-function homeTick(dt){S.home=P.in;gatherRocks(P.in);
+/* home again: whatever is over your diet settings goes back up into the store */
+function cough(){const need=targets();let out=0;for(const q in need){const m=S.carry[q]-need[q];if(m<.5)continue;S.carry[q]-=m;bank()[q]+=m;out+=m;morsels(q,6)}
+ const r=rk()-rockRoom();if(r>=1){const n=S.nests[S.home];S.rk=rk()-r;n.rocks=(n.rocks||0)+r;out+=r}
+ if(out>=1){float(P.x,P.y-rad()-30,`Coughed up ${round(out)}`,'#ffe278');note(200,.18,.07,'sine',90);save()}}
+function homeTick(dt){S.home=P.in;gatherRocks(P.in);if(!P.coughed){P.coughed=1;cough()}
  loadRocks(dt);if(total(S.pouch)+(S.haul||0)>.5){bankIt();float(P.x,P.y-30,'Stored',FOOD);note(620,.12,.04);save()}
  if(!P.meal&&(S.cal<calMax()-3&&['p','f'].some(q=>S.gut[q]&&!skipped(q)&&bank()[q]>=1)||total(hungerFor())>=1))P.meal=true;
  if(P.meal&&(P.pt=(P.pt||0)-dt)<0){P.pt=.24;const before=S.cal,q=EAT().order.find(q=>q!='c'&&S.gut[q]&&!skipped(q)&&bank()[q]>.05)||'p',n=calMax()-S.cal>.5?feed(biteRate()*2.4):0,got=S.cal-before;
@@ -2341,7 +2345,7 @@ const eatForm=()=>`<div id="eat-form"><p class="sm">Top is eaten first. Switch o
 const dietLine=()=>{const w=shares();const on=['p','f','c'].filter(q=>!skipped(q)),of=on.reduce((a,q)=>a+w[q],w.r)||1;return`${on.map(q=>`${round(w[q]/of*100)}% ${MAT[q]}`).join(', ')}${w.r?`, ${round(w.r/of*100)}% rocks`:''}. The nest fills you to ${round(fillAmt())}.`};
 const dietForm=()=>{const d=DIET(),w=shares(),row=(k,name,v,min,out)=>`<p class="dl"><span>${name}</span><output id="diet-o-${k}">${out}</output></p><div class="sl"><input type="range" id="diet-${k}" min="${min}" max="${k=='fill'?ceil(belly()/10)*10:100}" step="${k=='fill'?10:1}" value="${v}" aria-label="${name}"></div>`;
  return`<div id="diet-form">${['p','f','c'].map(q=>row(q,MAT[q][0].toUpperCase()+MAT[q].slice(1)+(skipped(q)?' (you never eat it)':S.gut[q]?'':' (no gut yet)'),d[q],0,round(w[q]*100)+'%')).join('')}${row('r','Rocks (ammo)',d.r||0,0,round(w.r*100)+'%')}${row('fill','Nest fills me to',fillAmt(),10,round(fillAmt())+' of '+round(belly()))+'<p class="sm">Out foraging you can still eat up to your whole belly.</p>'}<button class="link" data-a="dietauto">Auto: even split, full belly</button></div>`};
-function dietInput(el){const d=DIET(),k=el.id.slice(5);d[k]=k=='fill'&&+el.value>=belly()?0:+el.value;const w=shares();for(const q in w)$('#diet-o-'+q).textContent=round(w[q]*100)+'%';$('#diet-o-fill').textContent=round(fillAmt())+' of '+round(belly());const t=$('#w-body [data-a="diet"]'),line=t&&[...t.querySelectorAll('*')].find(x=>!x.children.length&&x.textContent.includes('nest fills'));if(line)line.textContent=dietLine();save()}
+function dietInput(el){const d=DIET(),k=el.id.slice(5);d[k]=k=='fill'&&+el.value>=belly()?0:+el.value;P.coughed=0;const w=shares();for(const q in w)$('#diet-o-'+q).textContent=round(w[q]*100)+'%';$('#diet-o-fill').textContent=round(fillAmt())+' of '+round(belly());const t=$('#w-body [data-a="diet"]'),line=t&&[...t.querySelectorAll('*')].find(x=>!x.children.length&&x.textContent.includes('nest fills'));if(line)line.textContent=dietLine();save()}
 function burnNote(p,k){const before=upkeep(),keep={armor:S.armor,suck:S.suck,resist:S.resist,regen:S.regen,lamp:S.lamp,nvis:S.nvis,eyes:S.eyes,brain:S.brain,mouth:S.mouth&&{...S.mouth},gut:{...S.gut}},l=ws?.sel,ad=l?.ad,n=S.limbs.length;
  if(p=='arm')S.armor={t:k,lv:S.armor?.t==k?S.armor.lv+1:1,wear:0};else if(p=='suck')S.suck=(S.suck||0)+1;else if(p=='resist')S.resist=(S.resist||0)+1;else if(p=='regen')S.regen=(S.regen||0)+1;else if(p=='lamp')S.lamp=1;else if(p=='nvis')S.nvis=1;else if(p=='eyes')S.eyes=(S.eyes||0)+1;else if(p=='brain')S.brain=(S.brain||0)+1;else if(p=='mup'&&S.mouth)S.mouth.t++;else if(p=='tup'||p.startsWith('tup-'))S.mouth[k||p.slice(4)]=tooth(k||p.slice(4))+1;else if(p=='gut')S.gut[k]=(S.gut[k]||0)+1;else if(p=='ad'&&l)l.ad=[...(ad||[]),k];else if(p=='tipspike')S.limbs.push({d:'thorn',s:Array(NEWSEG).fill(0),a:0});
  const more=upkeep()-before;Object.assign(S,keep);if(p=='ad'&&l)l.ad=ad;S.limbs.length=n;
@@ -2621,7 +2625,7 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='posok'){ws.pos=null;wsUI()}
  else if(a=='swapc'||a=='swap'){swap(a,k);wsUI()}
  else if(a=='acc'){ws.acc=ws.acc==k?'':k;wsUI()}
- else if(a=='diet'){ws.diet=!ws.diet;wsUI()}else if(a=='eat'){ws.eat=!ws.eat;wsUI()}else if(a=='eup'){const o=EAT().order,i=o.indexOf(k);if(i>0){[o[i-1],o[i]]=[o[i],o[i-1]];save();wsUI()}}else if(a=='esk'){EAT().skip[k]=!skipped(k);P.meal=false;save();wsUI()}
+ else if(a=='diet'){ws.diet=!ws.diet;wsUI()}else if(a=='eat'){ws.eat=!ws.eat;wsUI()}else if(a=='eup'){const o=EAT().order,i=o.indexOf(k);if(i>0){[o[i-1],o[i]]=[o[i],o[i-1]];save();wsUI()}}else if(a=='esk'){EAT().skip[k]=!skipped(k);P.meal=false;P.coughed=0;save();wsUI()}
  else if(a=='dietauto'){S.diet={p:33,f:33,c:33,r:addons('shooter')?11:0,fill:0};done()}
  else if(a=='unplan'){unplan(+b.dataset.i);wsUI()}
  else if(a=='reshape'){S.reshape=0;S.shape=S.shape||{f:1,b:1,w:1};wsMode('shape');save()}
