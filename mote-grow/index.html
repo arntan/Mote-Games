@@ -201,6 +201,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #toast{top:calc(env(safe-area-inset-top,0px) + 104px);left:160px;right:8px;text-align:right}#toast span{font-size:12px;padding:5px 10px;border-radius:12px;background:#ffffffd9}
 #box .ver:active{transform:scale(.97);background:#ffe9a8}
 button[data-a^="swap"]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+/* menus and sheets sit above every floating button */
+#sheet{z-index:8}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Drag further to go fast. Tap Grow at home to change your body.</p></div>
