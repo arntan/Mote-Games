@@ -1699,7 +1699,7 @@ function wsDown(e){const[x,y]=local(e);try{cv.setPointerCapture(e.pointerId)}cat
  if(ws.pts.size>1){if(ws.mode=='nest'||ws.pin)return;const fresh=ws.drag?.fresh;ws.drag=ws.tap=null;if(fresh){dropDraft();wsUI()}const q=spread();ws.pin={d:q.d,z:Z,w:local({clientX:q.x,clientY:q.y})};return}
  if(ws.mode=='shape'){const h=handles().find(h=>dist(x,y,h.x,h.y)<26);if(h){S.shape={...shp()};ws.drag={id:e.pointerId,h}}return}
  if(ws.mode=='place'){ws.drag={id:e.pointerId,place:1,fresh:!ws.draft};placeAt(x,y);return}
- if(ws.mode=='m2'){const at=q=>dist(x,y,...slotXY(q)),a=slotOpen().sort((p,q)=>at(p)-at(q))[0];if(a==null||at(a)>28)return wsSay('Tap one of the marked slots.');if(order('second mouth',M2COST,{t:'m2',a})){wsMode('mouth');save()}return}
+ if(ws.mode=='m2'){const at=q=>dist(x,y,...slotXY(q)),a=slotOpen().sort((p,q)=>at(p)-at(q))[0];if(a==null||at(a)>28)return wsSay('Tap one of the marked slots.');if(order(extraMouth()+' mouth',M2COST,{t:'m2',a})){wsMode('mouth');save()}return}
  if(ws.mode=='grow')return;
  if(ws.mode=='nest')return;ws.tap={id:e.pointerId,x:e.clientX,y:e.clientY,w:[x,y],moved:false}}
 function wsMove(e){if(ws.pts?.has(e.pointerId))ws.pts.set(e.pointerId,[e.clientX,e.clientY]);
@@ -1817,12 +1817,15 @@ function partsBox(l){const h=l.on&&hostOf(l)||l,ix=S.limbs.indexOf(h),seen=new S
  if(adWait(h))note+=` ${adWait(h)} growing now.`;
  return out+(add?`<div class="upart"><div class="ups">${add}</div></div>`:'')+(note?`<p>${note}</p>`:'')}
 /* every mouth you own, each with its own upgrades */
+/* what the extra body mouth is called: it counts any mouths already out on arms */
+const extraMouth=()=>['second','third','fourth','fifth','sixth','seventh'][S.limbs.reduce((a,l)=>a+(l.ad||[]).filter(x=>x=='mouth').length,0)]||'extra';
+const Cap=t=>t[0].toUpperCase()+t.slice(1);
 function mouthBox(){const btn=(a,name,lv,cost,o)=>`<button data-a="${a}"${o?' disabled':''}><b>${name} ${lv}</b><span>${o?'▲ '+round(progress(o)*100)+'%':miniCost(cost)}</span></button>`;
  const four=(a,m,pend)=>btn(a+':t','Jaws',m.t,mouthUp(m),pend('t'))+[['i','Incisors'],['g','Grinders'],['h','Crushers']].map(([k,n])=>btn(a+':'+k,n,tooth(k,m),teethUp(k,m),pend(k))).join('');
  const box=(name,m,ups,extra='')=>`<div class="upart"><span class="pn">${name} <small>${biteRate(m).toFixed(1)} a second, bites ${biteDmg(m)} · ${cps(mouthCal(m))} cal/s</small></span><div class="ups">${ups}</div>${extra}</div>`;
  let h='<p id="w-say"><b>Mouths</b> Jaws swallow faster. Incisors suit protein, grinders fibre, crushers calcium and hard shells.</p>'+box(S.m2!=null?'First mouth':'Mouth',S.mouth,four('mouth:1',S.mouth,k=>k=='t'?pending('mup'):pending('tup',undefined,k)));
  if(S.m2!=null){const m=S.mouth2||S.mouth,was=S.m2;S.m2=null;const costs=['meat','shell'].map(d=>[d,limbCost(d,NEWSEG)]);S.m2=was;
-  h+=box('Second mouth',m,four('mouth:m2',m,k=>k=='t'?pending('mup2'):pending('tup2',undefined,k)),`<p>Grow it out on a new arm. It keeps these teeth.</p><div class="ups">${costs.map(([d,c])=>`<button data-a="mouth:out:${d}"><b>${DES[d].n}</b><span>${miniCost(c)}</span></button>`).join('')}</div>`)}
+  h+=box(`${Cap(extraMouth())} mouth`,m,four('mouth:m2',m,k=>k=='t'?pending('mup2'):pending('tup2',undefined,k)),`<p>Grow it out on a new arm. It keeps these teeth.</p><div class="ups">${costs.map(([d,c])=>`<button data-a="mouth:out:${d}"><b>${DES[d].n}</b><span>${miniCost(c)}</span></button>`).join('')}</div>`)}
  S.limbs.forEach((l,ix)=>{if(!isArm(l))return;(l.ad||[]).forEach((k,j)=>{if(k!='mouth')return;const m=l.mm?.[j]||BABY,reach=(S.plan||[]).find(q=>q.job.t=='adup'&&q.job.id===l.id&&l.id&&q.job.k===j);
   h+=box(`Mouth on ${DES[l.d].n.toLowerCase()}`,m,four(`mouth:a-${ix}-${j}`,m,k=>l.id&&(k=='t'?pending('amup',l.id,'j'+j):pending('atup',l.id,j+k)))+btn(`q:${ix}:adup:${j}`,'Reach',adLv(l,j)+1,adCost(l,j),reach))})});
  return h}
@@ -1912,8 +1915,8 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
  +(S.lamp?card('none','Light bulb','Lights up the dark around you.','Yours',true):buy('lamp','Light bulb','A glowing bulb on your head. Lights up much more of the night.',LAMP))
  +(S.nvis?card('none','Night vision','You can see in the dark.','Yours',true):buy('nvis','Night vision','See the whole screen at night.',NVIS))
   +sum('What burns calories',row('tab:body','Body',`${round(speed())} swim speed`,BODYCAL())+row('tab:mouth','Mouth',`jaws ${m.t}, teeth ${tooth('i')}/${tooth('g')}/${tooth('h')}`,mouthsCal())+row('tab:gut','Gut','digestive tracts',gutsCal())+row('tab:limbs','Limbs',`${used()} of ${maxLimbs()} slots`,S.limbs.reduce((a,l)=>a+limbCal(l),0)))}
- else if(ws.mode=='mouth')h=mouthBox()+(S.m2!=null?link('m2drop','Remove the second mouth (nothing back)'):card('m2','Add a second mouth',`Eats and bites on another side, upgraded on its own. Takes a limb slot. ${chip(mouthCal({t:1}))}`,chips(M2COST),!can(M2COST)||!slotOpen().length));
- else if(ws.mode=='m2')h=`<p id="w-say"><b>Second mouth</b> Tap a yellow slot on your body.</p><p>${chips(M2COST)}</p><div class="btns"><button data-a="tab:mouth">Cancel</button></div>`;
+ else if(ws.mode=='mouth')h=mouthBox()+(S.m2!=null?link('m2drop',`Remove the ${extraMouth()} mouth (nothing back)`):card('m2',`Add a ${extraMouth()} mouth`,`Eats and bites on another side, upgraded on its own. Takes a limb slot. ${chip(mouthCal({t:1}))}`,chips(M2COST),!can(M2COST)||!slotOpen().length));
+ else if(ws.mode=='m2')h=`<p id="w-say"><b>${Cap(extraMouth())} mouth</b> Tap a yellow slot on your body.</p><p>${chips(M2COST)}</p><div class="btns"><button data-a="tab:mouth">Cancel</button></div>`;
  else if(ws.mode=='gutlist')h=`<p id="w-say"><b>Gut</b> Upgrade a tract to specialise: more out of the same food, but it burns more.</p>`+sum('Tracts',['p','f','c'].map(q=>row('gutm:'+q,S.gut[q]?`${GUT[q]}, level ${S.gut[q]}`:`Grow a ${GUT[q].toLowerCase()}`,S.gut[q]?(gutYield(q)>1?`+${round((gutYield(q)-1)*100)}% ${MAT[q]} from food`:`normal ${MAT[q]} from food`)+(q=='c'?'':`, digests ${gutRate(q).toFixed(1)} a second`):`to use ${MAT[q]}`,gutBurn(q,S.gut[q]))).join(''))+swapRow();
  else if(ws.mode=='gut'){const q=ws.q,lv=S.gut[q],others=['p','f','c'].filter(k=>k!=q&&S.gut[k]).length;h=`<p id="w-say"><b>${GUT[q]}${lv?', level '+lv:''}</b> ${q=='p'?'For meat and purple pods.':q=='f'?'For grass, kelp and coral weed.':'For the calcium in small fish, pink coral weed and shell. Spikes need it.'}</p>`
    +(lv?`<p>${gutYield(q)>1?'+'+round((gutYield(q)-1)*100)+'%':'Normal'} ${MAT[q]} from food.${q=='c'?' You are born with this one.':` Digests ${gutRate(q).toFixed(1)} a second.`} Burns <u class="cal">${cps(gutBurn(q,lv))} cal/s</u></p>`+buy('gut:'+q,`Upgrade to level ${lv+1}`,`+20% ${MAT[q]} from everything you eat${q=='c'?'':', digests faster'}. ${chip(.035)}`,gutCost(q)):buy('gut:'+q,`Grow a ${GUT[q].toLowerCase()}`,`Lets you use ${MAT[q]}. ${chip(gutCal(1))}`,gutCost(q)))
@@ -1966,7 +1969,7 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
    const at=S.m2;if(at==null)return;S.m2=null;const cost=limbCost(q,NEWSEG),n={d:q,a:at,s:[at],k:0,t:0,e:0,ad:['mouth'],al:[0],mm:[{...(S.mouth2||S.mouth)}]};n.hp=segHp(n);
    for(const o of[...(S.plan||[])])if(/^(mup2|tup2)$/.test(o.job.t)){for(const r in o.paid)S.carry[r]+=o.paid[r];S.plan.splice(S.plan.indexOf(o),1)}
    delete S.mouth2;S.limbs.push(n);order(`${DES[q].n.toLowerCase()} for your mouth`,cost,{t:'grow',id:lid(n),ids:[lid(n)],from:1,to:NEWSEG});moveLimbs(0);return done()}
-  const who=w=='m2'?'second mouth ':w=='1'?'':'arm mouth ',name=q=='t'?'jaws':q=='i'?'incisors':q=='g'?'grinders':'crushers';let m,job;
+  const who=w=='m2'?extraMouth()+' mouth ':w=='1'?'':'arm mouth ',name=q=='t'?'jaws':q=='i'?'incisors':q=='g'?'grinders':'crushers';let m,job;
   if(w[0]=='a'){const[,ix,n]=w.split('-'),t=S.limbs[+ix];if(!t)return;m=t.mm?.[+n]||BABY;job=q=='t'?{t:'amup',id:lid(t),k:'j'+n}:{t:'atup',id:lid(t),k:n+q}}
   else{m=w=='m2'?S.mouth2||S.mouth:S.mouth;job=w=='m2'?(q=='t'?{t:'mup2'}:{t:'tup2',k:q}):(q=='t'?{t:'mup'}:{t:'tup',k:q})}
   if(order(who+(q=='t'?'stronger jaws':name),q=='t'?mouthUp(m):teethUp(q,m),job))done();return}
