@@ -1359,7 +1359,8 @@ function fling(tx,dur,h,msg){tx=clamp(tx,SHORE+400,-200);let ty=clamp(baseY(tx)*
 function biteJaws(){const[hx,hy]=rapHead(),d=RX.dir,ax=hx-d*20,ay=baseY(hx)-20,bx=hx+d*130,by=min(hy+190,baseY(hx)+rapDepth(hx)-10),vx=bx-ax,vy=by-ay,L2=vx*vx+vy*vy||1,r=85;S.tun=S.tun||{};
  for(let i=floor((min(ax,bx)-r)/CELL);i<=(max(ax,bx)+r)/CELL;i++){const x=(i+.5)*CELL;if(x<SHORE+40||x>RAPOUT)continue;const top=baseY(x);for(let j=floor(top/CELL);(j+.5)*CELL<=min(max(ay,by)+r,top+rapDepth(x));j++){const y=(j+.5)*CELL,k=i+','+j;if(S.tun[k]||y<top-CELL/2)continue;const t=clamp(((x-ax)*vx+(y-ay)*vy)/L2,0,1);if(dist(x,y,ax+vx*t,ay+vy*t)>r)continue;
    S.tun[k]=1;(S.rtun=S.rtun||{})[k]=1;if(random()<.12)pop(x,y,5,x<SOILX&&x>GUARD&&y-top>180?SOIL.dust:SAND.dust,220)}}}
-const SPINR=430,whirlAt=()=>[RX.x,baseY(RX.x)-90],RAPWALK=230,POUNCER=180,STOMPR=190,stompAt=()=>{const x=RX.x+RX.dir*70;/* always under its own feet */return[x,baseY(x)+(RX.sink||0)-20]};
+/* the spin is a cross: its body from top to bottom, and the tail sweeping low and far to both sides */
+const crossBoxes=()=>{const x=RX.x,f=baseY(x),b=f+(RX.sink||0)+60;return[[x-TAILR,f-90,x+TAILR,b],[x-320,f-560,x+320,b+280]]},TAILR=900,SPINR=430,whirlAt=()=>[RX.x,baseY(RX.x)-90],RAPWALK=230,POUNCER=180,STOMPR=190,stompAt=()=>{const x=RX.x+RX.dir*70;/* always under its own feet */return[x,baseY(x)+(RX.sink||0)-20]};
 /* the foot punches a bowl out of whatever it lands on, short of the rock */
 function crater(cx){const fy=floorY(cx),rx=210,ry=170;S.tun=S.tun||{};for(let i=floor((cx-rx)/CELL);i<=(cx+rx)/CELL;i++){const x=(i+.5)*CELL,u=(x-cx)/rx;if(abs(u)>1||x<SHORE+40||x>RAPOUT)continue;const top=baseY(x),low=min(fy+ry*sqrt(1-u*u),top+rapDepth(x));
   for(let j=floor(top/CELL);(j+.5)*CELL<=low;j++){const y=(j+.5)*CELL,k=i+','+j;if(S.tun[k]||y<top-CELL/2)continue;S.tun[k]=1;(S.rtun=S.rtun||{})[k]=1;if(random()<.3)pop(x,y,6,x<SOILX&&x>GUARD&&y-top>180?SOIL.dust:SAND.dust,320)}}}
@@ -1416,7 +1417,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
  const close=!FL&&!hidden&&!out&&abs(P.x-(R.x+R.dir*70))<STOMPR+40&&P.y>baseY(R.x)-420&&P.y<baseY(R.x)+(R.sink||0)+330;R.hug=R.atk=='stomp'&&(R.ph=='wind'||R.ph=='strike')?0:clamp((R.hug||0)+(close?dt:-dt*.7),0,2);
  if(R.hug>(rage>1?1.1:1.5)&&['stalk','rest','look','notice','turn'].includes(R.ph)){R.hug=R.twice=0;rapAttack('stomp');return}
  /* hang about its body, front or back, and it spins to clear you out */
- const under_=!FL&&!hidden&&!out&&abs(P.x-R.x)<SPINR&&P.y>baseY(R.x)-560&&P.y<baseY(R.x)+(R.sink||0)+330;R.torso=R.atk=='spin'&&(R.ph=='wind'||R.ph=='strike')?0:clamp((R.torso||0)+(under_?dt:-dt*.5),0,4);
+ const under_=!FL&&!hidden&&!out&&abs(P.x-R.x)<SPINR&&P.y>baseY(R.x)-560&&P.y<baseY(R.x)+(R.sink||0)+330||!FL&&!hidden&&!out&&time-(R.struckAt??-9)<1.5&&(P.x-R.x)*R.dir<0&&abs(P.x-R.x)<TAILR+60;R.torso=R.atk=='spin'&&(R.ph=='wind'||R.ph=='strike')?0:clamp((R.torso||0)+(under_?dt:-dt*.5),0,4);
  if(R.torso>(rage>1?2:2.8)&&['stalk','rest','look','notice','turn'].includes(R.ph)){R.torso=R.hug=0;rapAttack('spin');note(90,1.3,.2,'sawtooth',420);return}
  const walk=sp=>{R.x=clamp(R.x+R.dir*sp*(rage>1?1.1:1)*dt,GUARD+200,RAPREACH+100);R.step+=dt*sp/110;R.walk=1;stomp()};
  R.walk=0;if(!FL&&R.ph!='grab')rapStruck();if(RX!==R||R.ph=='leave')return;
@@ -1468,8 +1469,8 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
    /* it commits to where you are now: move, and it misses */
    if(R.atk=='pounce'){R.px=T_.x;R.py=min(T_.y,baseY(T_.x)-40)}R.tx=R.dir*(T_.x-R.x);R.ty=clamp(T_.y,-420,baseY(T_.x)+rapDepth(T_.x)-50);if(!sees)R.digs=(R.digs||0)+1;R.x0=R.x;R.h0=[R.hx,R.hy];R.x1=clamp(R.atk!='kick'&&R.atk!='stomp'?R.x+R.dir*max(0,R.tx-(R.atk=='jump'?620:R.atk=='tail'?560:520)):R.x,GUARD+200,RAPREACH+300);note(130,.2,.14,'sawtooth',300)}return}
  if(R.ph=='strike'){const k=ATK[R.atk],v=min(1,R.t/k.hit),e=v*v;
-  if(R.atk=='pounce'){const to=clamp(R.px-R.dir*430,GUARD+200,RAPREACH+300);R.x=R.x0+(to-R.x0)*v;R.lift=sin(v*Math.PI)*780;R.open=1;ease0('crouch',0,9);aim(clamp(R.dir*(R.px-R.x),320,820),clamp(R.py-baseY(R.x),-640,60),9);
-   if(v>=1){R.lift=0;shake=1.1;note(52,.4,.25,'sawtooth',28);navigator.vibrate?.(100);for(let i=0;i<26;i++)pop(R.px+random()*360-180,baseY(R.px)-random()*60,2,i%3?SAND.dust:'#fff',320);biteSand(R.px,70,90);
+  if(R.atk=='pounce'){const to=clamp(R.px-R.dir*70,GUARD+200,RAPREACH+300);R.x=R.x0+(to-R.x0)*v;R.lift=sin(v*Math.PI)*780;R.open=1;ease0('crouch',0,9);aim(clamp(R.dir*(R.px-R.x),320,820),clamp(R.py-baseY(R.x),-640,60),9);
+   if(v>=1){R.lift=0;shake=1.1;note(52,.4,.25,'sawtooth',28);navigator.vibrate?.(100);for(let i=0;i<26;i++)pop(R.px+random()*360-180,baseY(R.px)-random()*60,2,i%3?SAND.dust:'#fff',320);biteSand(R.px,110,60);
     if(!FL&&!hidden&&dist(P.x,P.y,R.px,R.py)<POUNCER+rad()){if(!rapHurtMe(RAPDMG.pounce))return;fling(P.x+R.dir*1000,1.2,450,'It pounced on you!')}
     R.ph='rest';R.t=0}return}
   if(R.atk=='spin'){R.open=.7;ease0('crouch',.8,8);aim(460,-430,8);R.flip=0;stomp();
@@ -1592,14 +1593,14 @@ function rapArea(){const R=RX,k=R.atk,d=R.dir,wind=R.ph=='wind',seen=R.seen||P,[
  if(k=='tail'){const x1=wind?clamp(R.x+d*max(0,d*(seen.x-R.x)-560),GUARD+200,RAPREACH+300):R.x1,x=x1+d*560;return dot_(x,baseY(x)-120,280)}
  if(k=='stomp'){const[x,y]=stompAt();return dot_(x,y,STOMPR)}
  if(k=='spin'){const[x,y]=whirlAt();return dot_(x,y,SPINR)}
- if(k=='pounce')return wind?dot_(seen.x,min(seen.y,baseY(seen.x)-40),POUNCER):dot_(R.px,R.py,POUNCER);
+ if(k=='pounce'){const x=wind?seen.x:R.px;return dot_(x,baseY(x)-70,POUNCER+20)}
  return null}
-function rapHit(){const A=rapArea();if(!A)return false;const[x0,y0,x1,y1,r]=A,dx=x1-x0,dy=y1-y0,q=clamp(((P.x-x0)*dx+(P.y-y0)*dy)/(dx*dx+dy*dy||1),0,1);return dist(P.x,P.y,x0+dx*q,y0+dy*q)<r+rad()}
+function rapHit(){if(RX.atk=='spin'&&RX.ph!='guard')return crossBoxes().some(([a,b,c,d])=>dist(P.x,P.y,clamp(P.x,a,c),clamp(P.y,b,d))<rad());const A=rapArea();if(!A)return false;const[x0,y0,x1,y1,r]=A,dx=x1-x0,dy=y1-y0,q=clamp(((P.x-x0)*dx+(P.y-y0)*dy)/(dx*dx+dy*dy||1),0,1);return dist(P.x,P.y,x0+dx*q,y0+dy*q)<r+rad()}
 /* for now everyone sees the stomp and the spin; test mode shows the rest as well */
 function rapAreaDraw(){const R=RX,k=R.atk,ph=R.ph;if(!(ph=='wind'||ph=='strike'||ph=='guard'))return;const test=S.admin&&!S.noZones;if(!test&&!(ph!='guard'&&(k=='stomp'||k=='spin')))return;const A=rapArea();if(!A)return;
  const[x0,y0,x1,y1,r]=A,v=ph=='strike'?min(1,R.t/ATK[k].hit):0,w=ph=='wind'?clamp(R.t/ATK[k].wind,0,1):1,live=ph=='guard'||ph=='strike'&&v>({nip:.6,lunge:.6,kick:.3,flurry:0,tail:.66,stomp:.9,spin:.12,pounce:.85}[k]??0);
- const path=rr=>{const q=atan2(y1-y0,x1-x0);g.beginPath();g.arc(x0,y0,rr,q+Math.PI/2,q+Math.PI*1.5);g.arc(x1,y1,rr,q-Math.PI/2,q+Math.PI/2);g.closePath()};g.save();
- g.fillStyle=live?'rgba(255,40,60,.42)':'rgba(255,40,60,.16)';path(r);g.fill();if(!live&&w>0){g.fillStyle=`rgba(255,40,60,${w>.8&&floor(time*16)%2?.4:.22})`;path(r*w);g.fill()}
+ const cross=k=='spin'&&ph!='guard',path=rr=>{if(cross){const[[a,b,c,d],[e,h,i,j]]=crossBoxes();g.beginPath();[[e,h],[i,h],[i,b],[c,b],[c,d],[i,d],[i,j],[e,j],[e,d],[a,d],[a,b],[e,b]].forEach((q,n)=>g[n?'lineTo':'moveTo'](...q));g.closePath();return}const q=atan2(y1-y0,x1-x0);g.beginPath();g.arc(x0,y0,rr,q+Math.PI/2,q+Math.PI*1.5);g.arc(x1,y1,rr,q-Math.PI/2,q+Math.PI/2);g.closePath()};g.save();
+ g.fillStyle=live?'rgba(255,40,60,.42)':'rgba(255,40,60,.16)';path(r);g.fill();if(!live&&w>0){g.fillStyle=`rgba(255,40,60,${w>.8&&floor(time*16)%2?.4:.22})`;if(cross){g.globalAlpha=w;path(r);g.fill();g.globalAlpha=1}else{path(r*w);g.fill()}}
  for(const[lw,c]of[[18,INK],[10,'#ff3b5c']]){g.lineWidth=lw;g.strokeStyle=c;g.setLineDash(live?[]:[46,30]);path(r);g.stroke()}g.setLineDash([]);
  const name=ph=='guard'?'GRAB':{nip:'NIP',lunge:'BITE',kick:'KICK',flurry:'CLAWS',tail:'TAIL',stomp:'STOMP',spin:'SPIN',pounce:'POUNCE'}[k],dmg=ph=='guard'?RAPDMG.grab:k=='lunge'?RAPBITE:k=='flurry'?RAPDMG.claw+' x10':RAPDMG[k],t=test?name+' '+dmg:name,X=(x0+x1)/2,Y=(y0+y1)/2+r-50;
  g.font='800 70px Rubik,sans-serif';g.textAlign='center';g.lineWidth=16;g.strokeStyle=INK;g.fillStyle='#fff';g.strokeText(t,X,Y);g.fillText(t,X,Y);g.restore()}
@@ -1634,6 +1635,7 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
  leg(-1,dark,50);
  const M=world.inverse().multiply(g.getTransform()),back=M.inverse(),wp=p=>M.transformPoint({x:p[0],y:p[1]}),root=wp(tr(x-170,hipY-68)),past=wp(tr(x-260,hipY-70));
  R.tail=tailSwing(R,root,atan2(past.y-root.y,past.x-root.x));
+ if(R.atk=='spin'&&R.ph=='strike'){const k=cos(min(1,R.t/ATK.spin.hit)*T*2),tx=R.x-R.dir*k*(TAILR-40),ty=baseY(tx)-50,n=R.tail.length-1;R.tail=R.tail.map(([a,b,r],i)=>{const u=i/n;return[root.x+(tx-root.x)*u,root.y+(ty-root.y)*Math.sqrt(u),r]})}
  const rope=R.tail.map(([a,b,r])=>{const q=back.transformPoint({x:a,y:b});return[[q.x,q.y],r/RS]}),tailBits=rope.slice(1).flatMap((q,i)=>taper(rope[i][0],q[0],rope[i][1],q[1]));
  /* body, tail and neck in one piece */
  const torso=new Path2D,P0=(X,Y)=>rest(tr(X,Y));
