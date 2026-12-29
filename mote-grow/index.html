@@ -1228,30 +1228,28 @@ function shallowTick(dt){if(P.x>=SHALLOW+600)return;crit=crit.filter(c=>!(c.x<SH
  if((shT-=dt)>0)return;shT=.8;const v=view(),n=k=>crit.filter(c=>c.k==k).length;
  for(const[k,max_,group]of[['anchovy',14,6],['shrimp',4,1],['seahorse',3,1],['starfish',3,1],['snail',2,1],['hermit',2,1]]){if(n(k)>=max_)continue;const x=P.x+(random()<.5?-1:1)*(v*.6+random()*220);if(x<SHORE+40||x>SHALLOW)continue;const y=40+random()*max(10,floorY(x)-90);for(let i=0;i<group;i++)spawnCrit(k,x+(i?random()*70-35:0),y+(i?random()*40-20:0),1)}}
 const rapHead=()=>[RX.x+RX.hx,RX.hy];
-function rapStart(){const first=!S.rapN;RX={ph:'roar',t:0,first,mad:false,x:P.x-(first?700:680),hx:250,hy:-330,open:0,step:0,len:first?2.8:1.3};stick=null;keys={};P.vx=P.vy=0;S.st=stMax();P.winded=false}
+function rapStart(){const first=!S.rapN,mad=!first&&Date.now()-(S.rapAt||0)<60000;RX={ph:'roar',t:0,first,mad,x:P.x-(first?700:680),hx:250,hy:-330,open:0,step:0,len:first?2.8:1.3};stick=null;keys={};P.vx=P.vy=0;S.st=stMax();P.winded=false}
 function rapRoar(){shake=max(shake,.7);[95,70,55].forEach((f,i)=>setTimeout(()=>note(f,.7,.16,'sawtooth',f*.6),i*110));navigator.vibrate?.([80,40,160])}
 function rapTick(dt){shallowTick(dt);if(!RX){if((rapWait-=dt)<0&&started&&!dead&&!ws&&!dc&&P.x<RAPTRIG&&!inside()&&!P.tube&&!P.entering&&!P.ride)rapStart();return}
  const R=RX;R.t+=dt;
  if(R.ph=='toss')return;
  const aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy+=(ty-R.hy)*min(1,dt*k)};
  if(R.ph=='roar'){R.open=R.t>.5?min(1,(R.t-.5)*4):0;aim(R.t>.5?300:250,R.t>.5?-390:-320,6);if(!R.roared&&R.t>.6){R.roared=1;rapRoar()}
-  if(R.t>R.len){R.ph='chase';R.t=0;toast('RUN! Drag far to sprint.')}return}
+  if(R.t>R.len){R.ph='chase';R.t=0;toast(R.mad?'RUN! It will not hold back this time.':'RUN! Drag far to sprint.')}return}
  if(R.ph=='leave'){R.open=max(0,R.open-dt);aim(250,-330,3);R.x-=200*dt;if(R.t>3.5){RX=null;rapWait=8}return}
  /* the chase: it gathers speed, but a full sprint stays just ahead of it */
  S.st=stMax();P.winded=false;
- const top=speed()*1.7,v=top*min(R.mad?1.08:.94,.72+R.t*.05);
+ const top=speed()*1.7,v=top*min(.94,.72+R.t*.05);
  R.x=min(RAPREACH-330,R.x+v*dt);R.step+=dt*v/110;
  const[hx,hy]=rapHead(),near=P.x-hx;
  aim(min(360,max(250,P.x-R.x)),near<260?clamp(P.y,30,floorY(P.x)-20):-170+sin(R.t*5)*30,near<260?9:4);
  R.open=near<300?.6+.4*sin(R.t*16):.35;
  if((R.stomp=(R.stomp||0)-dt)<0){R.stomp=.42;shake=max(shake,.18);note(55,.18,.1,'sine',35);for(let i=0;i<8;i++)pop(R.x+random()*80-40,8,2,'#fff',90)}
- /* jab it or pelt it and it takes it personally */
- if(!R.first&&!R.mad){const stung=shots.some(q=>dist(q.x,q.y,hx,R.hy)<80||abs(q.x-R.x)<90&&q.y<190)||S.limbs.some(l=>l.d=='thorn'&&l.w?.some(p=>abs(p[0]-R.x)<75&&p[1]<190));if(stung){R.mad=true;rapRoar();toast('You made it angry!')}}
  if(inside()||P.tube||P.x>RAPREACH+150){R.ph='leave';R.t=0;S.rapN=(S.rapN||0)+1;save();toast(P.x>RAPREACH?'Too deep for it. It gives up.':'It cannot reach you.');return}
  if(R.t>.5&&dist(P.x,P.y,hx+25,R.hy)<rad()+48)rapBite()}
 function rapBite(){const R=RX,M=hpMax();let dmg;
- if(R.first)dmg=max(0,S.hp-M*.2);else if(R.mad)dmg=M*1.2;else dmg=max(0,min(M*.5,S.hp-M*.5));
- S.hp=R.mad?S.hp-dmg:max(1,S.hp-dmg);flash(max(30,dmg*.5));shake=1;note(70,.5,.2,'square',40);navigator.vibrate?.(200);pop(P.x,P.y,30,RED,220);S.rapN=(S.rapN||0)+1;
+ if(R.first)dmg=max(0,S.hp-M*.2);else if(R.mad)dmg=M*.7;else dmg=max(0,min(M*.7,S.hp-M*.5));
+ S.hp=R.mad?S.hp-dmg:max(1,S.hp-dmg);flash(max(30,dmg*.5));shake=1;note(70,.5,.2,'square',40);navigator.vibrate?.(200);pop(P.x,P.y,30,RED,220);S.rapN=(S.rapN||0)+1;S.rapAt=Date.now();
  if(S.hp<=0){RX=null;die();return}
  /* flung clear: the first time beside a nest of yours, after that as far as your weight allows */
  let tx,ty,nest=null;
