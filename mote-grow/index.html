@@ -1437,7 +1437,7 @@ function travelPanel(){const a=P.in,me=S.nests[a],ok=(me.lv||0)>=TUBE_LV,others=
    return''}).join('')+'</div>'}
  if(tubesInto(a)&&!canJump(a))h+='<small>Swim into a tube mouth on the wall, or tap Enter tube. Fast travel needs level 3.</small>';
  h+=S.lay?`<div class="ups"><button data-a="laystop"><b>Take the tube down</b><small>From ${esc(nestName(S.lay.a))}</small><small>${floor(S.lay.spent)} protein back</small></button></div>`:`<div class="ups"><button data-a="lay"${ok?'':' disabled'}><b>Build quick tube</b><small>${ok?'Swim it out. Uses protein as it grows.':'Needs a level 3 nest'}</small></button></div>`;
- if((S.routes||[]).length){const v=S.tubeSpd||0,c=tspdCost();h+=v<TSPD.length-1?`<div class="ups"><button data-a="tubespd"><b>Faster tubes ${v+1}/${TSPD.length-1}</b><small>${round((TSPD[v+1]/TSPD[v]-1)*100)}% quicker</small><small>${c.p} protein, ${c.f} fibre</small></button></div>`:'<small>Tubes are at top speed.</small>'}
+ if((S.routes||[]).length){const v=S.tubeSpd||0,c=tspdCost();h+=v<TSPD.length-1?`<div class="ups"><button data-a="tubespd"><b>Faster tubes ${v+1}/${TSPD.length-1}</b><small>${round((TSPD[v+1]/TSPD[v]-1)*100)}% quicker</small><span>${miniCost(c)}</span></button></div>`:'<small>Tubes are at top speed.</small>'}
  return h+'</div>'}
 function clock(dt){const was=S.t;S.t+=dt;const at=q=>was<q&&S.t>=q;
  if(at(DAY)){toast('The light is going. Get home.');note(220,1,.07,'triangle',110)}
@@ -2143,7 +2143,7 @@ const stockFor=(q,a)=>a=='egg'?bank()[q]:haveN(q);
 function markShort(){if(!S)return;for(const e of $('#w-body').querySelectorAll('s[data-n]'))e.classList.toggle('lack',stockFor(e.dataset.q,e.closest('button')?.dataset.a)<+e.dataset.n-.001)}
 new MutationObserver(markShort).observe($('#w-body'),{childList:true,subtree:true});setInterval(()=>{if(ws)markShort()},500);
 let needT=0;
-$('#w-body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ws)return;markShort();hideInfo();const a=b.dataset.a,short=[...b.querySelectorAll('s[data-n].lack')].map(x=>[x.dataset.q,ceil(+x.dataset.n-stockFor(x.dataset.q,a))]);if(!short.length)return;const at=b.getBoundingClientRect(),was=(S.plan||[]).length;
+$('#w-body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ws||e.isTrusted&&e.detail&&isBuy(b))return;markShort();hideInfo();const a=b.dataset.a,short=[...b.querySelectorAll('s[data-n].lack')].map(x=>[x.dataset.q,ceil(+x.dataset.n-stockFor(x.dataset.q,a))]);if(!short.length)return;const at=b.getBoundingClientRect(),was=(S.plan||[]).length;
  setTimeout(()=>{if(!ws)return;markShort();let t=$('#need');if(!t){t=document.createElement('div');t.id='need';t.setAttribute('role','status');document.body.append(t)}
   t.innerHTML='Not enough. You need '+short.map(([q,n])=>`<s class="r${q}">${n} more ${MAT[q]}</s>`).join(' ')+((S.plan||[]).length>was?'<br>It grows once you have it.':'');t.hidden=false;const h=t.offsetHeight;t.style.top=(at.top-h-10>8?at.top-h-10:at.bottom+10)+'px';
   for(const x of $('#w-body').querySelectorAll(`button[data-a="${a}"] s.lack`)){x.classList.remove('flick');void x.offsetWidth;x.classList.add('flick')}
@@ -2162,7 +2162,7 @@ function buyInfo(b){const[a,k,j]=buyId(b.dataset.a),p=(b.dataset.a||'').split(':
   :a=='tsp'?(k=='side'?'A spike on each side of the tentacle. Stabs on contact.':'A spike on the tentacle. Stabs on contact.'):a=='tipspike'?'A spike on this arm. Stabs on contact.'
   :a=='ad'?(k=='pincer'?ADD.pincer.d:k=='mouth'?'An extra mouth that eats what the arm reaches.':k=='shooter'?'Shoots rocks from your supply.':'Lights the dark around you.')
   :a=='mouth'?(k=='out'?'Moves this mouth out to a new arm. It keeps its teeth.':{t:'Jaws swallow faster and bite harder.',i:'Incisors eat protein faster.',g:'Grinders eat fibre faster.',h:'Crushers eat calcium faster and crack shells.'}[j]||'')
-  :b.querySelector('em')?.textContent||'';
+  :a=='tubespd'?`Travel through your tubes ${b.querySelector('small')?.textContent}.`:b.querySelector('em')?.textContent||'';
  const cost=[...b.querySelectorAll('s[data-n]')].map(x=>[x.dataset.q,+x.dataset.n]);return{name,d,cost}}
 function showInfo(b){const{name,d,cost}=buyInfo(b),short=cost.map(([q,n])=>[q,ceil(n-stockFor(q,b.dataset.a))]).filter(x=>x[1]>0);let t=$('#info');if(!t){t=document.createElement('div');t.id='info';t.setAttribute('role','status');document.body.append(t)}
  const line=l=>l.map(([q,n])=>`<s class="r${q}">${round(n)} ${MAT[q]}</s>`).join('');
