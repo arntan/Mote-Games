@@ -534,7 +534,7 @@ function tuft(i){const fixed=i==4||i==-6,r=rng(S.seed,i,77),q=r(),X=i*70,b=biome
 const leaf=t=>t.type=='anemone'?'meat':t.type=='grass'||t.type=='kelp'||t.type=='lasher'?'green':t.type=='lime'||t.type=='spore'?'lime':'pod';
 /* push into the ground with your mouth and it gives way, leaving a tunnel your size */
 const crumb={},bitAt={};
-function digging(dt){seeing();if(S.dig){S.tun=S.tun||{};for(const k in S.dig){const x=k*12;for(let y=baseY(x);y<baseY(x)+S.dig[k];y+=CELL/2)if(S.dig[k]>4)S.tun[ck(x,y)]=1}delete S.dig;homesAt=0}
+function digging(dt){seeing();if(S.dig){S.tun=S.tun||{};for(const k in S.dig){const x=k*12;for(let y=baseY(x);y<baseY(x)+S.dig[k];y+=CELL/2)if(S.dig[k]>4)S.tun[ck(x,y)]=1}delete S.dig}
  if(dt<=0||ws||dc||P.dash>0||hypot(P.vx,P.vy)<=20)return;
  const R=rad(),bx=P.x+cos(P.a)*(R+4),by=P.y+sin(P.a)*(R+4),br=R+9,h=hardest();
  /* a spike out in front meets the ground before your mouth does */
@@ -544,19 +544,12 @@ function digging(dt){seeing();if(S.dig){S.tun=S.tun||{};for(const k in S.dig){co
   /* also whatever your sides would snag on, so a tunnel never pinches shut on you */
   if((dist(x,y,bx,by)>br&&!(lift&&dist(x,y,bx,by-15)<=br)&&!(dist(x,y,P.x,P.y)<=R+11&&(x-P.x)*cos(P.a)+(y-P.y)*sin(P.a)>-5))||S.tun?.[k])continue;const O=y<=baseY(x)&&rockBand(x,y);if(!O&&y+CELL/2<=baseY(x))continue;const B=O||bandAt(x,y);if(h<B.h){hard=B;continue}
   did=B;/* the middle of the bite goes first, so the face wears back evenly */
-  bitAt[k]=time;crumb[k]=(crumb[k]||0)+dt*crush*B.rate*clamp(1.7-dist(x,y,bx,by)/br,.6,1.6);if(crumb[k]>=1){delete crumb[k];(S.tun=S.tun||{})[k]=1;n++;homesAt=0}}
+  bitAt[k]=time;crumb[k]=(crumb[k]||0)+dt*crush*B.rate*clamp(1.7-dist(x,y,bx,by)/br,.6,1.6);if(crumb[k]>=1){delete crumb[k];(S.tun=S.tun||{})[k]=1;n++}}
  if(!did){if(hard&&(P.spent||0)<time){P.spent=time+1.4;float(P.x,P.y-R-16,`Too hard! Needs hardness ${hard.h}`,'#ffe278');tip('rock','Darker layers and harder rocks need harder crushing teeth, and give more calcium.');note(900,.07,.06,'square',500);pop(bx,by,5,hard.dust,110)}return}
  if((P.rg=(P.rg||0)+dt*did.ry)>=1){P.rg-=1;if(rk()<rockRoom()&&belly()-total(S.carry)-rk()>=1)S.rk=rk()+1;else S.haul=min(150,(S.haul||0)+1);float(bx,by-34,'+1 rock','#dfe6ea')}
  const rate=({1:.35,2:.45,3:.55,5:.7,8:.9}[did.h]||.35)*chewUp('c');/* harder ground is richer */
  take('c',dt*rate);P.got=(P.got||0)+dt*rate;if(P.got>=1){P.got-=1;float(bx,by-20,'+1 calcium','#c3a8ff');nom()}
  if((P.grit=(P.grit||0)-dt)<0){P.grit=.16;P.gulp=.14;pop(bx,by,5,random()<.3?'#c3a8ff':did.dust,110);note(70+random()*40,.07,.05,'square',50)}}
-/* burrows joined to a bubble are part of that home */
-let homes=new Map,homesAt=0;
-function burrowHomes(){if(time<homesAt)return;homesAt=time+.5;homes=new Map;if(!S.tun)return;
- S.nests.forEach((n,i)=>{const q=[],take_=(a,b)=>{const k=a+','+b;if(S.tun[k]&&!homes.has(k)){homes.set(k,i);q.push(a,b)}},r=hr(n)+CELL;
-  for(let a=floor((n.x-r)/CELL);a<=(n.x+r)/CELL;a++)for(let b=floor((n.y-r)/CELL);b<=(n.y+r)/CELL;b++)if(dist((a+.5)*CELL,(b+.5)*CELL,n.x,n.y)<r)take_(a,b);
-  for(let m=0;m<q.length&&m<12000;m+=2){const a=q[m],b=q[m+1];if(abs(a*CELL-n.x)>1400)continue;take_(a+1,b);take_(a-1,b);take_(a,b+1);take_(a,b-1)}})}
-const homeOf=(x,y)=>{const i=nestAt(x,y);return i>=0?i:homes.get(ck(x,y))??-1};
 /* does a body this size at this spot overlap the ground? counts the points that do */
 const stuckIn=(x,y)=>{const r=rad()*.8,hit=(u,v)=>earth(u,v)||!!rockAt(u,v);let n=hit(x,y)?1:0;for(let k=0;k<8;k++)if(hit(x+cos(k*.785)*r,y+sin(k*.785)*r))n++;return n};
 function swimTo(nx,ny,dt){const now=stuckIn(P.x,P.y);
@@ -1169,7 +1162,7 @@ const ms=mouthPts();P.chew=ms.map((_,i)=>(P.chew?.[i]||0)-dt);if(!S.mouth)return
   if(pull){f.x+=(M[0]-f.x)/d*min(d,pull*dt);f.y+=(M[1]-f.y)/d*min(d,pull*dt)}}}
 function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||stick||keys.ArrowUp))P.nap=false;if(P.rush!=null){if(ws&&inside()&&!dead)rushTick(dt);else rushStop()}if(started&&!dead){growTick(dt*(P.nap?2:1));mendTick(dt*(P.nap?2:1))}nestTick(dt);spawn(dt);
  if((foodT-=dt)<0){foodT=.25;if(food.filter(f=>dist(f.x,f.y,P.x,P.y)<view()+100).length<round(22*rich(P.x)))addFood()}
- P.drag=max(0,(P.drag||0)-dt*.3);burrowHomes();
+ P.drag=max(0,(P.drag||0)-dt*.3);
  for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=P[k]||0;for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=max(0,P[k]-dt);
  /* drag far to go fast; do it too long and you are winded until you catch your breath */
   const far=stick&&hypot(stick.x-stick.ox,stick.y-stick.oy)>70;
@@ -1180,7 +1173,7 @@ function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||s
  P.vx+=(sx*spd-P.vx)*k;P.vy+=(sy*spd-P.vy)*k;let nx=P.x+P.vx*dt,ny=P.y+P.vy*dt;
  nx=max(SHORE,nx);ny=max(ny,18);
  /* the wall opens for you, and only you */
- if(P.tube){tubeStep(dt,sx,sy);const t=P.tube;if(t){t.tr??=[];const q=t.tr[t.tr.length-1];if(!q||dist(P.x,P.y,...q)>6){t.tr.push([P.x,P.y]);if(t.tr.length>140)t.tr.shift()}}}else if(P.entering)climbStep(dt);else if(P.ride)rideStep(dt);else swimTo(nx,ny,dt);const was=P.in;P.in=P.tube?-1:homeOf(P.x,P.y);autoTube(was);layTick();
+ if(P.tube){tubeStep(dt,sx,sy);const t=P.tube;if(t){t.tr??=[];const q=t.tr[t.tr.length-1];if(!q||dist(P.x,P.y,...q)>6){t.tr.push([P.x,P.y]);if(t.tr.length>140)t.tr.shift()}}}else if(P.entering)climbStep(dt);else if(P.ride)rideStep(dt);else swimTo(nx,ny,dt);const was=P.in;P.in=P.tube?-1:nestAt(P.x,P.y);autoTube(was);layTick();
  if(hypot(P.vx,P.vy)>12){const d=norm(atan2(P.vy,P.vx)-P.a);if(abs(d)>.04)P.spin=Math.sign(d);P.a+=d*min(1,dt*8*waterTurn())*(P.stiff>0?.12:1)*(Math.sign(d)==P.dragDir?1-.92*P.drag:1)}
  moveLimbs(dt);propSpikes();shooting(dt);moveSack(dt);
  /* healing is slow; a body burns energy all the time */
@@ -1189,7 +1182,7 @@ function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||s
   else{if(S.cal<25)tip('hungry','You are low on calories and slowing down. At zero you lose life.');if(!dead)S.hp=min(hpMax(),S.hp+dt*(inside()?(1.5+.8*(S.nests[P.in].lv||0))*(1+.25*(S.nests[P.in].lf||0))*(P.nap?2:1):.15+.2*(S.regen||0)))}}
  if(started)digest(dt);
  if(!inside())P.meal=false;
- if(!P.ride&&!P.tube)digging(dt);if(under())tip('burrow','Down here nothing can find you. Burrows that join your bubble are part of your home.');
+ if(!P.ride&&!P.tube)digging(dt);if(under())tip('burrow','Down here nothing can find you. To eat, heal and store, swim back into your nest.');
  regenShow(dt);if(inside()){if(!P.ride)homeTick(dt)}else if(!P.ride&&!P.tube){graze(dt);floraTick(dt)}if(!sheltered()&&!P.ride&&!P.tube){carryTick(dt);feeding(dt)}
  for(const f of food){f.l-=dt;if(f.wait>0)f.wait-=dt;if(f.vx||f.vy){const[x,y]=side(f.x+f.vx*dt,f.y+f.vy*dt,-1,2);f.x=x;f.y=min(y,floorY(x)-4);f.vx*=.96;f.vy*=.96}if(f.l<0)f.gone=true}
  for(const c of crit)if(!c.gone){if(c.venom>0){c.venom-=dt;c.hp-=c.vd*dt;if(c.hp<=0){kill(c,true);continue}}
