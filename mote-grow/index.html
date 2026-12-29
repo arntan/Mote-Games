@@ -211,7 +211,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="sheet" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
 <script>
 {
-const $=q=>document.querySelector(q),cv=$('#c'),g=cv.getContext('2d'),T=Math.PI*2,{sin,cos,hypot,atan2,min,max,floor,sqrt,random,abs,round,ceil}=Math;
+let g=document.querySelector('#c').getContext('2d');
+const $=q=>document.querySelector(q),cv=$('#c'),T=Math.PI*2,{sin,cos,hypot,atan2,min,max,floor,sqrt,random,abs,round,ceil}=Math;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,norm=a=>atan2(sin(a),cos(a)),dist=(a,b,c,d)=>hypot(c-a,d-b),pick=a=>a[floor(random()*a.length)];
 const rng=(...k)=>{let h=2166136261;for(const v of k){h=Math.imul(h^(v|0),16777619);h^=h>>>13;h=Math.imul(h,1540483477)}return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 const disc=(q,x,y,r)=>{r=max(0,r);q.moveTo(x+r,y);q.arc(x,y,r,0,T)};
@@ -603,7 +604,7 @@ function digging(dt){seeing();if(S.dig){S.tun=S.tun||{};for(const k in S.dig){co
  let did=null,hard=null,n=0;const crush=(.17+.43*(1-Math.exp(-(h-1)/3)))*(1+.2*(max(1,mouthPts().length)-1));const lift=abs(sin(P.a))<.7&&bandAt(bx,by+13).h>h;
  for(let i=floor((bx-br)/CELL);i<=(bx+br)/CELL;i++)for(let j=floor((by-br-(lift?15:0))/CELL);j<=(by+br)/CELL;j++){const x=(i+.5)*CELL,y=(j+.5)*CELL,k=i+','+j;
   /* also whatever your sides would snag on, so a tunnel never pinches shut on you */
-  if((dist(x,y,bx,by)>br&&!(lift&&dist(x,y,bx,by-15)<=br)&&!(dist(x,y,P.x,P.y)<=R+11&&(x-P.x)*cos(P.a)+(y-P.y)*sin(P.a)>-5))||S.tun?.[k])continue;const O=y<=baseY(x)&&rockBand(x,y);if(!O&&y+CELL/2<=baseY(x))continue;const B=O||bandAt(x,y);if(h<B.h){hard=B;continue}
+  if((dist(x,y,bx,by)>br&&!(lift&&dist(x,y,bx,by-15)<=br)&&!(dist(x,y,P.x,P.y)<=R+11&&(x-P.x)*cos(P.a)+(y-P.y)*sin(P.a)>-5))||S.tun?.[k]){if(S.rtun?.[k]&&dist(x,y,bx,by)<=br)delete S.rtun[k];continue}const O=y<=baseY(x)&&rockBand(x,y);if(!O&&y+CELL/2<=baseY(x))continue;const B=O||bandAt(x,y);if(h<B.h){hard=B;continue}
   did=B;/* the middle of the bite goes first, so the face wears back evenly */
   bitAt[k]=time;crumb[k]=(crumb[k]||0)+dt*crush*(1+.2*min(10,h-B.h))*B.rate*clamp(1.7-dist(x,y,bx,by)/br,.6,1.6);if(crumb[k]>=1){delete crumb[k];(S.tun=S.tun||{})[k]=1;n++}}
  if(!did){if(hard&&(P.spent||0)<time){P.spent=time+1.4;float(P.x,P.y-R-16,`Too hard! Needs hardness ${hard.h}`,'#ffe278');tip('rock','Darker layers and harder rocks need harder crushing teeth, and give more calcium.');note(900,.07,.06,'square',500);pop(bx,by,5,hard.dust,110)}return}
@@ -1245,7 +1246,7 @@ const ms=mouthPts();P.chew=ms.map((_,i)=>(P.chew?.[i]||0)-dt);if(!S.mouth)return
 /* ---------- The beach: long warm shallows, and what lives on the sand beyond them ---------- */
 const SHALLOW=-8400,RAPREACH=-8500,RAPTRIG=-13500,RS=1.8;
 /* a point on the beast, drawn at its own size, in the world */
-const rapAt=(lx,ly)=>{const foot=baseY(RX.x)-4;return[RX.x+RX.dir*(lx-RX.x)*RS,foot+(ly-foot)*RS]}
+const rapAt=(lx,ly)=>{const d=RX.sink||0,foot=baseY(RX.x)-4+d;return[RX.x+RX.dir*(lx-RX.x)*RS,foot+(ly+d-foot)*RS]}
 let RX=null,rapWait=0,shT=0,lowBeat=0;
 /* its bite is absurd: the first one in a minute is capped, the rest are not. Its hide can be worn through, slowly */
 const RAPBITE=1500,RAPHP=6000,rapLeft=()=>RAPHP-(S.rapHurt||0);
@@ -1254,14 +1255,24 @@ const RAPBITE=1500,RAPHP=6000,rapLeft=()=>RAPHP-(S.rapHurt||0);
 function rapStruck(){if(RX.ph=='thrash'){RX.hit=0;return}const R=RX,[hx,hy]=rapHead(),zones=[[hx+R.dir*25*RS,hy,70*RS],...[[R.x+40,-105,120],[R.x-20,40,60],[R.x+70,40,60],[R.x+30,140,55]].map(([a,b,r])=>[...rapAt(a,b),r*RS])],on=(x,y)=>zones.some(([a,b,r])=>dist(x,y,a,b)<r);let dmg=0,at=null,off=null;
  for(const q of shots)if(q.l>0&&on(q.x,q.y)){off=[q.x,q.y];q.l=0}
  for(const l of S.limbs){if(!l.w||l.rest||!healthy(l)||(l.rapCd||0)>time)continue;const p=l.w.find(p=>on(p[0],p[1]));if(!p)continue;l.rapCd=time+.45;if(l.d=='thorn'){dmg+=power(l)*2;at=p}else off=p}
- if(off){pop(off[0],off[1],4,'#d8cf8e',120);if((R.pinged||0)<time){R.pinged=time+2.5;float(off[0],off[1]-20,'Thick hide','#d8cf8e')}}
+ /* its tail is soft enough to nip: teeth, pincers and spikes all count there */
+ const tail=(p,r)=>(R.tail||[]).some(([a,b,q])=>dist(p[0],p[1],a,b)<q+r);
+ if((R.nipCd||0)<time){const m=mouthPts().find(m=>tail(m,mouthR())),c=S.limbs.find(l=>l.w&&!l.rest&&l.d!='thorn'&&healthy(l)&&(l.ad||[]).includes('pincer')&&l.w.some(p=>tail(p,14)));if(m||c){R.nipCd=time+.4;dmg+=biteDmg()*((m?1:0)+(c?1:0));at=m||c.w.at(-1);off=null}}
+ for(const l of S.limbs){if(l.d!='thorn'||!l.w||l.rest||!healthy(l)||(l.rapCd||0)>time)continue;const p=l.w.find(p=>tail(p,6));if(p){l.rapCd=time+.45;dmg+=power(l)*2;at=p}}
+ if(off&&!dmg){pop(off[0],off[1],4,'#d8cf8e',120);if((R.pinged||0)<time){R.pinged=time+2.5;float(off[0],off[1]-20,'Thick hide','#d8cf8e')}}
  if(!dmg)return;S.rapHurt=(S.rapHurt||0)+dmg;R.hit=.12;pop(at[0],at[1],6,'#ff8f8f',120);note(160,.07,.07,'square',90);if(R.ph=='prowl'||R.ph=='rest'&&R.sus<1){if(R.ph=='prowl')rapWake()}if(rapLeft()<=0)rapFall()}
 function rapFall(){const R=RX;S.rapDead=1;R.ph='leave';R.t=0;R.dir=-1;R.kick=R.crouch=R.lift=0;rapRoar();toast('You brought down the raptor!',1);for(let i=0;i<80;i++){const a=random()*T,v=60+random()*220;food.push({k:'meat',x:R.x+random()*240-60,y:40+random()*100,vx:cos(a)*v,vy:sin(a)*v*.4,v:40,r:7,l:90})}save()}
 /* small harmless things in the shallows; nothing that bites follows you up there */
-function shallowTick(dt){if(P.x>=SHALLOW+2600)return;crit=crit.filter(c=>!(c.x<SHALLOW&&c.k!='anchovy'));
+function shallowTick(dt){if(!RX&&!FL&&P.x>-5500&&S.rtun){for(const k in S.rtun)delete S.tun?.[k];delete S.rtun;save()}if(P.x>=SHALLOW+2600)return;crit=crit.filter(c=>!(c.x<SHALLOW&&c.k!='anchovy'));
  if((shT-=dt)>0)return;shT=.8;const v=view(),n=k=>crit.filter(c=>c.k==k).length;
  for(const[k,max_,group]of[['anchovy',40,10]]){if(n(k)>=max_)continue;const x=P.x+(random()<.5?-1:1)*(v*.6+random()*220);if(x<SHORE+40||x>SHALLOW)continue;const y=40+random()*max(10,floorY(x)-90);for(let i=0;i<group;i++)spawnCrit(k,x+(i?random()*70-35:0),y+(i?random()*40-20:0),1)}}
-const rapHead=()=>{const x=RX.x+RX.dir*RX.hx;return[x,min(RX.hy,baseY(x)+sandDeep(x)-110)]};
+const rapHead=()=>{const x=RX.x+RX.dir*RX.hx;const b=baseY(x),d=x<SOILX&&x>GUARD?clamp(floorY(x)-b,sandDeep(x),480):sandDeep(x);return[x,min(RX.hy+(RX.sink||0)*clamp(-RX.hy/400,0,1),b+d-110)]};
+function rapStand(dt){const R=RX,d=[20,70,120,170,210].map(o=>{const x=R.x+R.dir*o;return max(0,floorY(x)-baseY(x))}).sort((a,b)=>a-b)[2];R.sink=(R.sink||0)+(min(d,440)-(R.sink||0))*min(1,dt*5)}
+/* how far down it can get at you: through the soil, but never into the rock */
+const rapDepth=x=>x<SOILX&&x>GUARD?480:sandDeep(x);
+/* a slow mouthful of the level 10 soil: loose sand in the way goes free, then four bits of soil */
+function biteSoil(cx){S.tun=S.tun||{};S.rtun=S.rtun||{};const soil=[];for(let i=floor((cx-54)/CELL);i<=(cx+54)/CELL;i++){const x=(i+.5)*CELL;if(x>=SOILX||x<=GUARD)continue;const top=baseY(x);for(let j=floor(top/CELL);(j+.5)*CELL<top+480;j++){const k=i+','+j,y=(j+.5)*CELL;if(S.tun[k]||y<top-CELL/2)continue;if(y-top<180){S.tun[k]=S.rtun[k]=1}else soil.push([j,abs(x-cx),k,x,y])}}
+ for(const[,,k,x,y]of soil.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,4)){S.tun[k]=S.rtun[k]=1;pop(x,y,5,SOIL.dust,200)}}
 /* it is busy with you, as opposed to strolling about its patch */
 const rapBusy=()=>!!RX&&RX.ph!='prowl';
 /* being thrown, by anything it does */
@@ -1269,7 +1280,7 @@ let FL=null;
 function fling(tx,dur,h,msg){tx=clamp(tx,SHORE+400,-200);let ty=clamp(baseY(tx)*.5,70,260);while(ty>40&&earth(tx,ty))ty-=20;FL={t:0,dur,h,from:[P.x,P.y],to:[tx,ty],msg};note(200,.5,.1,'sine',600)}
 /* it takes a mouthful out of the top of the sea bed: a bowl as deep as it reached. Only the loose sand comes away */
 function biteSand(cx,depth,r){S.tun=S.tun||{};let n=0;for(let i=floor((cx-r)/CELL);i<=(cx+r)/CELL;i++){const x=(i+.5)*CELL,u=(x-cx)/r;if(abs(u)>1||x<SHORE+40||x>SOILX)continue;
-  const top=baseY(x),low=top+min(depth*sqrt(1-u*u*.8),sandDeep(x));for(let j=floor(top/CELL);(j+.5)*CELL<=low;j++){const k=i+','+j;if((j+.5)*CELL<top-CELL/2||S.tun[k])continue;S.tun[k]=1;n++}}
+  const top=baseY(x),low=top+min(depth*sqrt(1-u*u*.8),sandDeep(x));for(let j=floor(top/CELL);(j+.5)*CELL<=low;j++){const k=i+','+j;if((j+.5)*CELL<top-CELL/2||S.tun[k])continue;S.tun[k]=1;(S.rtun=S.rtun||{})[k]=1;n++}}
  if(n){const y=baseY(cx);for(let k=0;k<30;k++)pop(cx+random()*r*2-r,y-random()*60,2,k%3?SAND.dust:'#fff',340);note(55,.25,.16,'square',35)}}
 const PA=-14200,PB=-10000,recent=()=>Date.now()-(S.rapAt||0)<60000;
 function rapNew(x,dir,ph){RX={ph,t:0,first:false,mad:false,x,dir,lift:0,hx:500,hy:-560,open:0,step:0,len:1,crouch:0,kick:0,sus:0,lost:0,walk:0}}
@@ -1283,7 +1294,7 @@ function rapHurtMe(raw){const M=hpMax();let dmg=armour(raw);if(!recent()){dmg=ma
 const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7}};
 function rapAttack(k){const R=RX;rapGoto('wind');R.atk=k;R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
 function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy+=(ty-R.hy)*min(1,dt*k)},ease0=(k,to,sp)=>R[k]+=(to-R[k])*min(1,dt*sp);
- const u=(P.x-R.x)*R.dir,deep=P.y-baseY(P.x),under=deep>30,hidden=deep>sandDeep(P.x)+25,out=inside()||!!P.tube||!!P.entering||!!P.ride||P.x>RAPREACH+150;
+ const u=(P.x-R.x)*R.dir,deep=P.y-baseY(P.x),under=deep>30,hidden=deep>rapDepth(P.x)+25,out=inside()||!!P.tube||!!P.entering||!!P.ride||P.x>RAPREACH+150;
  R.hit=max(0,(R.hit||0)-dt);if(!FL&&R.ph!='grab')R.mercy=max(0,(R.mercy||0)-dt);
  const walk=sp=>{R.x=clamp(R.x+R.dir*sp*dt,GUARD+200,RAPREACH-700);R.step+=dt*sp/110;R.walk=1;stomp()};
  R.walk=0;if(!FL&&R.ph!='grab')rapStruck();if(RX!==R||R.ph=='leave')return;
@@ -1315,7 +1326,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
   else{R.kick=-R.kd*w;aim(470,-640,6);R.open=.2}
   if(R.t>k.wind){R.ph='strike';R.t=0;
    /* it commits to where you are now: move, and it misses */
-   R.tx=R.dir*(P.x-R.x);R.ty=clamp(P.y,-420,baseY(P.x)+sandDeep(P.x)-50);R.x0=R.x;R.h0=[R.hx,R.hy];R.x1=clamp(R.atk!='kick'?R.x+R.dir*max(0,R.tx-520):R.x,GUARD+200,RAPREACH-500);note(130,.2,.14,'sawtooth',300)}return}
+   R.tx=R.dir*(P.x-R.x);R.ty=clamp(P.y,-420,baseY(P.x)+rapDepth(P.x)-50);R.x0=R.x;R.h0=[R.hx,R.hy];R.x1=clamp(R.atk!='kick'?R.x+R.dir*max(0,R.tx-520):R.x,GUARD+200,RAPREACH-500);note(130,.2,.14,'sawtooth',300)}return}
  if(R.ph=='strike'){const k=ATK[R.atk],v=min(1,R.t/k.hit),e=v*v;
   if(R.atk=='kick'){R.kick=R.kd*min(1,v*1.5)-R.kd*max(0,1-v*1.5)*.5;const fx=R.x+R.dir*R.kd*330*min(1,v*1.4),fy=baseY(R.x)-200*v;
    if(!R.done&&v>.3&&(dist(P.x,P.y,fx,fy)<rad()+230)&&!under){R.done=1;note(60,.3,.2,'square',30);if(rapHurtMe(hpMax()*.25))fling(P.x+Math.sign(P.x-R.x||1)*1000,1.4,800,'It booted you!')}}
@@ -1324,7 +1335,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
    if(!R.done&&v>.6&&!FL&&!hidden&&dist(P.x,P.y,hx+R.dir*45,hy)<rad()+(R.atk=='nip'?95:125)){R.done=1;const away=Math.sign(P.x-R.x)||R.dir;
     if(R.atk=='nip'){note(200,.12,.14,'square',80);if(rapHurtMe(hpMax()*.08))fling(P.x+away*1400,1.6,650,'A nip sends you flying!')}
     else{note(70,.5,.22,'square',40);if(rapHurtMe(RAPBITE))fling(P.x+away*520,.9,220,'CHOMP!')}}
-   if(v>=1&&R.ty>baseY(hx)-60){R.ground=1;R.chomp=0;biteSand(hx+R.dir*40,max(60,rapHead()[1]+110-baseY(hx)),R.atk=='nip'?65:120);shake=max(shake,.6)}}
+   if(v>=1&&R.ty>baseY(hx)-60){R.ground=1;R.chomp=0;biteSand(hx+R.dir*40,max(60,rapHead()[1]+110-baseY(hx)),R.atk=='nip'?65:120);if(P.y-baseY(P.x)>sandDeep(P.x))biteSoil(clamp(P.x,hx-80,hx+160));shake=max(shake,.6)}}
   if(!RX)return;if(v>=1){R.ph='rest';R.t=0;R.lift=0}return}
  if(R.ph=='rest'){R.kick*=max(0,1-dt*6);if(R.ground){R.open=abs(sin(R.t*10))*.8;const n=floor(R.t*10/Math.PI);if(n>(R.chomp||0)){R.chomp=n;const[hx,hy]=rapHead();note(70,.09,.12,'square',45);shake=max(shake,.25);for(let k=0;k<12;k++)pop(hx+R.dir*(40+random()*130),hy+40+random()*40,2,k%4?SAND.dust:'#fff',260)}}else R.open=max(0,R.open-dt*3);ease0('crouch',R.atk=='lunge'?.6:0,5);if(R.t>(R.ground?max(1.1,ATK[R.atk].rest):ATK[R.atk].rest)){R.ground=0;R.done=0;rapGoto('stalk')}return}
  if(R.ph=='guard'){ease0('crouch',.3,6);R.dir=Math.sign(P.x-R.x)||-1;const d=abs(P.x-R.x);R.open=.6+.4*sin(R.t*14);aim(clamp(d,320,760),clamp(P.y,-300,baseY(P.x)+60),7);
@@ -1344,7 +1355,7 @@ function rapTick(dt){shallowTick(dt);
   if(!S.rapN){if(rapWait<0&&P.x<RAPTRIG)rapStart()}
   /* once met, it walks its patch */
   else if(P.x<-7000){let x=clamp(P.x-2200,PA,PB);if(abs(x-P.x)<1500)x=P.x-PA>PB-P.x?PA:PB;rapNew(x,x<P.x?1:-1,'prowl')}return}
- const R=RX;R.t+=dt;R.mad=recent()&&!R.first;
+ const R=RX;R.t+=dt;R.mad=recent()&&!R.first;rapStand(dt);
  if(R.ph=='prowl'&&P.x>-5500){RX=null;return}
  if(!['roar','charge','leap','recover','chase','thrash','leave'].includes(R.ph))return rapMind(dt);
  const aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy+=(ty-R.hy)*min(1,dt*k)};
@@ -1389,13 +1400,14 @@ function tossStep(dt){const F=FL;F.t+=dt;const u=min(1,F.t/F.dur),k=u*u*(3-2*u),
  P.x=x;P.y=y;P.vx=P.vy=0;P.inv=1.5;P.air=false;P.a+=dt*14;P.trail.forEach(q=>{q.x=x;q.y=y});for(const l of S.limbs){for(const p of l.w||[]){p[0]+=dx;p[1]+=dy}l.pw=null}
  if(u>=1){P.a=0;pop(x,y,30,'#fff',160);shake=.5;note(120,.3,.12,'sine',50);FL=null;toast(F.msg,1);save()}}
 /* the beast itself, drawn feet in the shallows */
-function raptorDraw(){if(!RX)return;const R=RX,x=R.x,foot=baseY(x)-4,hx=x+R.hx/RS,hy=foot+(rapHead()[1]-foot)/RS,hipY=-90+(R.crouch||0)*55,sw=sin(R.step)*(R.walk||R.ph=='chase'||R.ph=='charge'||R.ph=='leave'?1:0),skin=R.hit>0?(R.mad?'#a9685a':'#7da566'):R.mad?'#7d4535':'#5b8448',dark=R.mad?'#55291f':'#3b5c33',belly=R.mad?'#cf9a80':'#cfc593',claw_='#eee3c8';
+function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x)-4+sink,hx=x+R.hx/RS,hy=foot+(rapHead()[1]-foot)/RS,hipY=-90+(R.crouch||0)*55+sink,sw=sin(R.step)*(R.walk||R.ph=='chase'||R.ph=='charge'||R.ph=='leave'?1:0),skin=R.hit>0?(R.mad?'#a9685a':'#7da566'):R.mad?'#7d4535':'#5b8448',dark=R.mad?'#55291f':'#3b5c33',belly=R.mad?'#cf9a80':'#cfc593',claw_='#eee3c8';
  g.save();g.translate(0,-(R.lift||0));g.translate(x,foot);g.scale(RS*R.dir,RS);g.translate(-x,-foot);g.lineJoin=g.lineCap='round';g.globalAlpha=R.ph=='leave'?clamp(3.5-R.t,0,1):1;
  /* one outline round several shapes: ink them all, then fill them all, so there are no seams */
  const blob=(ps,fill)=>{g.strokeStyle=INK;g.lineWidth=13;for(const p of ps)g.stroke(p);g.fillStyle=fill;for(const p of ps)g.fill(p)};
  const poly=pts=>{const p=new Path2D;pts.forEach((q,i)=>p[i?'lineTo':'moveTo'](...q));p.closePath();return p};
  const disc=(c,r)=>{const p=new Path2D;p.arc(c[0],c[1],r,0,T);return p};
  const taper=(a,b,ra,rb)=>{const q=atan2(b[1]-a[1],b[0]-a[0])+Math.PI/2,c=cos(q),s=sin(q);return[disc(a,ra),poly([[a[0]+c*ra,a[1]+s*ra],[b[0]+c*rb,b[1]+s*rb],[b[0]-c*rb,b[1]-s*rb],[a[0]-c*ra,a[1]-s*ra]]),disc(b,rb)]};
+ const rest=p=>{const wx=x+R.dir*(p[0]-x)*RS;return[p[0],min(p[1],foot+(floorY(wx)-foot)/RS-6)]};
  /* to get its jaws to the ground it tips its whole body after them, hips up and tail out, instead of growing a neck */
  const low=R.lift?0:clamp((hy-(foot-190))/150,0,1),up=R.lift?0:clamp((foot-290-hy)/220,0,1),an=.42*low-.6*up,J=[hx-50,hy-4],B0=[x+125,hipY-62],dx=J[0]-B0[0],dy=J[1]-B0[1],d=Math.hypot(dx,dy)||1,m=max(0,d-150)/d,sx=clamp(dx*m,-50,230),sy=clamp(dy*m,-95,max(0,foot-105-hipY)),px=x,py=hipY,
   tr=(X,Y)=>[px+sx+(X-px)*cos(an)-(Y-py)*sin(an),py+sy+(X-px)*sin(an)+(Y-py)*cos(an)];
@@ -1403,8 +1415,9 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,foot=baseY(x)-4,hx=x+R.hx/R
  const drawLeg=(hip,knee,ankle,toe,col)=>{blob([...taper(hip,knee,54,27),...taper(knee,ankle,27,15),...taper(ankle,toe,15,13),...taper(toe,[toe[0]+38,toe[1]+1],13,8)],col);claws(toe,1)};
  const leg=(s,col,off)=>{const step=sw*s*75,lift=max(0,cos(R.step)*s)*45*abs(sw),hip=tr(x+off,hipY+8),toe=[x+off+32+step,foot-10-lift],ankle=[x+off-28+step*.9,foot-62-lift],knee=[(hip[0]+ankle[0])/2+72,(hip[1]+ankle[1])/2+4];drawLeg(hip,knee,ankle,toe,col)};
  leg(-1,dark,50);
+ R.tail=[[x-440,hipY-90,30],[x-335,hipY-80,44],[x-235,hipY-68,60]].map(([a,b,r])=>{const[X,Y]=rest(tr(a,b));return[x+R.dir*(X-x)*RS,foot+(Y-foot)*RS-(R.lift||0),r]});
  /* body, tail and neck in one piece */
- const tw=sin(time*2.6)*18,torso=new Path2D,P0=(X,Y)=>tr(X,Y);
+ const tw=sin(time*2.6)*18,torso=new Path2D,P0=(X,Y)=>rest(tr(X,Y));
  torso.moveTo(...P0(x-470,hipY-96+tw));
  torso.bezierCurveTo(...P0(x-330,hipY-82+tw*.6),...P0(x-190,hipY-108),...P0(x-55,hipY-108));
  torso.bezierCurveTo(...P0(x+40,hipY-118),...P0(x+115,hipY-126),...P0(x+158,hipY-86));
@@ -1423,9 +1436,8 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,foot=baseY(x)-4,hx=x+R.hx/R
  const a0=tr(x+135,hipY+5),a1=tr(x+150,hipY+66),a2=tr(x+205,hipY+62+sin(time*5)*5);blob([...taper(a0,a1,22,13),...taper(a1,a2,13,9)],skin);for(const k of[-9,9]){g.beginPath();g.moveTo(a2[0]-2,a2[1]+k-5);g.quadraticCurveTo(a2[0]+28,a2[1]+k-2,a2[0]+22,a2[1]+k+20);g.quadraticCurveTo(a2[0]+10,a2[1]+k+5,a2[0]-4,a2[1]+k+6);g.closePath();g.fillStyle=claw_;g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}
  /* the head, jaws and all */
  g.translate(hx,hy);g.rotate(.4*low);const o=R.open*.5,line=(p,fill)=>{g.fillStyle=fill;g.fill(p);g.lineWidth=7;g.strokeStyle=INK;g.stroke(p)},tooth_=(X,Y,h,w)=>{g.beginPath();g.moveTo(X-w,Y);g.quadraticCurveTo(X,Y+h*.5,X-2,Y+h);g.quadraticCurveTo(X+w*.8,Y+h*.4,X+w,Y);g.closePath();g.fillStyle='#fdf8ea';g.fill();g.lineWidth=3;g.strokeStyle=INK;g.stroke()};
- if(R.open>.15){g.fillStyle='#6e1f2a';g.fill(poly([[-40,6],[128,14],[100*cos(o),18+110*sin(o)],[-30,34]]))}
+ if(R.open>.1){const u=-o*.5;g.fillStyle='#431620';g.fill(poly([[-40,12],[92*cos(u)-12*sin(u),92*sin(u)+12*cos(u)],[84*cos(o)-34*sin(o),84*sin(o)+34*cos(o)],[-34,38]]))}
  g.save();g.rotate(o);for(let i=0;i<7;i++)tooth_(8+i*15,28+i*.5,-(i%2?15:22),6);const jaw=new Path2D;jaw.moveTo(-48,10);jaw.quadraticCurveTo(30,32,108,28);jaw.quadraticCurveTo(122,40,100,50);jaw.quadraticCurveTo(30,64,-30,56);jaw.quadraticCurveTo(-62,42,-48,10);line(jaw,skin);g.strokeStyle=belly;g.lineWidth=11;g.beginPath();g.moveTo(-30,45);g.quadraticCurveTo(30,52,92,42);g.stroke();g.restore();
- if(R.ground&&R.ph=='rest'){for(const[X,Y,r]of[[40,26,19],[72,30,17],[100,22,13],[56,42,12]])dot(X,Y,r,SAND.col)}
  g.save();g.rotate(-o*.5);for(let i=0;i<8;i++)tooth_(6+i*15.5,14-i*.4,i%2?18:28,7);
  const skull=new Path2D;skull.moveTo(-70,-30);skull.quadraticCurveTo(-52,-70,0,-68);skull.quadraticCurveTo(24,-66,40,-52);skull.quadraticCurveTo(80,-46,120,-34);skull.quadraticCurveTo(148,-20,138,6);skull.quadraticCurveTo(130,17,108,13);skull.quadraticCurveTo(50,22,-20,16);skull.quadraticCurveTo(-55,28,-78,8);skull.closePath();line(skull,skin);
  g.strokeStyle=dark;g.lineWidth=6;g.beginPath();g.moveTo(48,-30);g.quadraticCurveTo(80,-24,108,-20);g.moveTo(-52,-8);g.quadraticCurveTo(-30,4,-6,0);g.stroke();
@@ -2006,8 +2018,10 @@ function scenery(x0,x1,y0,y1){
  const shore=clamp(-cam.x/6000,0,1),deep=clamp(cam.x/27000,0,1);
  const tint=(c,k)=>mix(mix(c,k,deep),'#f0d28a',shore*.7);
  const bed=(dy,col)=>{g.fillStyle=col;g.beginPath();const a=floor(x0/6)*6;g.moveTo(a,y1+50);for(let x=a;x<=x1+6;x+=6)g.lineTo(x,baseY(x)+dy);g.lineTo(x1+12,y1+50);g.fill()};
- bed(-4,INK);bed(0,tint(BANDS[0].col,'#4b3f6b'));bed(BANDS[0].to,tint(BANDS[1].col,'#342c52'));bed(BANDS[1].to,tint(BANDS[2].col,'#261f40'));bed(BANDS[2].to,mix(BANDS[3].col,'#1d1a33',deep));
- shoreBeds(x0,x1,y1);shoreLand(x0,x1,y0,y1);caveDraw(x0,x1,y0,y1);burrows(x0,x1,y0,y1);rocksDraw(x0,x1,y0,y1);chasmBubbles(x0,x1,y0,y1);tubesDraw(x0,x1,y0,y1);
+ const ground=()=>{bed(-4,INK);bed(0,tint(BANDS[0].col,'#4b3f6b'));bed(BANDS[0].to,tint(BANDS[1].col,'#342c52'));bed(BANDS[1].to,tint(BANDS[2].col,'#261f40'));bed(BANDS[2].to,mix(BANDS[3].col,'#1d1a33',deep));
+ shoreBeds(x0,x1,y1);shoreLand(x0,x1,y0,y1);};
+ if(x0<SHALLOW&&S.tun)onSheet(()=>{ground();burrows(x0,x1,y0,y1,1)});else ground();
+ caveDraw(x0,x1,y0,y1);burrows(x0,x1,y0,y1);rocksDraw(x0,x1,y0,y1);chasmBubbles(x0,x1,y0,y1);tubesDraw(x0,x1,y0,y1);
  for(let i=floor(x0/70)-1;i<=x1/70+1;i++){const t=tuft(i);if(t){t.y=floorY(t.x);plantDraw(t,i)}}
  floraDraw(x0,x1,y0,y1)}
 /* what stands in the distance says where you are */
@@ -2021,15 +2035,22 @@ function backdrop(i){const r=rng(S.seed,i,5),x=i*300+r()*200,h=60+r()*200,y=floo
  else if(b=='vents'){blob('rgba(30,12,10,.6)',()=>{g.moveTo(x-30,y);g.lineTo(x-12,y-h);g.lineTo(x+14,y-h);g.lineTo(x+34,y)});for(let k=0;k<6;k++){const u=(time*.3+k/6+i*.13)%1;blob(`rgba(255,${120+k*15},90,${.5*(1-u)})`,()=>disc(g,x+sin(u*9+k)*12,y-h-u*150,4+u*12))}}
  else if(b=='abyss'){for(let n=0;n<9;n++){const X=x+r()*300-150,Y=y-r()*520,p=.35+.3*sin(time*1.3+n+i);blob(`rgba(${n%3?'120,240,255':'220,130,255'},${p*.35})`,()=>disc(g,X,Y,7));blob(`rgba(255,255,255,${p})`,()=>disc(g,X,Y,2))}}
  else blob('rgba(4,30,60,.16)',()=>{for(let k=0;k<8;k++)disc(g,x+sin(k*.7+r()*2)*14,y-k*h/8,26-k*2.4)})}
-function burrows(x0,x1,y0,y1){if(!S.tun)return;const links=[],dots=[],T_=S.tun;
+function burrows(x0,x1,y0,y1,cut){if(!S.tun)return;const links=[],dots=[],T_=S.tun;
  for(let i=floor(x0/CELL)-2;i<=x1/CELL+2;i++)for(let j=floor(y0/CELL)-2;j<=y1/CELL+2;j++){const k=i+','+j,x=(i+.5)*CELL,y=(j+.5)*CELL;
+  if((x<SHALLOW)!=!!cut)continue;
   if(T_[k]){links.push(x,y,x,y+.01);for(const[u,v]of[[1,0],[0,1],[1,1],[-1,1]])if(T_[(i+u)+','+(j+v)])links.push(x,y,x+u*CELL,y+v*CELL)}else if(crumb[k]&&time-bitAt[k]<.25)dots.push(x,y,min(1,crumb[k]))}
- g.save();g.beginPath();const a=floor(x0/6)*6-6;g.moveTo(a,y1+60);for(let x=a;x<=x1+6;x+=6)g.lineTo(x,baseY(x)-(cam.x<SOILX?7:4));g.lineTo(x1+12,y1+60);g.clip();
- g.lineCap='round';g.lineJoin='round';
- for(const[r,c]of[[CELL*.8+3,INK],[CELL*.8,cam.x<SOILX?openWater:'#17596b']]){g.strokeStyle=c;g.lineWidth=r*2;g.beginPath();for(let k=0;k<links.length;k+=4){g.moveTo(links[k],links[k+1]);g.lineTo(links[k+2],links[k+3])}g.stroke();
+ const trace=(r,c)=>{g.strokeStyle=g.fillStyle=c;g.lineWidth=r*2;g.beginPath();for(let k=0;k<links.length;k+=4){g.moveTo(links[k],links[k+1]);g.lineTo(links[k+2],links[k+3])}g.stroke();
   /* a bite in progress opens up gradually */
-  g.fillStyle=c;g.beginPath();for(let k=0;k<dots.length;k+=3)disc(g,dots[k],dots[k+1],r*(.2+.5*dots[k+2]));g.fill()}
+  g.beginPath();for(let k=0;k<dots.length;k+=3)disc(g,dots[k],dots[k+1],r*(.2+.5*dots[k+2]));g.fill()};
+ g.save();g.lineCap='round';g.lineJoin='round';
+ if(cut){g.globalCompositeOperation='source-atop';trace(CELL*.8+3,INK);g.globalCompositeOperation='destination-out';trace(CELL*.8,'#000')}
+ else{g.beginPath();const a=floor(x0/6)*6-6;g.moveTo(a,y1+60);for(let x=a;x<=x1+6;x+=6)g.lineTo(x,baseY(x)-4);g.lineTo(x1+12,y1+60);g.clip();trace(CELL*.8+3,INK);trace(CELL*.8,'#17596b')}
  g.restore()}
+/* the ground near the shore is drawn on its own sheet, so holes can be cut right through it */
+let sheet_=null;
+function onSheet(draw){const main=g;sheet_??=document.createElement('canvas').getContext('2d');const c=sheet_.canvas;if(c.width!=cv.width||c.height!=cv.height){c.width=cv.width;c.height=cv.height}
+ sheet_.setTransform(1,0,0,1,0,0);sheet_.clearRect(0,0,c.width,c.height);sheet_.setTransform(main.getTransform());g=sheet_;try{draw()}finally{g=main}
+ main.save();main.setTransform(1,0,0,1,0,0);main.drawImage(c,0,0);main.restore()}
 function plantDraw(t,i){const h=t.h*t.left,sw=k=>sin(time*1.4+i+k),line=(w,col,f)=>{for(const[W_,C]of[[w+3.5,INK],[w,col]]){g.strokeStyle=C;g.lineWidth=W_;g.lineCap='round';g.beginPath();f();g.stroke()}};
  if(t.type=='snapper'){const Y=t.y-h,o=t.shut?0:.75+sw(0)*.1;line(5,'#2f9e44',()=>{g.moveTo(t.x,t.y+4);g.quadraticCurveTo(t.x+sw(1)*5,t.y-h*.5,t.x,Y+8)});for(const k of[-1,1]){const q=-1.57+k*o;g.fillStyle=INK;g.beginPath();g.ellipse(t.x+cos(q)*11,Y+sin(q)*11,9,17,q+1.57,0,T);g.fill();g.fillStyle='#e5383b';g.beginPath();g.ellipse(t.x+cos(q)*11,Y+sin(q)*11,6,14,q+1.57,0,T);g.fill();for(let n=0;n<3;n++)dot(t.x+cos(q)*(8+n*7)-k*cos(q)*0-sin(q)*k*7,Y+sin(q)*(8+n*7)+cos(q)*k*7,2.2,'#fff')}return}
  if(t.type=='lasher'){const Y=t.y-h*.55;line(7,'#386641',()=>{g.moveTo(t.x,t.y+4);g.lineTo(t.x,Y)});const L=t.lash>0?70:t.wind>0?26:h*.45,A=t.lash>0||t.wind>0?t.to+(t.wind>0?Math.PI:0):-1.57+sw(0)*.5,H=t.y-h;line(5,t.wind>0?'#e5383b':'#6a994e',()=>{g.moveTo(t.x,Y);g.quadraticCurveTo(t.x+sw(2)*14,H,t.x+cos(A)*L,H+sin(A)*L)});dot(t.x+cos(A)*L,H+sin(A)*L,6,INK);dot(t.x+cos(A)*L,H+sin(A)*L,4,'#e5383b');return}
