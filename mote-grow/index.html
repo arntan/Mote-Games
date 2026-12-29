@@ -168,7 +168,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #acts #b-diet::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3v7a2 2 0 004 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10'/%3E%3C/svg%3E")}
 #acts #b-travel{order:2;flex-direction:row;gap:6px;min-height:44px;min-width:0;padding:0 14px;border-width:1.5px;border-radius:22px;font-size:13px;font-weight:700;background:#17596b}
 #acts #b-travel::before{display:none}#b-travel.far{background:#0f8f86;border-color:#ffe18c;color:#ffe18c;animation:bloom 1.8s ease-in-out infinite}@keyframes bloom{50%{box-shadow:0 0 0 6px #8fe3df66}}
-#tube{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 190px);display:flex;justify-content:center;gap:8px;pointer-events:none}#tube[hidden],.working #tube,.deco #tube,#tube button[hidden]{display:none}#tube #tube-io{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 150px);background:#0f7c86;min-height:52px;padding:0 20px;font-size:15px}#tube button{pointer-events:auto;min-height:48px;padding:0 16px;border:2px solid #fff;border-radius:24px;background:#07263ae6;color:#fff;font-weight:800;font-size:14px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#tube{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 190px);display:flex;justify-content:center;gap:8px;pointer-events:none}#tube[hidden],.working #tube,.deco #tube,#tube button[hidden]{display:none}#tube #tube-io{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 150px);background:#0f7c86;min-height:52px;padding:0 20px;font-size:15px}#tube button{pointer-events:auto;min-height:48px;padding:0 16px;border:2px solid #fff;border-radius:24px;background:#07263ae6;color:#fff;font-weight:800;font-size:14px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #tmap{position:relative;height:250px;margin:6px 0;border-radius:16px;background:linear-gradient(#2a93b0,#12495f);overflow:hidden}#tmap svg{position:absolute;inset:0;width:100%;height:100%}#tmap polyline{fill:none;stroke:#cdf5ff;stroke-width:5px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}#box #tmap button{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;min-height:0;margin:0;padding:0;flex:none;border-radius:50%;border:3px solid #fff;background:#9a5312;color:#fff;font-weight:800;font-size:16px}#box #tmap button.here{background:#1c7c46;font-size:13px}
 .mtabs{display:flex;gap:8px;margin:0 0 10px}#box .mtabs button{flex:1;min-height:44px;margin:0;border-radius:22px;border:0;background:#e4edf1;color:var(--ink);font-weight:700}#box .mtabs button[aria-pressed=true]{background:var(--ink);color:#fff}#box button.cloudbtn{flex:0 0 100%;max-width:none;display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;background:#1666c5;border-color:#1666c5;color:#fff;text-align:left}.cloudbtn svg{flex:none}.cloudbtn b{display:block;font-size:17px}.cloudbtn small{display:block;font-size:12px;font-weight:500}
 #w-body s[data-n].lack{background:#fff!important;border:2px dashed;text-decoration:none}#w-body s.rp[data-n].lack{color:#c9334f!important;border-color:#c9334f}#w-body s.rf[data-n].lack{color:#2f8f3e!important;border-color:#2f8f3e}#w-body s.rc[data-n].lack{color:#7a5cc0!important;border-color:#7a5cc0}
@@ -1398,14 +1398,22 @@ function tubeSkin(pts,x0,x1,y0,y1){const p=[];for(let i=1;i<pts.length;i++){cons
  const line=(side,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();let on=false;side.forEach((q,i)=>{if(!see(p[i])){on=false;return}g[on?'lineTo':'moveTo'](...q);on=true});g.stroke()};
  g.lineCap=g.lineJoin='round';line(L,INK,6);line(R,INK,6);line(L,'#bff3f0',2.5);line(R,'#bff3f0',2.5);line(N.map(([x,y,nx,ny,w])=>[x+nx*w*.55,y+ny*w*.55]),'rgba(255,255,255,.35)',4);
  g.strokeStyle='rgba(210,250,245,.55)';g.lineWidth=3;g.beginPath();let next=40;N.forEach(([x,y,nx,ny,w,at])=>{if(at<next)return;next=at+56;if(!see([x,y]))return;const tx=ny,ty=-nx;g.moveTo(x+nx*w,y+ny*w);g.quadraticCurveTo(x+tx*11,y+ty*11,x-nx*w,y-ny*w)});g.stroke()}
-/* the mouth of a tube, sat flat against the nest wall */
-function collar(at,next){const a=atan2(next[1]-at[1],next[0]-at[0]);g.save();g.translate(...at);g.rotate(a);g.beginPath();g.ellipse(0,0,11,34,0,0,T);g.fillStyle='#8fe3df';g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke();g.beginPath();g.ellipse(2,0,5,21,0,0,T);g.fillStyle='#17566b';g.fill();g.restore()}
+/* where a tube meets a wall it takes root: a flared, breathing socket that grips the nest */
+function port(at,n){const q=rooms(n).reduce((x,y)=>abs(dist(...at,x.x,x.y)-x.R)<abs(dist(...at,y.x,y.y)-y.R)?x:y),a=atan2(at[1]-q.y,at[0]-q.x),far=(n.lv||0)>=TUBE_LV,b=sin(time*2.4+a*3)*2;
+ g.save();g.translate(q.x+cos(a)*q.R,q.y+sin(a)*q.R);g.rotate(a);g.lineJoin=g.lineCap='round';
+ /* the neck widens from the tube into the wall */
+ g.beginPath();g.moveTo(40,-23);g.bezierCurveTo(24,-23,18,-36-b,2,-40-b);g.quadraticCurveTo(-12,0,2,40+b);g.bezierCurveTo(18,36+b,24,23,40,23);g.fillStyle='#8fe3df';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();
+ g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=3;g.beginPath();for(const s of[-1,0,1]){g.moveTo(34,s*13);g.quadraticCurveTo(20,s*16,8,s*(26+b))}g.stroke();
+ /* the lip, with little pads holding on */
+ for(let k=-2;k<=2;k++){const y=k*(19+b*.5),x=(k*k)*-.9;dot(x+1,y,11,INK);dot(x+1,y,8,far?'#ffe18c':'#bff3f0')}
+ g.restore()}
+function portsDraw(x0,x1,y0,y1){for(const r of(S.routes||[]).concat(S.lay?[liveTube()]:[])){const pts=shown(r);if(pts.length<2)continue;for(const[at,n]of[[pts[0],S.nests[r.a]],[pts[pts.length-1],S.nests[r.b]]])if(n&&!(n.b<1)&&at[0]>x0-90&&at[0]<x1+90&&at[1]>y0-90&&at[1]<y1+90&&inRooms(at,n,8))port(at,n)}}
 function tubesDraw(x0,x1,y0,y1){const all=(S.routes||[]).concat(S.lay?[liveTube()]:[]);if(!all.length)return;g.save();
  for(const r of all){const pts=shown(r);if(pts.length<2||!pts.some(([x,y])=>x>x0-300&&x<x1+300&&y>y0-300&&y<y1+300))continue;g.save();
   /* one room at a time, so overlapping rooms stay clear */
   for(const n of S.nests)for(const q of rooms(n)){if(q.x+q.R<x0||q.x-q.R>x1||q.y+q.R<y0||q.y-q.R>y1)continue;g.beginPath();g.rect(x0-99,y0-99,x1-x0+198,y1-y0+198);g.moveTo(q.x+q.R,q.y);g.arc(q.x,q.y,q.R,0,T);g.clip('evenodd')}
   tubeSkin(pts,x0,x1,y0,y1);g.restore();
-  if(inRooms(pts[0],S.nests[r.a],8))collar(pts[0],pts[1]);const B=S.nests[r.b];if(B&&inRooms(pts[pts.length-1],B,8))collar(pts[pts.length-1],pts[pts.length-2])}
+  }
  if(S.routes?.length>1)for(const[x,y]of network().junc){dot(x,y,30,INK);dot(x,y,27,'#8fe3df');dot(x,y,17,'#3c96af')}
  g.restore()}
 function travelMarks(){const X=x=>W/2+(x-cam.x)*Z,Y=y=>H/2+(y-cam.y)*Z;
@@ -1641,15 +1649,7 @@ function thing(k,x,y,c,q=g){const d=(X,Y,r,col)=>dot(x+X,y+Y,r,col,q),sw=sin(tim
 const wallR=(i,a,rm=0)=>{let r=hr(S.nests[i]);for(const b of bulges)if(b.i==i&&(b.r||0)==rm){const q=abs(norm(a-b.a));if(q<.55)r-=b.amp*1.3*(1-q/.55)**2*b.t*(1+.15*sin(time*40))}return r};
 /* nothing from outside is ever seen past a wall: claws and spines stop at it */
 function outsideOnly(x0,x1,y0,y1){S.nests.forEach((n,i)=>{if(n.b<1)return;rooms(n).forEach((q,r)=>{g.beginPath();g.rect(x0-99,y0-99,x1-x0+198,y1-y0+198);for(let k=0;k<=48;k++){const a=k/48*T,d=breached(n,r,a)?0:wallR(i,a,r)+9;g[k?'lineTo':'moveTo'](q.x+cos(a)*d,q.y+sin(a)*d)}g.closePath();g.clip('evenodd')})})}
-function nestDraw(n,i){nestBody(n,i);if(!(n.b<1)&&(n.lv||0)>=TUBE_LV)jumpBloom(n)}
-/* a level 3 nest is alive with its own current: an endless loop you can leap away on */
-function jumpBloom(n){const R=hr(n),x=n.x,y=n.y,ring=(a,o=0)=>{const r=R+30+o+5*sin(a*5+time*2)+3*sin(a*9-time*3.1);return[x+cos(a)*r,y+sin(a)*r]};
- g.save();g.lineCap=g.lineJoin='round';g.beginPath();for(let k=0;k<=72;k++)g[k?'lineTo':'moveTo'](...ring(k/72*T));
- g.strokeStyle=INK;g.lineWidth=15;g.stroke();g.strokeStyle='#8fe3df';g.lineWidth=10;g.stroke();g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=3;g.stroke();
- for(let k=0;k<7;k++){const a=k/7*T+time*.7,s=1+.25*sin(time*4+k*2);for(let j=2;j>=0;j--){const[px,py]=ring(a-j*.075);dot(px,py,(8-j*2)*s,j?'rgba(255,225,140,.75)':'#ffe18c')}}
- g.strokeStyle='rgba(190,250,240,.5)';for(let k=0;k<3;k++){g.lineWidth=7;g.beginPath();for(let j=0;j<=14;j++){const u=j/14,a=k/3*T+time*.9+u*3.4,r=8+u*min(70,R*.5);g[j?'lineTo':'moveTo'](x+cos(a)*r,y+sin(a)*r)}g.stroke()}
- g.restore()}
-function nestBody(n,i){const R=hr(n);const col=HUES[n.c],rs=rooms(n),built=n.b<1?n.b:1;
+function nestDraw(n,i){const R=hr(n);const col=HUES[n.c],rs=rooms(n),built=n.b<1?n.b:1;
  rs.forEach((q,r)=>{if(built<1)return;g.save();g.translate(q.x,q.y);dot(0,0,R,'rgba(255,255,255,.2)');g.save();g.beginPath();g.arc(0,0,R,0,T);g.clip();g.strokeStyle=g.fillStyle=col;g.globalAlpha=.3;g.lineWidth=5;
  if(n.f==1)for(let q=R-28;q>0;q-=28){g.beginPath();g.arc(0,0,q,0,T);g.stroke()}if(n.f==2)for(let a=-R;a<R;a+=34)for(let b=-R;b<R;b+=34)if((floor(a/34)+floor(b/34))&1)g.fillRect(a,b,34,34);
  if(n.f==3){const r=rng(S.seed,i,4);g.beginPath();for(let k=0;k<200;k++){const a=r()*T,d=sqrt(r())*R;disc(g,cos(a)*d,sin(a)*d,3+r()*5)}g.fill()}g.restore();g.globalAlpha=1;
@@ -1719,7 +1719,7 @@ function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.ne
  const x0=cam.x-W/2/Z-40,x1=cam.x+W/2/Z+40,y0=cam.y-H/2/Z-40,y1=cam.y+H/2/Z+40;
  g.fillStyle=c2;for(const[f,G,b]of[[.4,330,100],[.7,210,26]]){g.beginPath();const ox=cam.x*(1-f),oy2=cam.y*(1-f);for(let i=floor((x0-ox-G)/G);i<=(x1-ox+G)/G;i++)for(let j=floor((y0-oy2-G)/G);j<=(y1-oy2+G)/G;j++){const r=rng(S.seed,i,j,G),x=i*G+r()*G+ox+sin(time*.2+i)*9,y=j*G+r()*G+oy2;if(y>b)disc(g,x,y,b*(.35+r()*.8))}g.fill()}
  scenery(x0,x1,y0,y1);
- S.nests.forEach((q,i)=>{if(q.x>x0-hr(q)*4&&q.x<x1+hr(q)*4&&q.y>y0-hr(q)*4&&q.y<y1+hr(q)*4)nestDraw(q,i)});
+ S.nests.forEach((q,i)=>{if(q.x>x0-hr(q)*4&&q.x<x1+hr(q)*4&&q.y>y0-hr(q)*4&&q.y<y1+hr(q)*4)nestDraw(q,i)});portsDraw(x0,x1,y0,y1);
  if(!dc){for(const f of food)if(f.l>4||floor(time*7)%2){const x=f.x+sin(time*1.6+f.r*9)*(f.k=='shell'?0:2),y=f.y+cos(time*1.3+f.r*7)*(f.k=='shell'?0:2),r=f.r*min(1,.35+f.l/6);if(f.k!='scrap'&&f.k!='bag')dot(x,y,r+2,INK);dot(x,y,r,{scrap:'#d8d6a8',meat:'#ff8f8f',green:'#8be36a',pod:'#d96bd0',lime:'#ffb3c7',shell:'#fff',bag:FOOD}[f.k]);if(f.k=='shell'){g.strokeStyle=INK;g.lineWidth=1.6;g.beginPath();for(let i=0;i<22;i++){const q=i*.5,z=r*1.3*(1-i/24);g[i?'lineTo':'moveTo'](x+Math.cos(q)*z,y+Math.sin(q)*z)}g.stroke()}}
   drawPieces();for(const q of shots){dot(q.x,q.y,5.5,INK);dot(q.x,q.y,3.8,'#c7d0d6')}
   for(const b of bits)if(b.l>3||floor(time*7)%2){dot(b.x,b.y,7,INK);dot(b.x,b.y,5,'#b06a7a')}
