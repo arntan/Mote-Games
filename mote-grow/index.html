@@ -1328,7 +1328,7 @@ function rapTurn(back){rapGoto('turn');RX.back=back;RX.flipped=0}
 /* a blow that lands. The first one in a minute never takes you below half */
 function rapHurtMe(raw){const M=hpMax();let dmg=armour(raw);if(!recent()){dmg=max(0,min(dmg,S.hp-M*.5));if(RX)RX.mercy=3}S.hp-=dmg;S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){RX=null;FL=null;die();return false}return true}
 /* the three things it does, each with its own tell */
-const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7}};
+const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7},jump:{wind:.45,hit:.6,rest:.25}};
 function rapAttack(k){const R=RX;rapGoto('wind');R.atk=k;R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
 function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy+=(ty-R.hy)*min(1,dt*k)},ease0=(k,to,sp)=>R[k]+=(to-R[k])*min(1,dt*sp);
  /* it only knows where you are while it can see you: above the ground, or down an open hole */
@@ -1361,27 +1361,30 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
   if(under){if(u>900)walk(speed()*1.1);else if(u<250)walk(-160);else rapAttack('dig');return}
   if(u<420&&P.y>-160){rapAttack('kick');return}
   if(u<380){walk(-200);return}
-  if(u<700){rapAttack(random()<.75?'nip':'lunge');return}
-  if(u<1300){rapAttack('lunge');return}
+  /* it can only bite what is close. From further off it leaps in first, and then has to wind up again */
+  if(u<700){rapAttack(R.follow||random()>=.75?'lunge':'nip');R.follow=0;return}
+  if(u<1300){rapAttack('jump');R.follow=1;return}
   walk(speed()*(u>1900?1.45:1.1));return}
  if(R.ph=='turn'){aim(380,-420,8);R.open=.2;if(!R.flipped&&R.t>=TURN/2){R.flipped=1;R.x+=R.dir*RAPPIVOT*2*RS;R.dir*=-1}if(R.t>=TURN){rapGoto(R.back||'stalk')}return}
  if(R.ph=='wind'){const k=ATK[R.atk],w=min(1,R.t/k.wind);
   if(R.atk=='lunge'){ease0('crouch',1,7);aim(240,-800,7);R.open=w}
+  else if(R.atk=='jump'){ease0('crouch',1,9);aim(520,-520,7);R.open=.2}
   else if(R.atk=='dig'){ease0('crouch',.5,7);aim(420,-620,8);R.open=w}
   else if(R.atk=='nip'){aim(330,-430,12);R.open=w}
   else{R.kick=-R.kd*w;aim(470,-640,6);R.open=.2}
   if(R.t>k.wind){R.ph='strike';R.t=0;
    /* it commits to where you are now: move, and it misses */
-   R.tx=R.dir*(T_.x-R.x);R.ty=clamp(T_.y,-420,baseY(T_.x)+rapDepth(T_.x)-50);if(!sees)R.digs=(R.digs||0)+1;R.x0=R.x;R.h0=[R.hx,R.hy];R.x1=clamp(R.atk!='kick'?R.x+R.dir*max(0,R.tx-520):R.x,GUARD+200,RAPREACH+300);note(130,.2,.14,'sawtooth',300)}return}
+   R.tx=R.dir*(T_.x-R.x);R.ty=clamp(T_.y,-420,baseY(T_.x)+rapDepth(T_.x)-50);if(!sees)R.digs=(R.digs||0)+1;R.x0=R.x;R.h0=[R.hx,R.hy];R.x1=clamp(R.atk!='kick'?R.x+R.dir*max(0,R.tx-(R.atk=='jump'?620:520)):R.x,GUARD+200,RAPREACH+300);note(130,.2,.14,'sawtooth',300)}return}
  if(R.ph=='strike'){const k=ATK[R.atk],v=min(1,R.t/k.hit),e=v*v;
   if(R.atk=='kick'){R.kick=R.kd*min(1,v*1.5)-R.kd*max(0,1-v*1.5)*.5;const fx=R.x+R.dir*R.kd*330*min(1,v*1.4),fy=baseY(R.x)-200*v;
    if(!R.done&&v>.3&&(dist(P.x,P.y,fx,fy)<rad()+230)&&!under){R.done=1;note(60,.3,.2,'square',30);if(rapHurtMe(hpMax()*.25))fling(P.x+Math.sign(P.x-R.x||1)*1000,1.4,800,'It booted you!')}}
-  else{R.x=R.x0+(R.x1-R.x0)*e;R.lift=R.atk=='lunge'?sin(v*Math.PI)*140:0;const lx=clamp(R.tx-abs(R.x1-R.x0)-20,260,820);R.hx=R.h0[0]+(lx-R.h0[0])*e;R.hy=R.h0[1]+(R.ty-R.h0[1])*e;R.open=v<.8?1:.1;ease0('crouch',R.atk=='nip'?0:.4,10);
+  else{R.x=R.x0+(R.x1-R.x0)*e;R.lift=R.atk=='lunge'?sin(v*Math.PI)*140:R.atk=='jump'?sin(v*Math.PI)*330:0;const lx=clamp(R.tx-abs(R.x1-R.x0)-20,260,820);if(R.atk=='jump')aim(540,-520,8);else{R.hx=R.h0[0]+(lx-R.h0[0])*e;R.hy=R.h0[1]+(R.ty-R.h0[1])*e}R.open=R.atk=='jump'?.3:v<.8?1:.1;ease0('crouch',R.atk=='nip'?0:.4,10);
    const[hx,hy]=rapHead();
-   if(!R.done&&v>.6&&!FL&&!hidden&&dist(P.x,P.y,hx+R.dir*45,hy)<rad()+(R.atk=='nip'?95:125)){R.done=1;const away=Math.sign(P.x-R.x)||R.dir;
+   if(R.atk=='jump'&&v>=1){shake=max(shake,.6);note(55,.3,.16,'sine',30);for(let i=0;i<14;i++)pop(R.x+random()*200-100,baseY(R.x),2,SAND.dust,220)}
+   if(!R.done&&R.atk!='jump'&&v>.6&&!FL&&!hidden&&dist(P.x,P.y,hx+R.dir*45,hy)<rad()+(R.atk=='nip'?95:125)){R.done=1;const away=Math.sign(P.x-R.x)||R.dir;
     if(R.atk=='nip'){note(200,.12,.14,'square',80);if(rapHurtMe(hpMax()*.08))fling(P.x+away*1400,1.6,650,'A nip sends you flying!')}
     else{note(70,.5,.22,'square',40);if(rapHurtMe(RAPBITE))fling(P.x+away*520,.9,220,'CHOMP!')}}
-   if(v>=1&&R.ty>baseY(hx)-60){R.ground=1;R.chomp=0;biteSand(hx+R.dir*40,max(60,rapHead()[1]+110-baseY(hx)),R.atk=='nip'?65:120);if(T_.y-baseY(T_.x)>sandDeep(T_.x))biteSoil(clamp(T_.x,hx-80,hx+160));shake=max(shake,.6)}}
+   if(v>=1&&R.atk!='jump'&&R.ty>baseY(hx)-60){R.ground=1;R.chomp=0;biteSand(hx+R.dir*40,max(60,rapHead()[1]+110-baseY(hx)),R.atk=='nip'?65:120);if(T_.y-baseY(T_.x)>sandDeep(T_.x))biteSoil(clamp(T_.x,hx-80,hx+160));shake=max(shake,.6)}}
   if(!RX)return;if(v>=1){R.ph='rest';R.t=0;R.lift=0}return}
  if(R.ph=='rest'){R.kick*=max(0,1-dt*6);if(R.ground){R.open=abs(sin(R.t*10))*.8;const n=floor(R.t*10/Math.PI);if(n>(R.chomp||0)){R.chomp=n;const[hx,hy]=rapHead();note(70,.09,.12,'square',45);shake=max(shake,.25);for(let k=0;k<12;k++)pop(hx+R.dir*(40+random()*130),hy+40+random()*40,2,k%4?SAND.dust:'#fff',260)}}else R.open=max(0,R.open-dt*3);ease0('crouch',R.atk=='lunge'?.6:0,5);if(R.t>(R.ground?max(1.1,ATK[R.atk].rest):ATK[R.atk].rest)){R.ground=0;R.done=0;rapGoto('stalk')}return}
  if(R.ph=='guard'){ease0('crouch',.3,6);if((P.x-R.x)*R.dir<-150)return rapTurn('guard');const d=abs(P.x-R.x);R.open=.6+.4*sin(R.t*14);aim(clamp(d,320,760),clamp(P.y,-300,baseY(P.x)+60),7);
