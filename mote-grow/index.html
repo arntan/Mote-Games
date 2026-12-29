@@ -1590,7 +1590,7 @@ function rapArea(){const R=RX,k=R.atk,d=R.dir,wind=R.ph=='wind',seen=R.seen||P,[
   if(!wind)return dot_(R.x1+d*(clamp(R.tx-abs(R.x1-R.x0)-20,260,820)+45),R.ty,r);return dot_(seen.x+d*25,clamp(seen.y,-420,baseY(seen.x)+rapDepth(seen.x)-50),r)}
  if(k=='kick'){const y=baseY(R.x)+(R.sink||0)-40,at=q=>R.x+d*RS*(25+200*R.kd*q);return[at(.15),y,at(1),y,120]}
  if(k=='flurry'){const x=R.x+d*330,y=baseY(R.x)-90;return wind?[x,y,clamp(R.x+d*1370,GUARD+200,RAPREACH+300)+d*330,y,230]:dot_(x,y,230)}
- if(k=='tail'){const x1=wind?clamp(R.x+d*max(0,d*(seen.x-R.x)-560),GUARD+200,RAPREACH+300):R.x1,x=x1+d*560;return dot_(x,baseY(x)-120,280)}
+ if(k=='tail'){const x1=wind?clamp(R.x+d*max(0,d*(seen.x-R.x)-560),GUARD+200,RAPREACH+300):R.x1,x=x1+d*600,y=baseY(x)-120;return[x1-d*60,y,x,y,300]}/* from its own body out to where the tail ends up */
  if(k=='stomp'){const[x,y]=stompAt();return dot_(x,y,STOMPR)}
  if(k=='spin'){const[x,y]=whirlAt();return dot_(x,y,SPINR)}
  if(k=='pounce'){const x=wind?seen.x:R.px;return dot_(x,baseY(x)-70,POUNCER+20)}
