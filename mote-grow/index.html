@@ -725,7 +725,7 @@ function spawn(dt){const v=view(),put=(k,x,y,D)=>{if(livesAt(k,x))spawnCrit(k,x,
 
 const HARD={snail:3,hermit:3,urchin:3,turtle:4,crab:4,lobster:4};
 /* every creature has a hide: soft ones 1, big beasts 5, small shells 6, hard shells 8 */
-const mobH=c=>HARD[c.k]?HARD[c.k]>=4?8:6:BEAST[c.k].big?5:1;
+/* the snails you start among: level 1 cannot mark them, level 2 can */const mobH=c=>['snail','hermit','bubbler','urchin'].includes(c.k)?3:HARD[c.k]?HARD[c.k]>=4?8:6:BEAST[c.k].big?5:1;
 /* a hit you can see: a flash of a star and the number coming off */
 function impact(x,y,d,c='#fff'){if(!(d>0))return;const o=floats.find(f=>f.dmg&&f.c===c&&f.l>.7&&dist(f.x,f.y,x,y)<150);if(o){o.n+=d;o.s='-'+max(1,round(o.n));o.l=1.1}else floats.push({x,y:y-14,s:'-'+max(1,round(d)),c,l:1.1,u:'dmg',n:d,dmg:1});floats.push({star:1,x,y,c,l:.18})}
 function hurt(c,d,x,y,breaks,L){if(c.gone)return;const say=s=>{if((c.said||0)<time){c.said=time+.9;float(c.x,c.y-c.R-14,s)}},at=x!=null;
@@ -1295,7 +1295,7 @@ const RAPBITE=850,RAPDMG={nip:650,grab:700,kick:750,claw:100,tail:900,stomp:800,
 /* what of yours is touching it, and rocks that have found it */
 /* its hide turns shells and soft limbs aside: only spikes get through */
 /* hide: the head is hardness 10, the underbelly 12, everything else 15 */
-/* short of its hardness you lose damage in proportion, and at double your own you do nothing at all */const hideMult=(L,H)=>L<H?max(0,2-H/L):1+.1*max(0,floor((L-H-1)/5));
+/* short of its hardness you lose damage in proportion, and at double your own you do nothing at all */const hideMult=(L,H)=>L<H?max(0,2-H/L):1+.1*(L-H);
 function rapStruck(){if(RX.ph=='thrash'){RX.hit=0;return}const R=RX,[hx,hy]=rapHead(),torso=rapAt(R.x+40,-105),legs=[[R.x-20,40,60],[R.x+70,40,60],[R.x+30,140,55]].map(([a,b,r])=>[...rapAt(a,b),r*RS]);
  const hide=(p,pad)=>{const x=p[0],y=p[1],in_=(a,b,r)=>dist(x,y,a,b)<r+pad;
   if(in_(hx+R.dir*25*RS,hy,70*RS))return 10;
