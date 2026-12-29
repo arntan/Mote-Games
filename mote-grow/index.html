@@ -1305,7 +1305,8 @@ function rapStruck(){if(RX.ph=='thrash'){RX.hit=0;return}const R=RX,[hx,hy]=rapH
  let dmg=0,at=null,weak=null;
  /* the tail is all gristle: hits that land only on it take a quarter as much life, at the same hardness */
  const tailOnly=([x,y])=>!(dist(x,y,hx+R.dir*25*RS,hy)<70*RS+14)&&!(dist(x,y,...torso)<120*RS+14)&&!legs.some(([a,b,r])=>dist(x,y,a,b)<r+14)&&(R.tail||[]).some(([a,b,r])=>dist(x,y,a,b)<r+14);
- const strike=(p,H,L,raw)=>{const m=hideMult(L,H);if(m<1&&(!weak||m<weak.m))weak={p,m,L,H};if(m>0){const d=raw*m*(tailOnly(p)?.25:1);dmg+=d;at=p;impact(p[0],p[1],d)}};
+ const strike=(p,H,L,raw)=>{const m=hideMult(L,H);if(m<1&&(!weak||m<weak.m))weak={p,m,L,H};if(m>0){const d=raw*m*(tailOnly(p)?.25:1);dmg+=d;at=p;impact(p[0],p[1],d);
+  let key,near=1e9;for(const[k,x,y]of R.spots||[]){const q=dist(p[0],p[1],x,y);if(q<near){near=q;key=k}}if(key)(S.wounds=S.wounds||{})[key]=(S.wounds[key]||0)+d}};
  /* a shot rock counts as hardness 10 */
  for(const q of shots){const H=q.l>0&&hide([q.x,q.y],0);if(H){q.l=0;strike([q.x,q.y],H,10,q.d||28)}}
  for(const l of S.limbs){if(!l.w||l.rest||!healthy(l)||(l.rapCd||0)>time||!(l.d=='thorn'||HARDPART[l.d]))continue;let p=null,H=0;for(const q of l.w){const h=hide(q,6);if(h&&(!H||h<H||h==H&&tailOnly(p)&&!tailOnly(q))){H=h;p=q}}if(!p)continue;l.rapCd=time+.45;strike(p,H,hardness(l),power(l)*(l.d=='thorn'?2:1))}
@@ -1516,7 +1517,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
 
 function rapStart(){keepCopy('Before the raptor');RX={ph:'roar',t:0,first:true,mad:false,dir:1,x:P.x-2400,lift:0,hx:450,hy:-600,open:0,step:0,len:3,crouch:0,kick:0,sus:0,lost:0};S.st=stMax();P.winded=false}
 function rapRoar(){shake=max(shake,.7);[95,70,55].forEach((f,i)=>setTimeout(()=>note(f,.7,.16,'sawtooth',f*.6),i*110));navigator.vibrate?.([80,40,160])}
-function rapTick(dt){shallowTick(dt);if(started&&!S.rapDead&&S.rapHurt>0&&(!RX||rapCalm()))S.rapHurt=max(0,S.rapHurt-dt*RAPHP/1800);
+function rapTick(dt){shallowTick(dt);if(started&&!S.rapDead&&S.rapHurt>0&&(!RX||rapCalm())){const was=S.rapHurt;S.rapHurt=max(0,was-dt*RAPHP/1800);for(const k in S.wounds)S.wounds[k]*=S.rapHurt/was}
  if(!RX){rapWait-=dt;if(S.rapDead||!started||dead||ws||dc||inside()||P.tube||P.entering||P.ride)return;
   if(!S.rapN){if(rapWait<0&&P.x<RAPTRIG)rapStart()}
   /* once met, it walks its patch */
@@ -1602,8 +1603,18 @@ function rapAreaDraw(){const R=RX,k=R.atk,ph=R.ph;if(!(ph=='wind'||ph=='strike'|
  for(const[lw,c]of[[18,INK],[10,'#ff3b5c']]){g.lineWidth=lw;g.strokeStyle=c;g.setLineDash(live?[]:[46,30]);path(r);g.stroke()}g.setLineDash([]);
  const name=ph=='guard'?'GRAB':{nip:'NIP',lunge:'BITE',kick:'KICK',flurry:'CLAWS',tail:'TAIL',stomp:'STOMP',spin:'SPIN',pounce:'POUNCE'}[k],dmg=ph=='guard'?RAPDMG.grab:k=='lunge'?RAPBITE:k=='flurry'?RAPDMG.claw+' x10':RAPDMG[k],t=test?name+' '+dmg:name,X=(x0+x1)/2,Y=(y0+y1)/2+r-50;
  g.font='800 70px Rubik,sans-serif';g.textAlign='center';g.lineWidth=16;g.strokeStyle=INK;g.fillStyle='#fff';g.strokeText(t,X,Y);g.fillText(t,X,Y);g.restore()}
+/* what you have done to it, spot by spot: bruised, then scratched, then cut open, then torn */
+const WOUND=[30,300,900,2000];
+function wound(key,x,y,size){const d=S.wounds?.[key]||0;let lv=0;while(lv<4&&d>=WOUND[lv])lv++;if(!lv)return;let h=0;for(const c of key)h=h*31+c.charCodeAt(0)>>>0;const r=size*(.55+lv*.17),turn=(h%100)/100*1.4-.7;
+ g.save();g.translate(x,y);g.rotate(turn);g.lineCap=g.lineJoin='round';
+ g.fillStyle=lv<3?'rgba(92,40,110,.5)':'rgba(110,20,50,.6)';g.beginPath();g.ellipse(0,0,r*1.15,r*.8,0,0,T);g.fill();
+ if(lv>=3){g.beginPath();for(let i=0;i<11;i++){const q=i*T/11,k=(i%2?.55:1)*(1+((h>>i)&1)*.2)*(lv>3?.95:.62);g.lineTo(cos(q)*r*k*1.1,sin(q)*r*k*.75)}g.closePath();g.fillStyle='#b4223a';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();g.fillStyle='#7c1028';g.beginPath();g.ellipse(2,2,r*.34,r*.2,0,0,T);g.fill()}
+ if(lv>=4){g.strokeStyle='#f1e6c8';g.lineWidth=6;for(const k of[-1,0,1]){g.beginPath();g.moveTo(k*r*.28-4,-r*.2);g.lineTo(k*r*.28+4,r*.2);g.stroke()}g.fillStyle='#b4223a';for(const[a,b,w]of[[-.3,.95,6],[.35,1.2,4.5]]){g.beginPath();g.moveTo(a*r-w,r*.4);g.quadraticCurveTo(a*r-w,b*r,a*r,b*r);g.quadraticCurveTo(a*r+w,b*r,a*r+w,r*.4);g.fill()}}
+ if(lv>=2)for(let i=0,n=lv>2?3:2;i<n;i++){const o=(i-(n-1)/2)*r*.48;for(const[lw,c]of[[9,INK],[4,'#e0485c']]){g.lineWidth=lw;g.strokeStyle=c;g.beginPath();g.moveTo(o-r*.45,-r*.75);g.quadraticCurveTo(o+r*.1,-r*.1,o+r*.35,r*.7);g.stroke()}}
+ g.restore()}
 function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x)-4+sink,hx=x+R.hx/RS,hy=foot+(rapHead()[1]-foot)/RS,hipY=-90+(R.crouch||0)*55+sink,sw=sin(R.step)*(R.walk||R.ph=='chase'||R.ph=='charge'||R.ph=='leave'?1:0),skin=R.hit>.08?'#eaffd9':R.hit>0?'#8fbc74':'#5b8448',dark='#3b5c33',belly='#cfc593',claw_='#eee3c8';
- const world=g.getTransform();let eye=null;
+ const world=g.getTransform();let eye=null;const spots=[];
+ const scar=(key,X,Y,size=30)=>{const q=world.inverse().multiply(g.getTransform()).transformPoint({x:X,y:Y});spots.push([key,q.x,q.y]);wound(key,X,Y,size)};
  g.save();g.translate(R.hit>0?sin(time*90)*9*R.hit/.18:0,-(R.lift||0));g.translate(x,foot);g.scale(RS*R.dir,RS);g.translate(-x,-foot);g.lineJoin=g.lineCap='round';g.globalAlpha=R.ph=='leave'?clamp(3.5-R.t,0,1):1;
  if(R.flip){g.translate(x,foot-130);g.rotate(R.flip);g.translate(-x,130-foot)}
  if(R.atk=='spin'&&R.ph=='strike'){const k=cos(min(1,R.t/ATK.spin.hit)*T*2);g.translate(x,0);g.scale((k<0?-1:1)*max(.2,abs(k)),1);g.translate(-x,0)}
@@ -1618,7 +1629,7 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
  const low=R.lift?0:clamp((hy-(foot-190))/150,0,1),up=R.lift?0:clamp((foot-290-hy)/220,0,1),an=.42*low-.6*up,J=[hx-50,hy-4],B0=[x+125,hipY-62],dx=J[0]-B0[0],dy=J[1]-B0[1],d=Math.hypot(dx,dy)||1,m=max(0,d-150)/d,sx=clamp(dx*m,-50,230),sy=clamp(dy*m,-95,max(0,foot-105-hipY)),px=x,py=hipY,
   tr=(X,Y)=>[px+sx+(X-px)*cos(an)-(Y-py)*sin(an),py+sy+(X-px)*sin(an)+(Y-py)*cos(an)];
  const claws=(t,dirx)=>{for(const k of[0,1,2]){const X=t[0]+dirx*(k*19-6),Y=t[1]+4;g.beginPath();g.moveTo(X,Y-12);g.quadraticCurveTo(X+dirx*24,Y-10,X+dirx*25,Y+9);g.quadraticCurveTo(X+dirx*10,Y+1,X-dirx*3,Y+7);g.closePath();g.fillStyle=claw_;g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke()}};
- const drawLeg=(hip,knee,ankle,toe,col)=>{blob([...taper(hip,knee,54,27),...taper(knee,ankle,27,15),...taper(ankle,toe,15,13),...taper(toe,[toe[0]+38,toe[1]+1],13,8)],col);claws(toe,1)};
+ const drawLeg=(hip,knee,ankle,toe,col)=>{blob([...taper(hip,knee,54,27),...taper(knee,ankle,27,15),...taper(ankle,toe,15,13),...taper(toe,[toe[0]+38,toe[1]+1],13,8)],col);claws(toe,1);if(col==skin){scar('thigh',(hip[0]+knee[0])/2,(hip[1]+knee[1])/2,28);scar('shin',(knee[0]+ankle[0])/2,(knee[1]+ankle[1])/2,17)}};
  const leg=(s,col,off)=>{const step=sw*s*75,lift=max(0,cos(R.step)*s)*45*abs(sw),hip=tr(x+off,hipY+8),toe=[x+off+32+step,foot-10-lift],ankle=[x+off-28+step*.9,foot-62-lift],knee=[(hip[0]+ankle[0])/2+72,(hip[1]+ankle[1])/2+4];g.save();g.translate(x+RAPPIVOT,0);g.scale(1/spin,1);g.translate(-x-RAPPIVOT,0);drawLeg(hip,knee,ankle,toe,col);g.restore()};
  leg(-1,dark,50);
  const M=world.inverse().multiply(g.getTransform()),back=M.inverse(),wp=p=>M.transformPoint({x:p[0],y:p[1]}),root=wp(tr(x-170,hipY-68)),past=wp(tr(x-260,hipY-70));
@@ -1640,6 +1651,8 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
  g.save();g.clip(torso);g.beginPath();g.moveTo(...tr(x-300,hipY-45));g.bezierCurveTo(...tr(x-110,hipY+5),...tr(x+80,hipY+55),...tr(x+200,hipY-40));g.lineTo(...tr(x+200,hipY+120));g.lineTo(...tr(x-300,hipY+120));g.closePath();g.fillStyle=belly;g.fill();
  g.fillStyle=dark;for(let i=0;i<9;i++){const X=x-330+i*56,w=12+min(i,6)*2.2;g.beginPath();g.moveTo(...tr(X-w,hipY-150));g.lineTo(...tr(X+w,hipY-150));g.lineTo(...tr(X-4,hipY-62+(i<3?-14:0)));g.closePath();g.fill()}g.restore();
  g.strokeStyle=belly;g.lineWidth=20;g.beginPath();g.moveTo(B[0]-uy*40,B[1]+ux*40);g.quadraticCurveTo(mid[0]-uy*20,mid[1]+ux*20,J[0]-uy*24,J[1]+ux*24);g.stroke();
+ for(const[key,X,Y,z]of[['rump',-125,-72,30],['back',-40,-78,34],['shoulder',75,-84,32],['flank',52,-42,36],['belly',-10,40,32],['gut',-105,-12,28],['chest',125,-5,34]])scar(key,...tr(x+X,hipY+Y),z);
+ scar('neck',mid[0],mid[1],26);for(const i of[1,2,3,4,5])if(rope[i])scar('tail'+i,...rope[i][0],Math.max(12,rope[i][1]*.55));
  if(Math.abs(R.kick||0)>.05){const k=R.kick,hip=tr(x-25,hipY+8),knee=[x+40+k*110,hipY+105-abs(k)*10],ankle=[x-10+k*165,foot-48-abs(k)*6],toe=[x+25+k*200,foot-10-abs(k)*14]/* a low sweep along the ground */;drawLeg(hip,knee,ankle,toe,skin)}else if(R.stamp>.02){const k=R.stamp,hip=tr(x-20,hipY+8);drawLeg(hip,[x+60+k*55,hipY+105-k*75],[x+10+k*40,foot-62-k*150],[x+42+k*55,foot-10-k*185],skin)}else leg(1,skin,-20);
  /* a short, strong arm with two hooks */
  const a0=tr(x+135,hipY+5),a1=tr(x+150,hipY+66),flail=R.atk=='flurry'&&R.ph=='strike',a2=flail?tr(x+215+sin(time*38)*50,hipY+40+cos(time*38)*70):tr(x+205,hipY+62+sin(time*5)*5);blob([...taper(a0,a1,22,13),...taper(a1,a2,13,9)],skin);for(const k of[-9,9]){g.beginPath();g.moveTo(a2[0]-2,a2[1]+k-5);g.quadraticCurveTo(a2[0]+28,a2[1]+k-2,a2[0]+22,a2[1]+k+20);g.quadraticCurveTo(a2[0]+10,a2[1]+k+5,a2[0]-4,a2[1]+k+6);g.closePath();g.fillStyle=claw_;g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}
@@ -1653,7 +1666,7 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
  g.strokeStyle=dark;g.lineWidth=6;g.beginPath();g.moveTo(48,-30);g.quadraticCurveTo(80,-24,108,-20);g.moveTo(-52,-8);g.quadraticCurveTo(-30,4,-6,0);g.stroke();
  g.beginPath();g.ellipse(-2,-36,15,11,.2,0,T);g.fillStyle=R.mad||R.raged?RED:'#ffc21f';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();g.fillStyle=INK;g.beginPath();g.ellipse(2,-36,3.5,10,0,0,T);g.fill();
  const brow=new Path2D;brow.moveTo(-34,-58);brow.quadraticCurveTo(-4,-66,30,-38);brow.quadraticCurveTo(0,-46,-32,-44);brow.closePath();line(brow,dark);
- g.beginPath();g.ellipse(115,-17,7,4,.3,0,T);g.fillStyle=INK;g.fill();g.restore();
+ g.beginPath();g.ellipse(115,-17,7,4,.3,0,T);g.fillStyle=INK;g.fill();scar('snout',88,-18,24);scar('cheek',-42,-4,24);scar('crown',-30,-46,20);g.restore();R.spots=spots;
  g.restore();
  
 if(R.ph=='roar'&&R.t>.6){g.save();g.font='800 190px Rubik,sans-serif';g.textAlign='center';g.lineWidth=30;g.strokeStyle=INK;g.fillStyle='#ff5d5d';const[mx,my]=rapHead(),X=R.dir*(mx-x)+60+random()*14,Y=my-230+random()*14;g.translate(x,0);g.scale(R.dir,1);g.strokeText('ROAAAR!',X,Y);g.fillText('ROAAAR!',X,Y);g.restore()}
@@ -3041,7 +3054,7 @@ function loadOld(i){const c=oldList()[i];if(!c)return;try{keepCopy();const d=c.s
 function adminSwap(){const K=KEY+'-admin';try{
   if(S.admin){const d=JSON.parse(localStorage.getItem(K));if(d?.v!=7)return toast('No creature was put aside.');RX=FL=null;useSave(d);localStorage.removeItem(K);rapWait=8;return toast('Your own creature is back.',1)}
   save();const real=JSON.stringify(pack());localStorage.setItem(K,real);const d=JSON.parse(real),big={p:100000,f:100000,c:100000};
-  Object.assign(d,{admin:1,lcUsed:0,iv:0,calm:0,size:max(d.size||0,8),mouth:{t:6,i:8,g:8,h:18},gut:{p:6,f:6,c:6},armor:{t:'shell',lv:5,wear:0},stomach:6,pskin:5,ptether:5,plan:[],carry:{p:200,f:200,c:200},carcass:null,rapHurt:1600,rapDead:0,rapN:1,rapAt:0});
+  Object.assign(d,{admin:1,lcUsed:0,iv:0,calm:0,size:max(d.size||0,8),mouth:{t:6,i:8,g:8,h:18},gut:{p:6,f:6,c:6},armor:{t:'shell',lv:5,wear:0},stomach:6,pskin:5,ptether:5,plan:[],carry:{p:200,f:200,c:200},carcass:null,rapHurt:1600,wounds:{},rapDead:0,rapN:1,rapAt:0});
   if(d.mouth2)d.mouth2={t:6,i:8,g:8,h:18};for(const n of d.nests)n.store={...big};
   for(const l of d.limbs){l.t=max(l.t||0,13);l.ah=(l.ad||[]).map((_,j)=>max(l.ah?.[j]||0,14));l.k=0;l.wr=[];delete l.hp}
   /* built for speed with four big paddles, and the best shell plating */
