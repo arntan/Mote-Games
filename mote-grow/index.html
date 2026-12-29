@@ -189,6 +189,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #b-travel{background:#17596b;color:#ffe18c;position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 274px);z-index:2;min-height:52px;padding:0 20px;border:2px solid #ffe18c;border-radius:24px;font-family:inherit;font-size:15px;font-weight:800}.working #b-travel,.deco #b-travel{display:none}
 .cloudbtn.busy svg{animation:cloudbob .7s ease-in-out infinite alternate}@keyframes cloudbob{to{transform:translateY(-5px);opacity:.5}}#box .cloudbtn.done,.cloudbtn.done{background:#1f8a4c;border-color:#1f8a4c}#box .cloudbtn.fail,.cloudbtn.fail{background:#c9334f;border-color:#c9334f}
 #w-body .upart .ups+.ups{margin-top:8px}
+#tmap{height:min(320px,42vh)}#tmap canvas{position:absolute;inset:0;width:100%;height:100%}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
@@ -530,7 +531,7 @@ function tuft(i){const fixed=i==4||i==-6,r=rng(S.seed,i,77),q=r(),X=i*70,b=biome
 const leaf=t=>t.type=='anemone'?'meat':t.type=='grass'||t.type=='kelp'||t.type=='lasher'?'green':t.type=='lime'||t.type=='spore'?'lime':'pod';
 /* push into the ground with your mouth and it gives way, leaving a tunnel your size */
 const crumb={},bitAt={};
-function digging(dt){if(S.dig){S.tun=S.tun||{};for(const k in S.dig){const x=k*12;for(let y=baseY(x);y<baseY(x)+S.dig[k];y+=CELL/2)if(S.dig[k]>4)S.tun[ck(x,y)]=1}delete S.dig;homesAt=0}
+function digging(dt){seeing();if(S.dig){S.tun=S.tun||{};for(const k in S.dig){const x=k*12;for(let y=baseY(x);y<baseY(x)+S.dig[k];y+=CELL/2)if(S.dig[k]>4)S.tun[ck(x,y)]=1}delete S.dig;homesAt=0}
  if(dt<=0||ws||dc||P.dash>0||hypot(P.vx,P.vy)<=20)return;
  const R=rad(),bx=P.x+cos(P.a)*(R+4),by=P.y+sin(P.a)*(R+4),br=R+9,h=hardest();
  /* a spike out in front meets the ground before your mouth does */
@@ -1299,9 +1300,48 @@ const TSPD=[650,800,950,1150],tspdCost=()=>({p:200*2**(S.tubeSpd||0),f:80*2**(S.
 const FASTCOST={p:2000,c:300},canJump=i=>!!S.nests[i]?.ft&&(S.nests[i].lv||0)>=TUBE_LV;
 function jump(b){P.tube=null;P.entering=null;const n=S.nests[b],dx=n.x-P.x,dy=n.y-P.y;P.x=n.x;P.y=n.y;P.vx=P.vy=0;P.trail.forEach(q=>{q.x=P.x;q.y=P.y});for(const l of S.limbs){for(const p of l.w||[]){p[0]+=dx;p[1]+=dy}l.pw=null}cam.x=P.x;cam.y=P.y;P.in=b;S.home=b;P.meal=false;
  toast(`You are at ${nestName(b)}.`);[660,880,1100].forEach((f,i)=>setTimeout(()=>note(f,.25,.05),i*70));save()}
+/* what you have been near, in coarse tiles, so the map only shows what you have seen */
+const SEEN=400;
+function seeing(){if(time<(P.seeAt||0))return;P.seeAt=time+1;S.seen=S.seen||{};for(let i=floor((P.x-500)/SEEN);i<=floor((P.x+500)/SEEN);i++)for(let j=floor((P.y-500)/SEEN);j<=floor((P.y+500)/SEEN);j++)S.seen[i+','+j]=1}
+/* nests, tubes and diggings count as seen too, for games begun before the map remembered */
+function seenTiles(){const s=new Set(Object.keys(S.seen||{})),at=(x,y)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)s.add((floor(x/SEEN)+i)+','+(floor(y/SEEN)+j))};
+ for(const n of S.nests)at(n.x,n.y);for(const r of S.routes||[])for(const p of r.pts)at(...p);for(const k in S.tun||{}){const[i,j]=k.split(',');s.add(floor(i*CELL/SEEN)+','+floor(j*CELL/SEEN))}return s}
+function paintMap(c,x0,x1,y0,y1){const w=c.clientWidth,h=c.clientHeight,d=min(2,devicePixelRatio||1);c.width=w*d;c.height=h*d;const q=c.getContext('2d');q.scale(d,d);
+ const kx=w/(x1-x0),ky=h/(y1-y0),X=x=>(x-x0)*kx,Y=y=>(y-y0)*ky,oval=(x,y,rx,ry,col)=>{q.fillStyle=col;q.beginPath();q.ellipse(X(x),Y(y),max(1.5,rx*kx),max(1.5,ry*ky),0,0,T);q.fill()};
+ const water=q.createLinearGradient(0,0,0,h);water.addColorStop(0,'#2a93b0');water.addColorStop(1,'#12495f');q.fillStyle=water;q.fillRect(0,0,w,h);
+ if(y0<0){q.fillStyle='#bfe9f2';q.fillRect(0,0,w,Y(0))}
+ const bed=[];for(let px=0;px<=w+3;px+=3)bed.push([px,baseY(x0+px/kx)]);
+ const layer=(off,col)=>{q.fillStyle=col;q.beginPath();q.moveTo(0,h+9);for(const[px,y]of bed)q.lineTo(px,Y(y+off));q.lineTo(w+3,h+9);q.fill()};
+ let off=0;for(const b of BANDS){layer(off,b.col);off=b.to}
+ q.strokeStyle=INK;q.lineWidth=1.5;q.beginPath();for(const[px,y]of bed)q.lineTo(px,Y(y));q.stroke();
+ for(let i=floor(x0/SEG)-1;i<=x1/SEG+1;i++){const f=feat(i);if(f.t!='cave'||calm_(f.c)<1)continue;const v=caveAt(f);oval(v.x,v.y,v.rx,v.ry,'#165268')}
+ for(const k of nearHigh(x0,x1))for(const o of k.rocks)if(!cleared(o)){oval(o.x,o.y,o.rx+60/10,o.ry+60/10,INK);oval(o.x,o.y,o.rx,o.ry,k.col)}
+ /* whatever you have dug out, through soil and rock alike */
+ q.fillStyle='#1d6c84';for(const k in S.tun||{}){const[i,j]=k.split(',').map(Number),x=i*CELL,y=j*CELL;if(x<x0-CELL||x>x1||y<y0-CELL||y>y1)continue;q.fillRect(X(x),Y(y),max(1.2,CELL*kx+.6),max(1.2,CELL*ky+.6))}
+ /* plants and growths */
+ const plant=o=>{const x=X(o.x),y=Y(o.y),line=(H,col,lw)=>{q.strokeStyle=col;q.lineWidth=lw;q.beginPath();q.moveTo(x,y);q.lineTo(x,y+H);q.stroke()},blob=(dx,dy,r,col)=>dot(x+dx,y+dy,r,col,q),tall=max(8,...o.parts.map(p=>abs(p.y)*ky));
+  if(o.type=='giant'||o.type=='vine'){const s=o.type=='vine'?1:-1;line(s*tall,'#5fbf5a',2);for(let t=6;t<tall;t+=7)blob(t%14<7?3:-3,s*t,2.4,'#5fbf5a')}
+  else if(o.type=='coral'){const col=CORAL[o.col||0];for(const[dx,dy]of[[-4,-4],[0,-7],[4,-3]]){q.strokeStyle=col;q.lineWidth=2;q.beginPath();q.moveTo(x,y);q.lineTo(x+dx,y+dy);q.stroke();blob(dx,dy,2.2,col)}}
+  else if(o.type=='bush'){blob(-3,-3,3,'#5fbf5a');blob(3,-3,3,'#5fbf5a');blob(0,-6,2.5,'#c23fa5')}
+  else if(o.type=='trap'){line(-6,'#5fbf5a',2);blob(0,-8,3.5,'#ff5d5d')}
+  else for(const dx of[-4,0,4])blob(dx,-3,2.5,dx?'#b980ff':'#7ff0ff')};
+ const list=[];for(let j=floor(x0/240)-1;j<=x1/240+1;j++){const o=floraAt(j);if(o)list.push(o)}
+ for(const k of nearHigh(x0,x1))for(const a of k.flora){let o=flora.get(a.id);if(o===undefined)flora.set(a.id,o=makeFlora(a.id,a));if(o)list.push(o)}
+ for(let i=floor(x0/SEG);i<=x1/SEG;i++){const o=caveFlora(i);if(o)list.push(o)}
+ for(const o of list)if(o.x>x0-100&&o.x<x1+100)plant(o);
+ /* fog over anywhere you have not been */
+ const fog=document.createElement('canvas');fog.width=c.width;fog.height=c.height;const f=fog.getContext('2d');f.scale(d,d);f.fillStyle='rgba(5,22,36,.82)';f.fillRect(0,0,w,h);f.globalCompositeOperation='destination-out';
+ const rx=SEEN*kx*1.1,ry=SEEN*ky*1.1;for(const k of seenTiles()){const[i,j]=k.split(',').map(Number),x=X((i+.5)*SEEN),y=Y((j+.5)*SEEN);if(x<-rx||x>w+rx||y<-ry||y>h+ry)continue;f.save();f.translate(x,y);f.scale(rx,ry);const gr=f.createRadialGradient(0,0,.4,0,0,1);gr.addColorStop(0,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');f.fillStyle=gr;f.fillRect(-1,-1,2,2);f.restore()}
+ q.drawImage(fog,0,0,w,h);
+ q.strokeStyle='#cdf5ff';q.lineWidth=4;q.lineJoin=q.lineCap='round';for(const r of S.routes||[]){q.beginPath();for(const[x,y]of r.pts)q.lineTo(X(x),Y(y));q.stroke()}
+ for(const n of S.nests)if(!(n.b<1))for(const[x,y,r]of[[n.x,n.y,hr(n)]])oval(x,y,r,r,'rgba(255,255,255,.55)')}
 function travelMap(){const a=P.in;if(a<0)return;const all=S.nests.map((n,i)=>[n,i]).filter(([n,i])=>!(n.b<1)&&(i==a||tubePath(a,i)));
- const pts=all.map(([n])=>[n.x,n.y]).concat(...(S.routes||[]).map(r=>r.pts)),x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1])),X=x=>12+(x-x0)/(x1-x0||1)*76,Y=y=>15+(y-y0)/(y1-y0||1)*70;
- begin();sheet(`<h2>${canJump(a)?'Fast travel':'Go to'}</h2><div id="tmap"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${(S.routes||[]).map(r=>`<polyline points="${r.pts.map(([x,y])=>X(x).toFixed(1)+','+Y(y).toFixed(1)).join(' ')}"/>`).join('')}</svg>${all.map(([n,i])=>`<button data-a="${i==a?'close':'go:'+i}" class="${i==a?'here':''}" style="left:${X(n.x)}%;top:${Y(n.y)}%">${i==a?'You':i+1}${n.name?`<em>${esc(n.name)}</em>`:''}</button>`).join('')}</div><p class="sm">Shore is to the left. ${canJump(a)?'You will appear there at once.':'Fast travel is bought on a level 3 nest.'}</p><div class="row"><button data-a="close">Stay here</button></div>`)}
+ const pts=all.map(([n])=>[n.x,n.y]).concat(...(S.routes||[]).map(r=>r.pts));
+ let x0=Math.min(...pts.map(p=>p[0]))-700,x1=Math.max(...pts.map(p=>p[0]))+700,y0=Math.min(...pts.map(p=>p[1]))-600,y1=Math.max(...pts.map(p=>p[1]))+700;
+ /* never stretched more than a little out of shape; the map box is about 1 wide to .9 tall */
+ {const w=x1-x0,h=y1-y0,wantH=w*.9/2,wantW=h/.9/1.6;if(h<wantH){y0-=(wantH-h)/2;y1+=(wantH-h)/2}if(w<wantW){x0-=(wantW-w)/2;x1+=(wantW-w)/2}}
+ const X=x=>(x-x0)/(x1-x0)*100,Y=y=>(y-y0)/(y1-y0)*100;
+ begin();sheet(`<h2>${canJump(a)?'Fast travel':'Go to'}</h2><div id="tmap"><canvas></canvas>${all.map(([n,i])=>`<button data-a="${i==a?'close':'go:'+i}" class="${i==a?'here':''}" style="left:${X(n.x)}%;top:${Y(n.y)}%">${i==a?'You':i+1}${n.name?`<em>${esc(n.name)}</em>`:''}</button>`).join('')}</div><p class="sm">Shore is to the left. ${canJump(a)?'You will appear there at once.':'Fast travel is bought on a level 3 nest.'}</p><div class="row"><button data-a="close">Stay here</button></div>`);paintMap($('#tmap canvas'),x0,x1,y0,y1)}
 function ride(b){const pts=tubePath(P.in,b);if(!pts)return;closeWork();if(canJump(P.in))return jump(b);enterFrom(P.in,b)}
 function rideStep(dt){const q=P.ride;let go=(q.lay?420:TSPD[S.tubeSpd||0])*dt;const ox=P.x,oy=P.y;while(go>0&&q.i<q.pts.length){const[x,y]=q.pts[q.i],d=dist(P.x,P.y,x,y);if(d<=go){P.x=x;P.y=y;go-=d;q.i++}else{P.x+=(x-P.x)/d*go;P.y+=(y-P.y)/d*go;go=0}}
  P.vx=(P.x-ox)/(dt||1);P.vy=(P.y-oy)/(dt||1);if(hypot(P.vx,P.vy)>1)P.a=atan2(P.vy,P.vx);P.inv=max(P.inv,.3);
