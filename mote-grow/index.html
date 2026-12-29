@@ -1902,13 +1902,13 @@ function partsBox(l){const h=l.on&&hostOf(l)||l,ix=S.limbs.indexOf(h),seen=new S
  const ico=k=>`<svg class="pi" viewBox="0 0 24 24" aria-hidden="true">${PI[k]||PI.limb}</svg>`,plus=(a,name,cost,o,off)=>{const k=a.split(':').pop();return`<button class="add" data-a="${a}"${o||off?' disabled':''}><i>${ico(k)}</i><b>${name}</b><span>${off||miniCost(cost)}</span></button>`};
  const job=(t,type,j)=>t.id&&(S.plan||[]).find(o=>o.job.t==type&&(o.job.id===t.id||o.job.ids?.includes(t.id))&&(j==null||o.job.k===j));
  const limbRow=(t,name)=>{const i=S.limbs.indexOf(t),q=a=>`q:${i}:${a}`,m=t.d=='thorn'?mendCost(t):null;
-  return`<div class="upart ${t.d=='thorn'?'app':'limbup'}${t==l?' on':''}"><button class="pn" data-a="limb:${i}">${ico(t.d=='thorn'?(t.pair?'side':'one'):'limb')}${hurtOf(t)?'<i class="ow">Hurt</i> ':''}${name} <small>level ${partLv(t)}${t.bud?', growing':''} · ${t.d=='thorn'?'':round(segHp(t))+' HP, '}hardness ${hardness(t)}</small></button><div class="ups">`
+  return`<div class="upart ${t.d=='thorn'?'app':'limbup'}${t==l?' on':''}"><button class="pn" data-a="limb:${i}">${ico(t.d=='thorn'?(t.pair?'side':'one'):'limb')}${hurtOf(t)?'<i class="ow">Hurt</i> ':''}${name} <small>strength ${partLv(t)}${t.bud?', growing':''} · ${t.d=='thorn'?'':round(segHp(t))+' HP, '}hardness ${hardness(t)}</small></button><div class="ups">`
   +(t.d=='fin'?'':btn(q('grow'),t.d=='paddle'?'Bigger':'Longer',t.s.length<MAXSEG?growCost(t):0,job(t,'grow'),t.s.length<MAXSEG?'':'Max'))
   +btn(q('pow'),'Stronger',powCost(t),job(t,'e'))+btn(q('hard'),HARDPART[t.d]?'Harder':'More HP',hardCost(t),job(t,'hard'))
   +(t.d=='paddle'?btn(q('stam'),'Stamina',powCost(t),job(t,'stam')):'')
   +(m&&m.c?btn(q('mend'),'Mend',m):'')+(t.k?btn(q('repair'),'Repair',fixCost(t.k)):'')+'</div></div>'};
  let out=limbRow(h,DES[h.d].n);const A=isArm(h)||h.d=='tentacle'?h.ad||[]:[];
- A.forEach((k,j)=>{out+=`<div class="upart app"><span class="pn">${ico(k)}${AD_NAME[k]} <small>level ${adLv(h,j)+1} · ${hardAd(k)?'hardness '+adHard(h,j):'soft'+(h.ah?.[j]?', +'+h.ah[j]+' HP':'')}</small></span><div class="ups">${btn(`q:${ix}:adup:${j}`,'Stronger',adCost(h,j),job(h,'adup',j))}${btn(`q:${ix}:adhd:${j}`,hardAd(k)?'Harder':'More HP',adHdCost(h,j),job(h,'adhd',j))}${isArm(h)?`<button data-a="q:${ix}:mv:${j}"><b>Move</b><span>free</span></button>`:''}</div>${isArm(h)&&ws.mv===j&&l==h?whereRow(h,j):''}</div>`});
+ A.forEach((k,j)=>{out+=`<div class="upart app"><span class="pn">${ico(k)}${AD_NAME[k]} <small>strength ${adLv(h,j)+1} · ${hardAd(k)?'hardness '+adHard(h,j):'soft'+(h.ah?.[j]?', +'+h.ah[j]+' HP':'')}</small></span><div class="ups">${btn(`q:${ix}:adup:${j}`,'Stronger',adCost(h,j),job(h,'adup',j))}${btn(`q:${ix}:adhd:${j}`,hardAd(k)?'Harder':'More HP',adHdCost(h,j),job(h,'adhd',j))}${isArm(h)?`<button data-a="q:${ix}:mv:${j}"><b>Move</b><span>free</span></button>`:''}</div>${isArm(h)&&ws.mv===j&&l==h?whereRow(h,j):''}</div>`});
  const M=mounted(h);M.forEach((t,n)=>{if(t.pair){if(seen.has(t.pair))return;seen.add(t.pair)}out+=limbRow(t,t.pair?'Side spikes':'Spike'+(M.length>1?' '+(n+1):''))});
  let add='',note='';
  if(h.d=='tentacle'){const third=m=>{const c={...limbCost('thorn',2)};for(const q in c)c[q]=Math.ceil(c[q]*m/3);return c};
@@ -1970,7 +1970,7 @@ const slotLine=l=>{const n=armSlots(l),u=min(n,(l.ad||[]).length+adWait(l));retu
 const fold=(id,title,body)=>{const open=ws.acc==id;return`<button class="acc" data-a="acc:${id}" aria-expanded="${open}"><span>${title}</span></button>${open?`<div class="accb">${body}</div>`:''}`};
 const tipSpike=l=>mounted(l).find(t=>!t.pair&&(t.at??1)>=.97&&!(l.ad||[]).includes('pincer'));
 function tentSpikes(l){const M=mounted(l),seen=new Set();
- const ups=M.map((t,i)=>{if(t.pair){if(seen.has(t.pair))return'';seen.add(t.pair)}return card('limb:'+S.limbs.indexOf(t),`${t.pair?'Side spikes':'Spike'}, level ${partLv(t)}`,t.bud?'Growing. It appears when done.':'Move it, or make it longer, stronger or tougher.','Upgrade',false)}).join('');
+ const ups=M.map((t,i)=>{if(t.pair){if(seen.has(t.pair))return'';seen.add(t.pair)}return card('limb:'+S.limbs.indexOf(t),`${t.pair?'Side spikes':'Spike'}, strength ${partLv(t)}`,t.bud?'Growing. It appears when done.':'Move it, or make it longer, stronger or tougher.','Upgrade',false)}).join('');
  const add=(k,n,d,m)=>{const c={...limbCost('thorn',2)};for(const q in c)c[q]=Math.ceil(c[q]*m/3);return card('tsp:'+k,n,d,chips(c),spikeRoom()<m)};
  if(healthy(l)<6&&!M.length)return'<p>Grow it to size 6 to carry spikes.</p>';
  return ups+add('one','Add a spike','Put it anywhere along the tentacle.',1)+add('side','Add side spikes','A pair, one on each side, anywhere along it.',2)}
@@ -1987,8 +1987,8 @@ function attachBox(l,buy,link){if(l.d=='tentacle'){const has=(l.ad||[]).includes
 function kidsOf(l,i,row){const M=mounted(l),A=isArm(l)||l.d=='tentacle'?l.ad||[]:[],n=M.length+A.length;if(!n)return'';const open=ws.kid===i,
  count=[...A.map(k=>AD_NAME[k].toLowerCase()),...(M.length?[`${M.length} spike${M.length>1?'s':''}`]:[])].join(', ');
  return`<button class="kids" data-a="kids:${i}" aria-expanded="${open}"><span>${open?'▾':'▸'} Appendages: ${count}</span></button>`+(open?`<div class="kidlist">${
-  A.map((k,j)=>row('kid:'+i+':'+j,`${AD_NAME[k]}, level ${adLv(l,j)+1}`,'Tap to upgrade',.012*adLv(l,j)+.02)).join('')}${
-  M.map((t,j)=>row('limb:'+S.limbs.indexOf(t),`${hurtOf(t)?'<i class="ow">Hurt</i> ':''}Spike${M.length>1?' '+(j+1):''}, level ${partLv(t)}`,'Tap to upgrade or mend'+hbar(t,S.limbs.indexOf(t))+growTag(t),limbCal(t))).join('')}</div>`:'')}
+  A.map((k,j)=>row('kid:'+i+':'+j,`${AD_NAME[k]}, strength ${adLv(l,j)+1}`,'Tap to upgrade',.012*adLv(l,j)+.02)).join('')}${
+  M.map((t,j)=>row('limb:'+S.limbs.indexOf(t),`${hurtOf(t)?'<i class="ow">Hurt</i> ':''}Spike${M.length>1?' '+(j+1):''}, strength ${partLv(t)}`,'Tap to upgrade or mend'+hbar(t,S.limbs.indexOf(t))+growTag(t),limbCal(t))).join('')}</div>`:'')}
 /* the gut can turn one food into the other, at two for one */
 const SWAP=20,swapRow=()=>{if(!S.gut.p||!S.gut.f)return'<p>With both a protein and a fibre gut you can turn one food into the other.</p>';
  const m=floor(min(SWAP/2,S.carry.p,S.carry.f)/2)*2;
@@ -2025,7 +2025,7 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
    +(lv?`<p>${gutYield(q)>1?'+'+round((gutYield(q)-1)*100)+'%':'Normal'} ${MAT[q]} from food.${q=='c'?' You are born with this one.':` Digests ${gutRate(q).toFixed(1)} a second.`} Burns <u class="cal">${cps(gutBurn(q,lv))} cal/s</u></p>`+buy('gut:'+q,`Upgrade to level ${lv+1}`,`+20% ${MAT[q]} from everything you eat${q=='c'?'':', digests faster'}. ${chip(.035)}`,gutCost(q)):buy('gut:'+q,`Grow a ${GUT[q].toLowerCase()}`,`Lets you use ${MAT[q]}. ${chip(gutCal(1))}`,gutCost(q)))
    +back('tab:gut')+(lv&&others&&q!='c'?link('gdrop','Remove this gut (nothing back)'):'')}
  else if(ws.mode=='list'){const hurtN=S.limbs.reduce((a,l)=>a+l.k,0),full=!slotOpen().length;
-  h=`<p id="w-say"><strong>${used()} of ${maxLimbs()} slots used.</strong> Tap a limb to change it.</p>`+sum('Your limbs',S.limbs.map((l,i)=>l.on&&hostOf(l)?'':row('limb:'+i,`${hurtOf(l)||mounted(l).some(t=>hurtOf(t))?'<i class="ow">Hurt</i> ':''}${DES[l.d].n}, level ${partLv(l)}`,l.d=='thorn'?'Tap to add pincers and other tips':does(l)+(l.k?`, ${l.k} hurt`:'')+(isArm(l)?'<br>'+slotLine(l):'')+hbar(l,i)+growTag(l),limbCal(l))+kidsOf(l,i,row)).join(''))
+  h=`<p id="w-say"><strong>${used()} of ${maxLimbs()} slots used.</strong> Tap a limb to change it.</p>`+sum('Your limbs',S.limbs.map((l,i)=>l.on&&hostOf(l)?'':row('limb:'+i,`${hurtOf(l)||mounted(l).some(t=>hurtOf(t))?'<i class="ow">Hurt</i> ':''}${DES[l.d].n}, strength ${partLv(l)}`,l.d=='thorn'?'Tap to add pincers and other tips':does(l)+(l.k?`, ${l.k} hurt`:'')+(isArm(l)?'<br>'+slotLine(l):'')+hbar(l,i)+growTag(l),limbCal(l))+kidsOf(l,i,row)).join(''))
   +(hurtN?buy('fixall',`Repair ${hurtN} hurt ${hurtN>1?'sections':'section'}`,'Grey sections work again.',fixCost(hurtN)):'')
   +'<h3>New limbs</h3>'+Object.entries(DES).map(([k,d])=>card('new:'+k,d.n,`${d.d} ${chip(.104)}`,full&&k!='thorn'?'Full':chips(limbCost(k)),(full&&k!='thorn'),`<canvas width="80" height="64" data-i="${k}"></canvas>`)).join('')}
  else if(ws.mode=='shape'){h=`<p id="w-say"><b>Drag a dot or slide a bar.</b> Now: speed ${round(speed())}, life ${hpMax()}, burn <u class="cal">${cps(upkeep())} cal/s</u></p>${shapeBars()}<div class="btns"><button class="go" data-a="tab:body">Done shaping</button></div>`}
@@ -2033,9 +2033,9 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
  else if(ws.mode=='grow'){const l=ws.sel;h=`<p id="w-say"><b>How much ${l.d=='paddle'?'bigger':'longer'}?</b> ${DES[l.d].n}.</p>${slider(l,ws.draft.n)}<p id="w-cost">${draftCost()}</p><div class="btns"><button class="go" data-a="lockg">Lock it in</button><button data-a="back">Cancel</button></div>`}
  else{const l=ws.sel,d=DES[l.d],lv=partLv(l),A=l.ad||[],spike=l.d=='thorn';
   const M=mounted(l),arm=isArm(l),ix=S.limbs.indexOf(l);if(ws.accFor!==ix){ws.accFor=ix;ws.acc=''}
-  const onArm=(arm||l.d=='tentacle')&&A.length?(isArm(l)||l.d=='tentacle'?A.map((k,j)=>{const on=(S.plan||[]).some(o=>o.job.t=='adup'&&o.job.id===l.id&&o.job.k===j),c=adCost(l,j);return card('adup:'+j,`${AD_NAME[k]}${A.length>1?' '+(j+1):''}, level ${adLv(l,j)+1}`,on?'Growing now.':`${k=='bulb'?'Lights further.':k=='mouth'?'Bites 40% harder, chews faster, reaches further.':k=='shooter'?'Hits 40% harder and fires faster.':'Strikes 40% harder, grips bigger prey.'} Burns ${chip(.012)} more. Takes ${growSecs(c)}s.`,chips(c),on)+(arm?whereRow(l,j):'')}).join(''):''):'';
+  const onArm=(arm||l.d=='tentacle')&&A.length?(isArm(l)||l.d=='tentacle'?A.map((k,j)=>{const on=(S.plan||[]).some(o=>o.job.t=='adup'&&o.job.id===l.id&&o.job.k===j),c=adCost(l,j);return card('adup:'+j,`${AD_NAME[k]}${A.length>1?' '+(j+1):''}, strength ${adLv(l,j)+1}`,on?'Growing now.':`${k=='bulb'?'Lights further.':k=='mouth'?'Bites 40% harder, chews faster, reaches further.':k=='shooter'?'Hits 40% harder and fires faster.':'Strikes 40% harder, grips bigger prey.'} Burns ${chip(.012)} more. Takes ${growSecs(c)}s.`,chips(c),on)+(arm?whereRow(l,j):'')}).join(''):''):'';
   const tipOk=l.d=='tentacle'&&freeTips().includes(l);
-  const spikes=M.map((t,j)=>card('limb:'+S.limbs.indexOf(t),`Spike${M.length>1?' '+(j+1):''}, level ${partLv(t)}`,'Make this spike longer, stronger or tougher.','Upgrade',false)).join('')
+  const spikes=M.map((t,j)=>card('limb:'+S.limbs.indexOf(t),`Spike${M.length>1?' '+(j+1):''}, strength ${partLv(t)}`,'Make this spike longer, stronger or tougher.','Upgrade',false)).join('')
    +(arm?buy('tipspike','Spike on the arm','Uses no slot. Add as many as you like.',limbCost('thorn',2)):'');
   h=`${statusBox(l)}<p class="facts"><strong>Level ${lv}</strong> · ${does(l)}${spike?'':` · ${healthy(l)}/${l.s.length} healthy`} · <u class="cal">${cps(limbCal(l))} cal/s</u></p>`
   +(arm&&ws.pos?.ix===ix?`<div class="att"><h3>Where should the ${AD_NAME[ws.pos.k].toLowerCase()} go?</h3>${whereRow(l,ws.pos.j)}<div class="btns"><button class="go" data-a="posok">Done placing</button></div></div>`:'')
