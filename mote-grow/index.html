@@ -465,11 +465,11 @@ function armPoint(h,w,j){const n=max(1,min(healthy(h),w.length)),at=atOf(h,j),i=
  along=A==B?P.a+h.a:atan2(B[1]-A[1],B[0]-A[0]);return{p:e,q:at<.97?along+outerOf(h)*sideOf(h,j)*1.2:along}}
 const whereRow=(l,j)=>`<div class="sl"><span>Where</span><input type="range" data-aat="${j}" min="0" max="100" step="5" value="${round(atOf(l,j)*100)}" aria-label="Where on the arm, base to tip"><b>tip</b></div><div class="btns"><button data-a="aside:${j}">Other side</button></div>`;
 const armMouths=()=>S.limbs.flatMap(l=>!isArm(l)||l.rest||!l.w||!healthy(l)?[]:(l.ad||[]).map((k,j)=>{if(k!='mouth')return null;const{p,q}=armPoint(l,l.w,j);return[p[0]+cos(q)*14,p[1]+sin(q)*14,q,p,adLv(l,j),l.mm?.[j]||BABY]}).filter(Boolean)),mouthPts=()=>[...mouths().map(o=>mouthAt(o)),...armMouths()];
-/* arms are rigid: one short piece of 3, or two of them with an elbow. Forward and Rear turn the arm that way and bend the elbow further; Neutral leaves it straight */
+/* arms are rigid: one short piece of 3, or two of them with an elbow. Forward and Rear turn the arm that way and bend the elbow further; Neutral has a slight backward bend */
 function armPts(l,x,y,a,owner,sway){const n=l.s.length,r=rAt(l.a)*.8,sd=sin(l.a)<0?-1:1,rest=sway&&l.rest,p=poseOf(l),base=l.s[0]+poseOff(l),free=1-min(1,abs(l.aim||0));
  let px=x+cos(a+l.a)*r,py=y+sin(a+l.a)*r,q=a+base+(l.aim||0);
  if(sway&&!rest){if(l.sw>.01){const ahead=p?p=='f':cos(l.a)>.25,goal=ahead?sd*.14:Math.PI-sd*.22;q+=norm(goal-base)*.5*l.sw*free}q+=sin(time*1.3+l.a*2)*(.05+.04*(l.sw||0))+(l.lag||0)*.35}
- const elbow=rest?sd*2.5:(p=='f'?-sd*.8:p=='r'?sd*.8:0)*free,seg=rest?SP*.6:SP,out=[],hit=(X,Y)=>earth(X,Y+6)||earth(X+5,Y)||earth(X-5,Y);
+ const elbow=rest?sd*2.5:(p=='f'?-sd*.8:p=='r'?sd*.8:sd*.35)*free,seg=rest?SP*.6:SP,out=[],hit=(X,Y)=>earth(X,Y+6)||earth(X+5,Y)||earth(X-5,Y);
  for(let i=0;i<n;i+=3){if(i)q+=elbow;const m=min(3,n-i),clear=t=>{for(let j=1;j<=m;j++)if(hit(px+cos(q+t)*seg*j,py+sin(q+t)*seg*j))return false;return true};
   if(sway&&!clear(0)){const d=cos(q)>0?-1:1;let found=false;for(let k=1;k<27&&!found;k++)for(const t of[d,-d])if(clear(t*k*.12)){q+=t*k*.12;found=true;break}}
   for(let j=0;j<m;j++){let X=px+cos(q)*seg,Y=py+sin(q)*seg;if(owner!=null)[X,Y]=side(X,Y,owner,3);out.push([X,Y]);px=X;py=Y}}
