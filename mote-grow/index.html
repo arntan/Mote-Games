@@ -1382,6 +1382,12 @@ function rapOff(){const R=RX;rapGoto('prowl');R.sus=R.react=R.feel=R.peek=R.kb=0
 const RAPPIVOT=47,TURN=.5,PEEK=1.6,RAPEYE=3000;
 /* -1 while the head is round over its shoulder */
 const headWay=R=>R.ph=='look'?cos(Math.PI*clamp(min(R.t,PEEK-R.t)/.3,0,1)):R.peek&&!(R.ph=='turn'&&R.t>=TURN/2)?-1:1;
+/* bait out a stomp or a spin and the next thing close in is the tail, which is much quicker (not while it is still being gentle) */
+function rapBaited(k){const R=RX;if(R.ph=='turn')return false;
+ const due=!rapDocile()&&time-(R.bigAt??-99)<10,behind=(P.x-R.x)*R.dir<-60;
+ if(due&&behind&&time-(R.about??-99)>3){R.about=time;rapTurn('stalk');return false}
+ if(due&&!behind){R.bigAt=-99;k='tail'}else R.bigAt=time;
+ R.hug=R.torso=0;rapAttack(k);return true}
 function rapTurn(back){rapGoto('turn');RX.back=back;RX.flipped=0}
 /* a blow that lands. The first one in a minute never takes you below half */
 /* flat damage. Only while it is still docile (barely hurt) does a hit hold back: down to half your life at most,
@@ -1415,10 +1421,10 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
  /* shoved along by the claws */
  if(R.kb){const d=R.kb*dt;P.x+=d;for(const q of P.trail)q.x+=d;P.y=min(P.y,floorY(P.x)-rad());R.kb*=Math.exp(-6*dt);if(abs(R.kb)<20)R.kb=0}
  const close=!FL&&!hidden&&!out&&abs(P.x-(R.x+R.dir*70))<STOMPR+40&&P.y>baseY(R.x)-420&&P.y<baseY(R.x)+(R.sink||0)+330;R.hug=R.atk=='stomp'&&(R.ph=='wind'||R.ph=='strike')?0:clamp((R.hug||0)+(close?dt:-dt*.7),0,2);
- if(R.hug>(rage>1?1.1:1.5)&&['stalk','rest','look','notice','turn'].includes(R.ph)){R.hug=R.twice=0;rapAttack('stomp');return}
+ if(R.hug>(rage>1?1.1:1.5)&&['stalk','rest','look','notice','turn'].includes(R.ph)){if(rapBaited('stomp'))R.twice=0;return}
  /* hang about its body, front or back, and it spins to clear you out */
  const under_=!FL&&!hidden&&!out&&abs(P.x-R.x)<SPINR&&P.y>baseY(R.x)-560&&P.y<baseY(R.x)+(R.sink||0)+330||!FL&&!hidden&&!out&&time-(R.struckAt??-9)<1.5&&(P.x-R.x)*R.dir<0&&abs(P.x-R.x)<TAILR+60;R.torso=R.atk=='spin'&&(R.ph=='wind'||R.ph=='strike')?0:clamp((R.torso||0)+(under_?dt:-dt*.5),0,4);
- if(R.torso>(rage>1?2:2.8)&&['stalk','rest','look','notice','turn'].includes(R.ph)){R.torso=R.hug=0;rapAttack('spin');note(90,1.3,.2,'sawtooth',420);return}
+ if(R.torso>(rage>1?2:2.8)&&['stalk','rest','look','notice','turn'].includes(R.ph)){if(rapBaited('spin')&&RX.atk=='spin')note(90,1.3,.2,'sawtooth',420);return}
  const walk=sp=>{R.x=clamp(R.x+R.dir*sp*(rage>1?1.1:1)*dt,GUARD+200,RAPREACH+100);R.step+=dt*sp/110;R.walk=1;stomp()};
  R.walk=0;if(!FL&&R.ph!='grab')rapStruck();if(RX!==R||R.ph=='leave')return;
  /* nobody sneaks past the far end */
