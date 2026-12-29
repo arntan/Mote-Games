@@ -1235,7 +1235,7 @@ function pinch(c){if(c.feed||c.thrown||BEAST[c.k].floor&&BEAST[c.k].root)return;
  if(h==c&&HARD[c.k]&&c.grip<time){H[j]=null;c.free=time+3;c.hist=null;if(bedDweller(c)||c.bed)c.sink=1;float(c.x,c.y-c.R-12,'Broke free','#ffe278');return}
  if(h==c){c.heldAt=time;if(c.k=='geel')c.up=.8;(c.hist=c.hist||[]).push([time,atan2(at[1]-P.y,at[0]-P.x),P.x,P.y]);while(c.hist.length>2&&time-c.hist[0][0]>.1)c.hist.shift();const dtp=max(.008,P.ldt||.016);if(c.lx!=null){const k=min(1,dtp*14);c.tvx+=((at[0]-c.lx)/dtp-c.tvx)*k;c.tvy+=((at[1]-c.ly)/dtp-c.tvy)*k}c.lx=at[0];c.ly=at[1];const w=Math.sin(time*17)*3;c.x=at[0]+w;c.y=at[1]-w;
   /* something near your size does not just come along: it hauls its own way and you feel it */
-  const fit=clamp((c.R/rad()-.5)/.6,0,1)*(.45+.55*c.hp/c.m);if(fit>.08){const dt_=P.ldt||.016,[sx,sy]=steer(),dir=(sx||sy?atan2(-sy,-sx):atan2(c.y-P.y,c.x-P.x))+Math.sin(time*1.7+c.t)*1.3,tug=speed()*.75*fit*(.7+.3*Math.sin(time*6+c.t)),f=tug*6*dt_;P.vx+=cos(dir)*f;P.vy+=sin(dir)*f;c.x+=cos(dir)*7*fit;c.y+=sin(dir)*7*fit;c.a=dir;if((c.tug||0)<time){c.tug=time+3;float(c.x,c.y-c.R-26,'Struggling!','#ffe278')}}c.vx=c.vy=c.kx=c.ky=0;c.cd=max(c.cd||0,.5);c.slow=.3;slam(c,at);if(c.gone){H[j]=null;return}}
+  const fit=clamp((c.R/rad()-.5)/.6,0,1)*(.45+.55*c.hp/c.m);if(fit>.08){const dt_=P.ldt||.016,[sx,sy]=steer(),dir=(sx||sy?atan2(-sy,-sx):atan2(c.y-P.y,c.x-P.x))+Math.sin(time*1.7+c.t)*1.3,tug=speed()*.75*fit*(.7+.3*Math.sin(time*6+c.t)),f=tug*6*dt_;P.vx+=cos(dir)*f;P.vy+=P.air?max(0,sin(dir)*f):sin(dir)*f;c.x+=cos(dir)*7*fit;c.y+=sin(dir)*7*fit;c.a=dir;if((c.tug||0)<time){c.tug=time+3;float(c.x,c.y-c.R-26,'Struggling!','#ffe278')}}c.vx=c.vy=c.kx=c.ky=0;c.cd=max(c.cd||0,.5);c.slow=.3;slam(c,at);if(c.gone){H[j]=null;return}}
  if((c.pn||0)<time){c.pn=time+.7;l.snap=time+.18;hurt(c,(8+(l.e||0)*3)*(1+.5*star(l))*(1+.4*adLv(l,j)),at[0],at[1],true,adHard(l,j));pop(at[0],at[1],4,'#fff',90);note(150,.08,.07,'square',70);if(c.gone)H[j]=null}})}}
 function expel(c){const i=nestAt(c.x,c.y,c.R*.5);if(i<0||c.gone)return;const n=S.nests[i],B=BEAST[c.k];if(holed(n))return;
  if(B.root||B.floor||c.hx!=null){c.gone=true;return}
@@ -1623,7 +1623,7 @@ function shielded(sx,sy){const R=RX,k=R.atk,guard=R.ph=='guard';if(!guard&&(k=='
   if(S.nests.some(n=>abs(n.x-x)<1200&&n.b>=1&&rooms(n).some(q=>dist(q.x,q.y,x,y)<q.R)))return true}
  return false}
 /* for now everyone sees the stomp and the spin; test mode shows the rest as well */
-function rapAreaDraw(){const R=RX,k=R.atk,ph=R.ph;if(!(ph=='wind'||ph=='strike'||ph=='guard'))return;const test=S.admin&&!S.noZones;if(!test&&!(ph!='guard'&&(k=='stomp'||k=='spin')))return;const A=rapShapes();if(!A.length)return;
+function rapAreaDraw(){const R=RX,k=R.atk,ph=R.ph;if(!(ph=='wind'||ph=='strike'||ph=='guard'))return;const test=S.admin&&!S.noZones;if(!test)return;const A=rapShapes();if(!A.length)return;
  const v=ph=='strike'?min(1,R.t/ATK[k].hit):0,w=ph=='wind'?clamp(R.t/ATK[k].wind,0,1):1,live=ph=='guard'||ph=='strike'&&v>=LIVE[k],flash=!live&&w>.8&&floor(time*16)%2;
  const path=(x0,y0,x1,y1,r)=>{const q=atan2(y1-y0,x1-x0);g.beginPath();g.arc(x0,y0,r,q+Math.PI/2,q+Math.PI*1.5);g.arc(x1,y1,r,q-Math.PI/2,q+Math.PI/2);g.closePath()};g.save();
  for(let l=2;l>=0;l--)for(const[x0,y0,x1,y1,r,lv]of A){if(lv!=l)continue;path(x0,y0,x1,y1,r);g.fillStyle=`rgba(${RINGCOL[l]},${live?.42:flash?.36:.12+.12*w})`;g.fill();g.setLineDash(live?[]:[46,30]);for(const[lw,c]of[[13,INK],[7,`rgb(${RINGCOL[l]})`]]){g.lineWidth=lw;g.strokeStyle=c;g.stroke()}g.setLineDash([])}
@@ -1757,6 +1757,7 @@ function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||s
   const running=(far||keys.Shift)&&!P.winded&&!inside()&&!P.tube&&hypot(P.vx,P.vy)>20;S.st=clamp(S.st+dt*(running?-20:S.cal<25?6:14),0,stMax());
  
  const[sx,sy]=steer(),spd=speed()*(1-min(.3,sackFood()/900))*(S.cal<25?.65:1)*(running||inside()?1.7:1),k=1-Math.exp(-dt*(P.dash>0?1:6));
+ if(!P.air&&P.y<6&&!FL&&!P.tube&&!P.ride&&!P.entering&&!inside()&&RX?.ph!='thrash'&&RX?.ph!='grab')P.air=true;
  if(P.air){P.vx+=(sx*spd-P.vx)*dt*.6;P.vy+=700*dt}else{P.vx+=(sx*spd-P.vx)*k;P.vy+=(sy*spd-P.vy)*k}let nx=P.x+P.vx*dt,ny=P.y+P.vy*dt;
  nx=max(SHORE,nx);
  /* fast enough at the top, and you break the surface */
@@ -2145,23 +2146,23 @@ function makeCorpse(){const was={};for(const k of BODYKEYS)was[k]=k=='limbs'?S.l
   if(l.on){const host=was.limbs.find(h=>h.id==l.on&&h.w?.length);if(host){let i=0,best=1e9;host.w.forEach((p,j)=>{const d=dist(p[0],p[1],w[0][0],w[0][1]);if(d<best){best=d;i=j}});riders.push({l,host:host.id,i,off:w.map(p=>[p[0]-host.w[i][0],p[1]-host.w[i][1]])});continue}}
   const r=rAt(l.a)*.8,root=[P.x+cos(P.a+l.a)*r,P.y+sin(P.a+l.a)*r];let q=root;const len=w.map(p=>{const d=hypot(p[0]-q[0],p[1]-q[1]);q=p;return d});
   chains.push({l,root:loc(...root),len,pts:w.map(p=>({x:p[0],y:p[1],px:p[0],py:p[1]}))})}
- return{was,x:P.x,y:P.y,a:P.a,vx:P.vx*.4,vy:P.vy*.4,vr:(random()<.5?-1:1)*(.8+random()*.6),t:0,chains,riders}}
-function corpseKick(x,y){const C=corpse;if(!C)return;C.vx+=x;C.vy+=y;C.vr+=(random()-.5)*7;pop(C.x,C.y,8,'#fff',160)}
+ return{was,x:P.x,y:P.y,a:P.a,vx:P.vx*.4,vy:P.vy*.4,vr:(random()<.5?-1:1)*.5,t:0,chains,riders}}
+function corpseKick(x,y){const C=corpse;if(!C)return;C.vx+=x;C.vy+=y;C.vr+=(random()-.5)*1.2;pop(C.x,C.y,8,'#fff',160)}
 /* creatures still hunt and tug at it, though nothing more can happen to you */
 function deadTick(dt){corpseTick(dt);for(const c of crit)if(!c.gone&&!c.thrown&&!c.feed)think(c,dt);crit=crit.filter(c=>!c.gone);sinkPieces(dt);if(RX){RX.t+=dt;rapStand(dt);rapMind(dt)}}
 function corpseTick(dt){const C=corpse;if(!C)return;C.t+=dt;const under=C.y>0;
  C.vx*=Math.exp(-dt*1.2);C.vy+=((under?-75:260)-C.vy)*min(1,dt*(under?.9:2));C.x+=C.vx*dt;C.y+=C.vy*dt;
  if(C.y<6&&C.t>.4&&C.vy<0){C.y=6+sin(C.t*2)*4;C.vy=0}
- C.a+=C.vr*dt;C.vr*=Math.exp(-dt*.8);
+ C.a+=C.vr*dt;C.vr*=Math.exp(-dt*2.2);
  const c=cos(C.a),s=sin(C.a);
  for(const h of C.chains){let ax=C.x+h.root[0]*c-h.root[1]*s,ay=C.y+h.root[0]*s+h.root[1]*c;
-  h.pts.forEach((p,i)=>{const vx=(p.x-p.px)*.95,vy=(p.y-p.py)*.95;p.px=p.x;p.py=p.y;p.x+=vx+sin(C.t*2.3+i*.9)*dt*4;p.y+=vy+(p.y>0?-55:240)*dt*dt;
+  h.pts.forEach((p,i)=>{const vx=(p.x-p.px)*.95,vy=(p.y-p.py)*.95;p.px=p.x;p.py=p.y;p.x+=vx;p.y+=vy+(p.y>0?-55:240)*dt*dt;
    const dx=p.x-ax,dy=p.y-ay,d=hypot(dx,dy)||1;p.x=ax+dx/d*h.len[i];p.y=ay+dy/d*h.len[i];ax=p.x;ay=p.y})}
  P.x=C.x;P.y=C.y;P.a=C.a}
-function corpseDraw(){const C=corpse;if(!dead||!C)return;asBody(()=>{const at={};
+function corpseDraw(){const C=corpse;if(!dead||!C)return;const now=time;time=C.stopped??=now;asBody(()=>{const at={};
  for(const h of C.chains){const w=h.pts.map(p=>[p.x,p.y]);at[h.l.id]=w;limbDraw(g,h.l,w)}
  for(const r of C.riders){const p=at[r.host]?.[r.i];if(p)limbDraw(g,r.l,r.off.map(o=>[p[0]+o[0],p[1]+o[1]]))}
- body(C.x,C.y,C.a);mouthDraw(C.x,C.y,C.a,S.mouth)})}
+ body(C.x,C.y,C.a);mouthDraw(C.x,C.y,C.a,S.mouth)});time=now}
 function die(){if(dead)return;corpse=makeCorpse();if(RX&&!['stalk','wind','strike','rest','look','notice','turn','prowl'].includes(RX.ph))rapOff();FL=null;floats=[];$('#toast').style.opacity=0;dead=true;delete S.lay;P.ride=null;P.tube=null;P.entering=null;S.hp=0;stick=null;spill(sackFood(),P.x,P.y);S.carry=zero();S.pouch=zero();S.res=zero();S.rk=S.haul=0;delete S.lost;delete S.pk;S.stomach=S.pskin=S.ptether=0;note(300,1.2,.1,'triangle',40);flash(60);
  S.limbs=[];S.size=0;S.armor=null;S.suck=0;S.resist=0;S.regen=0;S.eyes=0;S.brain=0;S.zoom=1;save();setTimeout(deathSheet,3600)}
 function deathSheet(){const bs=S.babies;if(!bs.length)return sheet(`<h2>Your line has ended</h2><p>There was no baby left to carry on. You lasted ${S.day} ${S.day>1?'days':'day'}, over ${S.life} ${S.life>1?'lives':'life'}.</p><div class="row"><button class="go" data-a="reset">Start a new line</button></div><div class="row"><button data-a="bk">Load an older save</button></div>`,true);
@@ -2337,8 +2338,16 @@ function crittur(c,d){c.eyep=[];const{x,y,a,R}=c,hit=c.hit>0,skin=c2=>hit?'#fff'
 let openWater='#17596b',waterKey='',waterPx=null;
 function mixWater(layers){const key=layers.join();if(key==waterKey)return;waterKey=key;waterPx??=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true});
  for(const c of layers)if(c){waterPx.fillStyle=c;waterPx.fillRect(0,0,1,1)}const[r,gr,b]=waterPx.getImageData(0,0,1,1).data;openWater=`rgb(${r},${gr},${b})`}
+/* day blue, then a warm dusk, then deep night with stars and a moon */
+function skyDraw(x0,x1,y0){const d=dark(),dusk=max(0,1-abs(d-.45)/.45),mx=400+cam.x*.85;
+ const G=g.createLinearGradient(0,-900,0,0);G.addColorStop(0,mix(mix('#bfe9ff','#4a4f8f',dusk*.6),'#0b1030',d));G.addColorStop(1,mix(mix('#bfe9ff','#ffab73',dusk),'#2c3f78',d));g.fillStyle=G;g.fillRect(x0,y0,x1-x0,-y0);
+ if(d<.35){dot(mx,-170+d*300,44,'#fff6c2');return}
+ g.save();g.globalAlpha=clamp((d-.35)/.4,0,1);const ox=cam.x*.8,C=150;
+ for(let i=floor((x0-ox)/C);i<=(x1-ox)/C;i++)for(let j=max(-14,floor(y0/C));j<0;j++){const r=rng(S.seed,i,j,31);if(r()<.3)continue;const x=i*C+r()*C+ox,y=j*C+r()*C;if(y>-30)continue;const big=r()<.08;dot(x,y,(big?5:2+r()*1.5)*(.85+.15*sin(time*(1+r()*2)+i*7+j)),big?'#fff6c2':'#dfe8ff')}
+ /* the moon keeps to the upper right of whatever you are looking at */
+ const u=1/Z,x=cam.x+W*.26*u,y=min(-90,cam.y-H*.2*u),k=24*u;dot(x,y,k*1.5,'rgba(220,230,255,.18)');dot(x,y,k,'#f4f6ff');dot(x-k*.3,y-k*.2,k*.2,'#cfd6ee');dot(x+k*.28,y+k*.28,k*.14,'#cfd6ee');dot(x+k*.2,y-k*.4,k*.1,'#cfd6ee');g.restore()}
 function scenery(x0,x1,y0,y1){
- if(y0<0){g.fillStyle='#bfe9ff';g.fillRect(x0,y0,x1-x0,-y0);dot(400+cam.x*.85,-170,44,'#fff6c2');g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();for(let x=x0;x<=x1+20;x+=20)g[x==x0?'moveTo':'lineTo'](x,sin(x*.04+time*2)*5);g.stroke()}
+ if(y0<0){skyDraw(x0,x1,y0);g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();for(let x=x0;x<=x1+20;x+=20)g[x==x0?'moveTo':'lineTo'](x,sin(x*.04+time*2)*5);g.stroke()}
  {const mixT=[0,0,0,0];for(const dx of[-600,-200,200,600]){const c=BIOMES[biome(cam.x+dx)].tint;mixT[3]+=c[3]/4;for(let k=0;k<3;k++)mixT[k]+=c[k]*c[3]/4}if(mixT[3]>.005&&y1>0){g.fillStyle=`rgba(${[0,1,2].map(k=>round(mixT[k]/mixT[3])).join(',')},${mixT[3].toFixed(3)})`;g.fillRect(x0,max(0,y0),x1-x0,y1-max(0,y0))}
   /* holes in the shallows are filled with the same water you are looking at: the same layers, mixed on one spare pixel */
   if(cam.x<SOILX)mixWater([sea()[0],mixT[3]>.005?`rgba(${[0,1,2].map(k=>round(mixT[k]/mixT[3])).join(',')},${mixT[3].toFixed(3)})`:null,S.gen?`hsla(${S.seed%360},70%,45%,.11)`:null])}
@@ -2464,6 +2473,8 @@ function night(nd){const w=ceil(W/3),h=ceil(H/3);if(dk.width!=w||dk.height!=h){d
   /* inside is lit */
   dg.fillStyle='rgba(0,0,0,.5)';circles(rs,22);dg.fill();dg.fillStyle='rgba(0,0,0,.82)';circles(rs,0);dg.fill()}
  else{hole(P.x,P.y,108+45*addons('eye')+sin(time*7)*3+sin(time*2.3)*5,.82);lights();for(const c of crit)if(c.k=='angler'&&!c.gone)hole(c.x+cos(c.a)*c.R*1.7+sin(c.a)*c.R*.9,c.y+sin(c.a)*c.R*1.7-cos(c.a)*c.R*.9,45,.9);for(const n of S.nests)if(dist(n.x,n.y,P.x,P.y)<FAR){hole(n.x,n.y,hr(n)*.8,n.it.some(q=>q[0]=='lamp')?.6:.22)}}
+ /* the open sky is never pitch black: stars and moonlight show what is up there */
+ if(!inside()){const sy_=at(0,0)[1]/3;if(sy_>0){const G=dg.createLinearGradient(0,sy_-14,0,sy_+10);G.addColorStop(0,'rgba(0,0,0,.85)');G.addColorStop(1,'rgba(0,0,0,0)');dg.fillStyle=G;dg.fillRect(0,0,w,sy_+10)}}
  g.drawImage(dk,0,0,w*3,h*3);
  if(S.lamp){const[X,Y]=at(...lampPos()),G=g.createRadialGradient(X,Y,2,X,Y,34*Z);G.addColorStop(0,`rgba(255,244,180,${.85*nd})`);G.addColorStop(1,'rgba(255,233,150,0)');g.fillStyle=G;g.fillRect(X-34*Z,Y-34*Z,68*Z,68*Z)}
 for(const[bx,by]of armBulbs()){const[X,Y]=at(bx,by),G=g.createRadialGradient(X,Y,2,X,Y,30*Z);G.addColorStop(0,`rgba(255,244,180,${.8*nd})`);G.addColorStop(1,'rgba(255,233,150,0)');g.fillStyle=G;g.fillRect(X-30*Z,Y-30*Z,60*Z,60*Z)}
