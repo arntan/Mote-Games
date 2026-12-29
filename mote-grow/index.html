@@ -2268,6 +2268,11 @@ function saveName(){const v=$('#nname').value.trim().slice(0,16),n=S.nests[P.in]
 const stockFor=(q,a)=>a=='egg'?bank()[q]:haveN(q);
 function markShort(){if(!S)return;for(const e of $('#w-body').querySelectorAll('s[data-n]'))e.classList.toggle('lack',stockFor(e.dataset.q,e.closest('button')?.dataset.a)<+e.dataset.n-.001)}
 new MutationObserver(markShort).observe($('#w-body'),{childList:true,subtree:true});setInterval(()=>{if(ws)markShort()},500);
+/* walls go on mending while the panel is open, so its bars have to keep up with the ring */
+function wallLive(){if(!ws||P.in<0)return;const rows=document.querySelectorAll('#w-body .wside');if(!rows.length)return;const sl=sideList(S.nests[P.in]);if(sl.length!=rows.length)return;
+ rows.forEach((e,i)=>{const q=sl[i],bar=e.querySelector('i'),v=e.querySelector('b'),t=q.open?'OPEN':ceil(q.left*100)+'%';bar.style.width=q.left*100+'%';bar.style.background=wcol(q.left);v.style.color=icol(q.open?0:q.left);if(v.textContent!=t)v.textContent=t});
+ const h=rows[0].parentElement.querySelector('.pn'),t=`Nest defence: ${round(sl.reduce((a,q)=>a+q.max*q.left,0))} / ${round(sl.reduce((a,q)=>a+q.max,0))}`;if(h&&h.textContent!=t)h.textContent=t}
+setInterval(wallLive,250);
 let needT=0;
 $('#w-body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ws||e.isTrusted&&e.detail&&isBuy(b))return;markShort();hideInfo();const a=b.dataset.a,short=[...b.querySelectorAll('s[data-n].lack')].map(x=>[x.dataset.q,ceil(+x.dataset.n-stockFor(x.dataset.q,a))]);if(!short.length)return;const at=b.getBoundingClientRect(),was=(S.plan||[]).length;
  setTimeout(()=>{if(!ws)return;markShort();let t=$('#need');if(!t){t=document.createElement('div');t.id='need';t.setAttribute('role','status');document.body.append(t)}
