@@ -1306,7 +1306,7 @@ function rapStand(dt){const R=RX,d=[20,70,120,170,210].map(o=>{const x=R.x+R.dir
 const rapDepth=x=>x<SOILX&&x>GUARD?480:sandDeep(x);
 /* a slow mouthful of the level 10 soil: loose sand in the way goes free, then four bits of soil */
 function biteSoil(cx){S.tun=S.tun||{};S.rtun=S.rtun||{};const soil=[];for(let i=floor((cx-54)/CELL);i<=(cx+54)/CELL;i++){const x=(i+.5)*CELL;if(x>=SOILX||x<=GUARD)continue;const top=baseY(x);for(let j=floor(top/CELL);(j+.5)*CELL<top+480;j++){const k=i+','+j,y=(j+.5)*CELL;if(S.tun[k]||y<top-CELL/2)continue;if(y-top<180){S.tun[k]=S.rtun[k]=1}else soil.push([j,abs(x-cx),k,x,y])}}
- for(const[,,k,x,y]of soil.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,4)){S.tun[k]=S.rtun[k]=1;pop(x,y,5,SOIL.dust,200)}}
+ for(const[,,k,x,y]of soil.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,12)){S.tun[k]=S.rtun[k]=1;pop(x,y,5,SOIL.dust,200)}}
 /* it is busy with you, as opposed to strolling about its patch */
 const rapBusy=()=>!!RX&&!rapCalm(),rapCalm=()=>RX.ph=='prowl'||RX.ph=='turn'&&RX.back=='prowl';
 /* being thrown, by anything it does */
