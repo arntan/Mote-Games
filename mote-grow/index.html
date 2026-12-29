@@ -1317,7 +1317,7 @@ function paintMap(c,x0,x1,y0,y1){const w=c.clientWidth,h=c.clientHeight,d=min(2,
  for(let i=floor(x0/SEG)-1;i<=x1/SEG+1;i++){const f=feat(i);if(f.t!='cave'||calm_(f.c)<1)continue;const v=caveAt(f);oval(v.x,v.y,v.rx,v.ry,'#165268')}
  for(const k of nearHigh(x0,x1))for(const o of k.rocks)if(!cleared(o)){oval(o.x,o.y,o.rx+60/10,o.ry+60/10,INK);oval(o.x,o.y,o.rx,o.ry,k.col)}
  /* whatever you have dug out, through soil and rock alike */
- q.fillStyle='#1d6c84';for(const k in S.tun||{}){const[i,j]=k.split(',').map(Number),x=i*CELL,y=j*CELL;if(x<x0-CELL||x>x1||y<y0-CELL||y>y1)continue;q.fillRect(X(x),Y(y),max(1.2,CELL*kx+.6),max(1.2,CELL*ky+.6))}
+ q.fillStyle='#1d6c84';{const done=new Set;q.beginPath();for(const k in S.tun||{}){const c_=k.indexOf(','),x=k.slice(0,c_)*CELL,y=k.slice(c_+1)*CELL;if(x<x0-CELL||x>x1||y<y0-CELL||y>y1)continue;const px=X(x),py=Y(y),id=(px/1.5|0)*4096+(py/1.5|0);if(done.has(id))continue;done.add(id);q.rect(px,py,max(1.6,CELL*kx+.6),max(1.6,CELL*ky+.6))}q.fill()}
  /* plants and growths */
  const plant=o=>{const x=X(o.x),y=Y(o.y),line=(H,col,lw)=>{q.strokeStyle=col;q.lineWidth=lw;q.beginPath();q.moveTo(x,y);q.lineTo(x,y+H);q.stroke()},blob=(dx,dy,r,col)=>dot(x+dx,y+dy,r,col,q),tall=max(8,...o.parts.map(p=>abs(p.y)*ky));
   if(o.type=='giant'||o.type=='vine'){const s=o.type=='vine'?1:-1;line(s*tall,'#5fbf5a',2);for(let t=6;t<tall;t+=7)blob(t%14<7?3:-3,s*t,2.4,'#5fbf5a')}
@@ -1325,13 +1325,13 @@ function paintMap(c,x0,x1,y0,y1){const w=c.clientWidth,h=c.clientHeight,d=min(2,
   else if(o.type=='bush'){blob(-3,-3,3,'#5fbf5a');blob(3,-3,3,'#5fbf5a');blob(0,-6,2.5,'#c23fa5')}
   else if(o.type=='trap'){line(-6,'#5fbf5a',2);blob(0,-8,3.5,'#ff5d5d')}
   else for(const dx of[-4,0,4])blob(dx,-3,2.5,dx?'#b980ff':'#7ff0ff')};
- const list=[];for(let j=floor(x0/240)-1;j<=x1/240+1;j++){const o=floraAt(j);if(o)list.push(o)}
- for(const k of nearHigh(x0,x1))for(const a of k.flora){let o=flora.get(a.id);if(o===undefined)flora.set(a.id,o=makeFlora(a.id,a));if(o)list.push(o)}
+ const list=[];for(let j=floor(x0/240)-1;j<=x1/240+1;j++){const o=flora.get(j)??makeFlora(j);if(o)list.push(o)}
+ for(const k of nearHigh(x0,x1))for(const a of k.flora){const o=flora.get(a.id)??makeFlora(a.id,a);if(o)list.push(o)}
  for(let i=floor(x0/SEG);i<=x1/SEG;i++){const o=caveFlora(i);if(o)list.push(o)}
  for(const o of list)if(o.x>x0-100&&o.x<x1+100)plant(o);
  /* fog over anywhere you have not been */
  const fog=document.createElement('canvas');fog.width=c.width;fog.height=c.height;const f=fog.getContext('2d');f.scale(d,d);f.fillStyle='rgba(5,22,36,.82)';f.fillRect(0,0,w,h);f.globalCompositeOperation='destination-out';
- const rx=SEEN*kx*1.1,ry=SEEN*ky*1.1;for(const k of seenTiles()){const[i,j]=k.split(',').map(Number),x=X((i+.5)*SEEN),y=Y((j+.5)*SEEN);if(x<-rx||x>w+rx||y<-ry||y>h+ry)continue;f.save();f.translate(x,y);f.scale(rx,ry);const gr=f.createRadialGradient(0,0,.4,0,0,1);gr.addColorStop(0,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');f.fillStyle=gr;f.fillRect(-1,-1,2,2);f.restore()}
+ const rx=SEEN*kx*1.1,ry=SEEN*ky*1.1,gr=f.createRadialGradient(0,0,.4,0,0,1);gr.addColorStop(0,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');f.fillStyle=gr;for(const k of seenTiles()){const[i,j]=k.split(',').map(Number),x=X((i+.5)*SEEN),y=Y((j+.5)*SEEN);if(x<-rx||x>w+rx||y<-ry||y>h+ry)continue;f.save();f.translate(x,y);f.scale(rx,ry);f.fillRect(-1,-1,2,2);f.restore()}
  q.drawImage(fog,0,0,w,h);
  q.strokeStyle='#cdf5ff';q.lineWidth=4;q.lineJoin=q.lineCap='round';for(const r of S.routes||[]){q.beginPath();for(const[x,y]of r.pts)q.lineTo(X(x),Y(y));q.stroke()}
  for(const n of S.nests)if(!(n.b<1))for(const[x,y,r]of[[n.x,n.y,hr(n)]])oval(x,y,r,r,'rgba(255,255,255,.55)')}
