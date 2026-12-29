@@ -286,7 +286,7 @@ const SHOOTER={p:50,c:40},AD_NAME={mouth:'Mouth',pincer:'Pincers',shooter:'Proje
 const addons=k=>S.limbs.reduce((a,l)=>a+(l.ad||[]).filter((q,i)=>q==k&&i<addSlots(l)).length,0);
 const resting=l=>!!(l.rest||l.on&&S.limbs.some(h=>h.id===l.on&&h.rest));
 const sum=(d,f)=>S.limbs.reduce((a,l)=>a+(l.d==d&&!resting(l)?f(l):0),0);
-const speedBonus=()=>{const b=sum('paddle',l=>healthy(l)*(.65-.35*cos(l.a))*mult(l))*.09;return b>1.2?1.2+(b-1.2)*.25:b};
+const speedBonus=()=>{const b=sum('paddle',l=>healthy(l)*(.65-.35*cos(l.a))*mult(l))*.09;return b>4.5?4.5+(b-4.5)*.1:b};/* every paddle counts in full up to about four big ones */
 const BULK={meat:.9,fin:0,shell:1.2,paddle:.2,blade:1,plate:1.2,whip:.6,thorn:1,tentacle:.6,sucker:.7,spring:.5},bulk=()=>(S.armor?(S.armor.t=='shell'?1.2:.3)*S.armor.lv:0)+S.limbs.reduce((a,l)=>a+(l.d=='tentacle'||l.d=='whip'?.4+.6*(l.ext??1):1)*l.s.length*(1+.04*max(0,l.s.length-NEWSEG))*(BULK[l.d]??.8)*(1+(['shell','plate','thorn','blade'].includes(l.d)?.4:l.d=='tentacle'||l.d=='whip'?.08:.2)*(.15*(l.t||0)+.05*(l.e||0)))+(l.sk?.length||0)*1.5,0),waterSpeed=()=>1/(1+.01*max(0,bulk()-4)),waterTurn=()=>(1+.25*sum('fin',l=>(l.k?.5:1)*mult(l)))/(1+.035*max(0,bulk()-4)),speed=()=>waterSpeed()*112*(1+speedBonus())*(1+.25*((shp().f+shp().b)/2-1)-.2*(shp().w-1));
 const suckBonus=()=>.08*(S.suck||0);
 /* energy burned, per second and per day */
@@ -1356,7 +1356,7 @@ function fling(tx,dur,h,msg){tx=clamp(tx,SHORE+400,-200);let ty=clamp(baseY(tx)*
 function biteJaws(){const[hx,hy]=rapHead(),d=RX.dir,ax=hx-d*20,ay=baseY(hx)-20,bx=hx+d*130,by=min(hy+190,baseY(hx)+rapDepth(hx)-10),vx=bx-ax,vy=by-ay,L2=vx*vx+vy*vy||1,r=85;S.tun=S.tun||{};
  for(let i=floor((min(ax,bx)-r)/CELL);i<=(max(ax,bx)+r)/CELL;i++){const x=(i+.5)*CELL;if(x<SHORE+40||x>RAPOUT)continue;const top=baseY(x);for(let j=floor(top/CELL);(j+.5)*CELL<=min(max(ay,by)+r,top+rapDepth(x));j++){const y=(j+.5)*CELL,k=i+','+j;if(S.tun[k]||y<top-CELL/2)continue;const t=clamp(((x-ax)*vx+(y-ay)*vy)/L2,0,1);if(dist(x,y,ax+vx*t,ay+vy*t)>r)continue;
    S.tun[k]=1;(S.rtun=S.rtun||{})[k]=1;if(random()<.12)pop(x,y,5,x<SOILX&&x>GUARD&&y-top>180?SOIL.dust:SAND.dust,220)}}}
-const POUNCER=180,STOMPR=190,stompAt=()=>{const x=RX.x+RX.dir*70;/* always under its own feet */return[x,baseY(x)+(RX.sink||0)-20]};
+const RAPWALK=230,POUNCER=180,STOMPR=190,stompAt=()=>{const x=RX.x+RX.dir*70;/* always under its own feet */return[x,baseY(x)+(RX.sink||0)-20]};
 /* the foot punches a bowl out of whatever it lands on, short of the rock */
 function crater(cx){const fy=floorY(cx),rx=210,ry=170;S.tun=S.tun||{};for(let i=floor((cx-rx)/CELL);i<=(cx+rx)/CELL;i++){const x=(i+.5)*CELL,u=(x-cx)/rx;if(abs(u)>1||x<SHORE+40||x>RAPOUT)continue;const top=baseY(x),low=min(fy+ry*sqrt(1-u*u),top+rapDepth(x));
   for(let j=floor(top/CELL);(j+.5)*CELL<=low;j++){const y=(j+.5)*CELL,k=i+','+j;if(S.tun[k]||y<top-CELL/2)continue;S.tun[k]=1;(S.rtun=S.rtun||{})[k]=1;if(random()<.3)pop(x,y,6,x<SOILX&&x>GUARD&&y-top>180?SOIL.dust:SAND.dust,320)}}}
@@ -1389,7 +1389,7 @@ function rapAttack(k){const R=RX;rapGoto('wind');R.swipes=R.landed=R.landedTurn=
 const rapDen=n=>{if(!n||n.b<1)return false;const b=nestBounds(n);return b.cx-b.w/2<RAPOUT&&b.cx>GUARD&&b.cy-b.h/2<baseY(b.cx)+rapDepth(b.cx)+100};
 /* it takes up a place beside the nest and goes at the nearest stretch of wall, rearing back before every blow */
 function rapRaze(dt,aim,ease0,walk){const R=RX,n=S.nests[R.raze],b=nestBounds(n),side=b.cx>R.x?1:-1,stand=clamp(b.cx-side*(b.w/2+300),GUARD+200,RAPREACH+100);
- if(abs(R.x-stand)>90&&R.t<.1){R.t=min(R.t,0);const d=Math.sign(stand-R.x);R.dir=d;walk(speed()*.8);ease0('crouch',0,6);aim(500,-480,5);return}
+ if(abs(R.x-stand)>90&&R.t<.1){R.t=min(R.t,0);const d=Math.sign(stand-R.x);R.dir=d;walk(RAPWALK*.9);ease0('crouch',0,6);aim(500,-480,5);return}
  R.dir=Math.sign(b.cx-R.x)||1;const rs=rooms(n),at=([r,a])=>[rs[r].x+cos(a)*rs[r].R,rs[r].y+sin(a)*rs[r].R],want=[R.x+R.dir*450,baseY(R.x)-170],all=sections(n),whole=all.filter(([r,a])=>!n.br?.[wallSide(n,r,a)]),sec=(whole.length?whole:all).slice().sort((p,q)=>dist(...at(p),...want)-dist(...at(q),...want))[0];if(!sec)return;
  const[x,y]=at(sec),lx=clamp(R.dir*(x-R.x),260,820)/1,ly=clamp(y-baseY(R.x),-700,120);
  if(R.t<.95){ease0('crouch',1,6);aim(230,-760,7);R.open=clamp(R.t,0,1);R.hit_=0}
@@ -1437,14 +1437,14 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
   /* lost sight of you: now and then it turns just its head to look behind */
   if(!sees&&R.blind>(R.looked||0)+4/rage){R.looked=R.blind;rapGoto('look');return}
   if(R.t<.35)return;
-  if(under){if(u>900)walk(speed()*.85);else if(u<250)walk(-160);else rapAttack('dig');return}
+  if(under){if(u>900)walk(RAPWALK);else if(u<250)walk(-160);else rapAttack('dig');return}
   /* no dice: what it does depends on how far off it thinks you are, and how high in the water */
   if(u<380){if(T_.y>-160)rapAttack('kick');else walk(-200);return}
   if(u<700){if(!rapDocile()&&!R.follow&&T_.y<baseY(T_.x)-90)rapAttack('flurry');else rapAttack(R.follow||u>=520?'lunge':'nip');R.follow=0;return}
   if(u<950){if(rapDocile()){rapAttack('jump');R.follow=1}else rapAttack('tail');return}
   if(!rapDocile()&&!fleeing&&sees&&time-(R.farAt??-99)>9){R.far=0;rapAttack('pounce');return}
   if(u<1300){rapAttack('jump');R.follow=1;return}
-  walk(speed()*(rapDocile()?.7:.85));return}
+  walk(rapDocile()?RAPWALK*.8:RAPWALK);return}
  if(R.ph=='look'){aim(430,-650,6);R.open=.12;if(sees){R.peek=1;R.react=.5;rapGoto('stalk')}else if(R.t>PEEK)rapGoto('stalk');return}
  if(R.ph=='turn'){aim(380,-420,8);R.open=.2;if(!R.flipped&&R.t>=TURN/2){R.flipped=1;R.x+=R.dir*RAPPIVOT*2*RS;R.dir*=-1}if(R.t>=TURN){R.peek=0;rapGoto(R.back||'stalk')}return}
  if(R.ph=='wind'){if(rapDocile())R.t-=dt/3;const k=ATK[R.atk],w=min(1,R.t/k.wind);
@@ -1497,7 +1497,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
  if(R.ph=='guard'){ease0('crouch',.3,6);if((P.x-R.x)*R.dir<-150)return rapTurn('guard');const d=abs(P.x-R.x);R.open=.6+.4*sin(R.t*14);aim(clamp(d,320,760),clamp(P.y,-300,baseY(P.x)+60),7);
   if(FL){rapOff();return}
   const[hx,hy]=rapHead();
-  if(d>620){const v=max(900,speed()*2.4);R.x+=R.dir*v*dt;R.step+=dt*v/110;R.walk=1;stomp()}
+  if(d>620){const v=900;R.x+=R.dir*v*dt;R.step+=dt*v/110;R.walk=1;stomp()}
   if(d<900&&dist(P.x,P.y,hx+R.dir*45,hy)<rad()+130){if(!rapHurtMe(RAPDMG.grab))return;rapGoto('grab');R.dir=Math.sign(P.x-R.x)||R.dir;R.h0=[R.hx,R.hy];note(70,.4,.2,'square',40);toast('It has you!',1)}
   return}
  if(R.ph=='grab'){ease0('crouch',0,6);R.open=.12;const k=min(1,R.t/.45),e=k*k*(3-2*k);R.hx=R.h0[0]+(460-R.h0[0])*e+(k>=1?sin(R.t*14)*90:0);R.hy=R.h0[1]+(-850-R.h0[1])*e;
@@ -3011,7 +3011,8 @@ function adminSwap(){const K=KEY+'-admin';try{
   if(d.mouth2)d.mouth2={t:6,i:8,g:8,h:18};for(const n of d.nests)n.store={...big};
   for(const l of d.limbs){l.t=max(l.t||0,13);l.ah=(l.ad||[]).map((_,j)=>max(l.ah?.[j]||0,14));l.k=0;l.wr=[];delete l.hp}
   /* built for speed: no plating to drag, and four big paddles */
-  delete d.armor;d.limbs=[...d.limbs.filter(l=>l.d!='paddle'),...[-1.15,-.45,.45,1.15].map(o=>({d:'paddle',a:Math.PI+o,s:Array(8).fill(Math.PI+o),t:14,e:0,k:0,ad:[],sm:5}))];
+  delete d.armor;const limb=(k,o,len,x)=>({d:k,a:o,s:Array(len).fill(o),t:14,e:0,k:0,ad:[],...x});
+  d.limbs=[...[-1.15,-.45,.45,1.15].map(o=>limb('paddle',Math.PI+o,8,{sm:5})),limb('tentacle',-.6,8,{ad:['shooter'],ah:[14]}),limb('tentacle',.6,8,{ad:['pincer'],ah:[14]})];
   RX=FL=null;useSave(d);S.hp=hpMax();S.cal=calMax();P.x=-7750;P.y=baseY(P.x)-120;for(const q of P.trail){q.x=P.x;q.y=P.y}rapWait=3;save();toast('Test fighter. The raptor is toward the shore.',1)}catch(e){toast('Could not switch: '+e.message)}}
 function useSave(d){try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-backup',old)}catch(e){}close();on=false;dead=false;started=false;start(d);save()}
 function took(d,at){d.linked=1;GD.seen=at;GD.sig=JSON.stringify({...d,at:0});GD.play=d.play||0;GD.at=Date.now();gdKeep();useSave(d)}
