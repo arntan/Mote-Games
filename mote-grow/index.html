@@ -609,9 +609,9 @@ const BEADS=[[10000,10],[1000,7],[100,4.4],[10,2.6]],BEADCOL={p:'#e0455e',f:'#37
 function beadPack(m){const n=q=>floor((m[q]||0)/10),key=['p','f','c'].map(q=>n(q)||((m[q]||0)>=1?.1:0)).join();if(key==packKey)return packed;packKey=key;
  const list=[];for(const q of['p','f','c']){let v=m[q]||0;for(const[size,r]of BEADS){let k=min(9,floor(v/size));v-=k*size;while(k--)list.push([r,BEADCOL[q]])}if((m[q]||0)>=1&&(m[q]||0)<10)list.push([1.8,BEADCOL[q]])}
  list.sort((a,b)=>b[0]-a[0]);const dots=[];let R=max(9,sqrt(list.reduce((a,[r])=>a+(r+.8)**2,0)*1.5)+1);
- for(const[r,col]of list){let i=0;for(;;i++){if(i>500){R+=2;i=0}const d=sqrt(i)*1.7,a=i*2.4,x=cos(a)*d,y=sin(a)*d;if(d+r>R-1.5)continue;if(dots.every(o=>hypot(o.x-x,o.y-y)>o.r+r+.6)){dots.push({x,y,r,col});break}}}
+ for(const[r,col]of list){let i=0;for(;;i++){const d=sqrt(i)*1.7,a=i*2.4,x=cos(a)*d,y=sin(a)*d;if(d+r>R-1.5){R+=2;i--;continue}if(dots.every(o=>hypot(o.x-x,o.y-y)>o.r+r+.6)){dots.push({x,y,r,col});break}}}
  return packed={R,dots}}
-function beads(m,x,y,R){dot(x,y,R+2.5,INK);dot(x,y,R,'#fff3c4');for(const o of beadPack(m).dots)dot(x+o.x,y+o.y,o.r,o.col)}
+function beads(m,x,y,R){dot(x,y,R+2.5,INK);dot(x,y,R,'#fff3c4');const B=beadPack(m),k=min(1,R/B.R);for(const o of B.dots)dot(x+o.x*k,y+o.y*k,o.r*k,o.col)}
 const sackR=()=>sackFood()>0?max(min(34,9+sqrt(sackFood())*1.5),min(52,beadPack(S.pouch).R)):0;
 /* every food gives energy; what you carry home are the building materials */
 function gain(k,v,m,sm){const add=zero();
