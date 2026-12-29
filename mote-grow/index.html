@@ -1345,7 +1345,7 @@ function plugIn(k){const n=S.nests[k],out=[],c=[round(n.x),round(n.y)];for(const
 const tubesInto=i=>(S.routes||[]).filter(r=>r.a==i||r.b==i).length;
 function layTick(){const L=S.lay;if(!L||dead||P.ride?.lay)return;tubeReel();if(L.off||P.reel)return;const last=L.pts[L.pts.length-1],say=s=>{if((P.tubeSay||0)<time){P.tubeSay=time+4;toast(s)}};
  const b=P.in;if(b>=0&&b!=L.a&&!(S.nests[b].b<1)&&!routeTo(L.a,b)&&dist(P.x,P.y,...last)<hr(S.nests[b])*2+80){const n=S.nests[b],end=[round(n.x),round(n.y)];drawStock(L,min(tubeStock(L),dist(...last,...end)/TUBE_PX));L.pts.push(end);(S.routes??=[]).push({a:L.a,b,pts:L.pts});delete S.lay;linkStores();toast(`Tube joined to ${nestName(b)}. They share one store now.`);[330,415,494,659].forEach((f,i)=>setTimeout(()=>note(f,.4,.055),i*110));save();return}
- for(let k=0;k<L.pts.length-3;k++){const[ax,ay]=L.pts[k],[bx,by]=L.pts[k+1],dx=bx-ax,dy=by-ay,t=clamp(((P.x-ax)*dx+(P.y-ay)*dy)/(dx*dx+dy*dy||1),0,1);if(dist(P.x,P.y,ax+dx*t,ay+dy*t)>44)continue;
+ for(let k=0;k<L.pts.length-3;k++){const[ax,ay]=L.pts[k],[bx,by]=L.pts[k+1];if(inRooms([P.x,P.y],S.nests[L.a],30)||inRooms(L.pts[k],S.nests[L.a],30))continue;const dx=bx-ax,dy=by-ay,t=clamp(((P.x-ax)*dx+(P.y-ay)*dy)/(dx*dx+dy*dy||1),0,1);if(dist(P.x,P.y,ax+dx*t,ay+dy*t)>44)continue;
   while(L.pts.length>k+1){const a=L.pts.pop(),back=min(L.spent||0,dist(...a,...L.pts[L.pts.length-1])/TUBE_PX);L.spent-=back;S.nests[L.a].store.p+=back}return say('Loop tucked away. Protein returned.')}
  const d=dist(P.x,P.y,...last);if(d<60)return;
  if(d>260)return say('Go back to the end of your tube to carry on building.');
@@ -1400,9 +1400,9 @@ function autoTube(was){if(was<0||P.in>=0||P.tube||P.entering||P.ride||S.lay||ws|
 /* ---------- in the tube ---------- */
 /* where you were, d back along the way you came, so what trails you takes the same bends */
 function wake_(d){const tr=P.tube?.tr;if(!tr?.length)return null;let ax=P.x,ay=P.y;for(let i=tr.length-1;i>=0;i--){const[bx,by]=tr[i],l=dist(ax,ay,bx,by);if(l>=d&&l>0){const k=d/l;return[ax+(bx-ax)*k,ay+(by-ay)*k,atan2(ay-by,ax-bx)]}d-=l;ax=bx;ay=by}return null}
-/* climbing in from open water takes a second, and you can be bitten while you do it */
+/* climbing in from open water takes two seconds, and you can be bitten while you do it */
 function climbIn(q){if(!q||S.lay||P.entering||P.tube)return;const{pt}=network(),[ax,ay]=pt[q.u],[bx,by]=pt[q.v],L=dist(ax,ay,bx,by)||1;P.entering={q,t:0,x:P.x,y:P.y,to:[ax+(bx-ax)*q.t/L,ay+(by-ay)*q.t/L]};note(220,.9,.05,'triangle',440)}
-function climbStep(dt){const e=P.entering;e.t+=dt;const k=min(1,e.t),s=k*k*(3-2*k),w=sin(k*T*3)*7*(1-k),x=e.x+(e.to[0]-e.x)*s+w,y=e.y+(e.to[1]-e.y)*s;P.vx=(x-P.x)/(dt||1);P.vy=(y-P.y)/(dt||1);P.x=x;P.y=y;P.a+=norm(atan2(e.to[1]-e.y,e.to[0]-e.x)-P.a)*min(1,dt*6);if(e.t>=1){P.entering=null;enterTube(e.q)}}
+function climbStep(dt){const e=P.entering;e.t+=dt/2;const k=min(1,e.t),s=k*k*(3-2*k),w=sin(k*T*3)*7*(1-k),x=e.x+(e.to[0]-e.x)*s+w,y=e.y+(e.to[1]-e.y)*s;P.vx=(x-P.x)/(dt||1);P.vy=(y-P.y)/(dt||1);P.x=x;P.y=y;P.a+=norm(atan2(e.to[1]-e.y,e.to[0]-e.x)-P.a)*min(1,dt*6);if(e.t>=1){P.entering=null;enterTube(e.q)}}
 function exitTube(){const q=P.tube;if(!q)return;P.noTube=time+1.5;const{pt}=network();P.tube=null;
  /* at a nest's door you step inside; anywhere else you slip out beside the tube */
  for(const n of S.nests){if(n.b<1)continue;for(const r of rooms(n))if(dist(P.x,P.y,r.x,r.y)<r.R+70){const d=dist(P.x,P.y,r.x,r.y),k=min(d,max(0,r.R-70))/(d||1);moveTo(r.x+(P.x-r.x)*k,r.y+(P.y-r.y)*k);return save()}}
@@ -1413,7 +1413,7 @@ function trailing(l){const r=rAt(l.a)*.8,cs=cos(P.a),sn=sin(P.a),most=rad()*.55;
  return l.w.map((p,i)=>{const len=hypot(p[0]-px,p[1]-py);px=p[0];py=p[1];along-=len;lat*=.6;const y=clamp(lat,-most,most)+sin(time*9-i*.8)*min(3,1+i*.5),w=along<0&&wake_(-along);
   return w?[w[0]-sin(w[2])*y,w[1]+cos(w[2])*y]:[P.x+cs*along-sn*y,P.y+sn*along+cs*y]})}
 /* the tube itself: a soft membrane that ripples and swells around you */
-function tubeSkin(pts,x0,x1,y0,y1){const p=[];for(let i=1;i<pts.length;i++){const[ax,ay]=pts[i-1],[bx,by]=pts[i],n=max(1,round(dist(ax,ay,bx,by)/18));for(let k=i==1?0:1;k<=n;k++)p.push([ax+(bx-ax)*k/n,ay+(by-ay)*k/n])}
+function tubeSkin(pts,x0,x1,y0,y1,over){const p=[];for(let i=1;i<pts.length;i++){const[ax,ay]=pts[i-1],[bx,by]=pts[i],n=max(1,round(dist(ax,ay,bx,by)/18));for(let k=i==1?0:1;k<=n;k++)p.push([ax+(bx-ax)*k/n,ay+(by-ay)*k/n])}
  for(let pass=0;pass<3;pass++)for(let i=2;i<p.length-2;i++)p[i]=[(p[i-1][0]+p[i][0]*2+p[i+1][0])/4,(p[i-1][1]+p[i][1]*2+p[i+1][1])/4];
  const t_=P.tube;if(t_?.g)for(const q of p){const d=dist(q[0],q[1],t_.bx,t_.by);if(d<300){const f=Math.exp(-d*d/13000);q[0]+=t_.g[0]*f;q[1]+=t_.g[1]*f}}
  const bulk=P.tube?myBulk():null,need=p.map(([x,y],i)=>{if(!bulk||dist(x,y,P.x,P.y)>420)return 0;const a=p[max(0,i-1)],b=p[min(p.length-1,i+1)],d=dist(...a,...b)||1,tx=(b[0]-a[0])/d,ty=(b[1]-a[1])/d;let w=0;
@@ -1426,10 +1426,12 @@ function tubeSkin(pts,x0,x1,y0,y1){const p=[];for(let i=1;i<pts.length;i++){cons
   L.push([x+nx*w,y+ny*w]);R.push([x-nx*w,y-ny*w]);N.push([x,y,nx,ny,w,s])});
  for(const e of[L,R])for(let pass=0;pass<4;pass++)for(let i=1;i<e.length-1;i++)e[i]=[(e[i-1][0]+e[i][0]*2+e[i+1][0])/4,(e[i-1][1]+e[i][1]*2+e[i+1][1])/4];
  const see=([x,y])=>x>x0-90&&x<x1+90&&y>y0-90&&y<y1+90;
- for(let i=1;i<p.length;i++){if(!see(p[i])&&!see(p[i-1]))continue;g.fillStyle='rgba(120,215,225,.42)';g.beginPath();g.moveTo(...L[i-1]);g.lineTo(...L[i]);g.lineTo(...R[i]);g.lineTo(...R[i-1]);g.closePath();g.fill()}
+ /* the skin over you fades out round your body, so it has no edge to see; the skin itself is filled in one piece */
+ const reach=over?myBulk().reduce((a,[u,v,r])=>max(a,dist(u,v,P.x,P.y)+r),0)+40:0,tint=(rgb,a)=>{if(!over)return`rgba(${rgb},${a})`;const q=g.createRadialGradient(P.x,P.y,0,P.x,P.y,reach);q.addColorStop(0,`rgba(${rgb},${a})`);q.addColorStop(.6,`rgba(${rgb},${a*.8})`);q.addColorStop(1,`rgba(${rgb},0)`);return q};
+ g.fillStyle=tint('120,215,225',over?.34:.42);g.beginPath();L.forEach((q,i)=>g[i?'lineTo':'moveTo'](...q));for(let i=R.length-1;i>=0;i--)g.lineTo(...R[i]);g.closePath();g.fill();
  const line=(side,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();let on=false;side.forEach((q,i)=>{if(!see(p[i])){on=false;return}g[on?'lineTo':'moveTo'](...q);on=true});g.stroke()};
- g.lineCap=g.lineJoin='round';line(L,INK,6);line(R,INK,6);line(L,'#bff3f0',2.5);line(R,'#bff3f0',2.5);line(N.map(([x,y,nx,ny,w])=>[x+nx*w*.55,y+ny*w*.55]),'rgba(255,255,255,.35)',4);
- g.strokeStyle='rgba(210,250,245,.55)';g.lineWidth=3;g.beginPath();let next=40;N.forEach(([x,y,nx,ny,w,at])=>{if(at<next)return;next=at+56;if(!see([x,y]))return;const tx=ny,ty=-nx;g.moveTo(x+nx*w,y+ny*w);g.quadraticCurveTo(x+tx*11,y+ty*11,x-nx*w,y-ny*w)});g.stroke()}
+ g.lineCap=g.lineJoin='round';line(L,INK,6);line(R,INK,6);line(L,'#bff3f0',2.5);line(R,'#bff3f0',2.5);line(N.map(([x,y,nx,ny,w])=>[x+nx*w*.55,y+ny*w*.55]),tint('255,255,255',.35),4);
+ g.strokeStyle=tint('210,250,245',.55);g.lineWidth=3;g.beginPath();let next=40;N.forEach(([x,y,nx,ny,w,at])=>{if(at<next)return;next=at+56;if(!see([x,y]))return;const tx=ny,ty=-nx;g.moveTo(x+nx*w,y+ny*w);g.quadraticCurveTo(x+tx*11,y+ty*11,x-nx*w,y-ny*w)});g.stroke()}
 /* where a tube meets a wall it takes root: a flared, breathing socket that grips the nest */
 function port(at,n){const q=rooms(n).reduce((x,y)=>abs(dist(...at,x.x,x.y)-x.R)<abs(dist(...at,y.x,y.y)-y.R)?x:y),a=atan2(at[1]-q.y,at[0]-q.x),far=(n.lv||0)>=TUBE_LV,b=sin(time*2.4+a*3)*2;
  g.save();g.translate(q.x+cos(a)*q.R,q.y+sin(a)*q.R);g.rotate(a);g.lineJoin=g.lineCap='round';
@@ -1444,7 +1446,7 @@ function tubesDraw(x0,x1,y0,y1,over){const all=(S.routes||[]).concat(S.lay?[live
  for(const r of all){const pts=shown(r);if(pts.length<2||!pts.some(([x,y])=>x>x0-300&&x<x1+300&&y>y0-300&&y<y1+300))continue;g.save();
   /* one room at a time, so overlapping rooms stay clear */
   for(const n of S.nests)for(const q of rooms(n)){if(q.x+q.R<x0||q.x-q.R>x1||q.y+q.R<y0||q.y-q.R>y1)continue;g.beginPath();g.rect(x0-99,y0-99,x1-x0+198,y1-y0+198);g.moveTo(q.x+q.R,q.y);g.arc(q.x,q.y,q.R,0,T);g.clip('evenodd')}
-  tubeSkin(pts,x0,x1,y0,y1);g.restore();
+  tubeSkin(pts,x0,x1,y0,y1,over);g.restore();
   }
  if(!over&&S.routes?.length>1)for(const[x,y]of network().junc){dot(x,y,30,INK);dot(x,y,27,'#8fe3df');dot(x,y,17,'#3c96af')}
  g.restore()}
