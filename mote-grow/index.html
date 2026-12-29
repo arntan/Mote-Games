@@ -1335,8 +1335,10 @@ function layTick(){const L=S.lay;if(!L||dead)return;tubeReel();if(L.off||P.reel)
  if(tubeStock(L)<d/TUBE_PX)return say('Out of protein. The tube waits here.');
  drawStock(L,d/TUBE_PX);L.pts.push([round(P.x),round(P.y)])}
 /* tubes sit in the world, behind you and everything that swims */
-function tubesDraw(x0,x1,y0,y1){const all=(S.routes||[]).concat(S.lay?[S.lay]:[]);if(!all.length)return;g.save();g.lineJoin='round';
- for(const r of all){if(!r.pts.some(([x,y])=>x>x0-300&&x<x1+300&&y>y0-300&&y<y1+300))continue;g.save();g.beginPath();g.rect(x0-99,y0-99,x1-x0+198,y1-y0+198);for(const n of[S.nests[r.a],S.nests[r.b]].filter(Boolean))for(const q of rooms(n)){g.moveTo(q.x+q.R,q.y);g.arc(q.x,q.y,q.R,0,T)}g.clip('evenodd');
+/* the tube you are building trails right behind your tail, from the first stroke */
+function liveTube(){const L=S.lay,last=L.pts[L.pts.length-1];if(L.off||P.reel||dead||tubeStock(L)<1)return L;const t=[P.x-cos(P.a)*rad(),P.y-sin(P.a)*rad()];return dist(...t,...last)>300?L:{a:L.a,pts:[...L.pts,t],live:1}}
+function tubesDraw(x0,x1,y0,y1){const all=(S.routes||[]).concat(S.lay?[liveTube()]:[]);if(!all.length)return;g.save();g.lineJoin='round';
+ for(const r of all){if(!r.pts.some(([x,y])=>x>x0-300&&x<x1+300&&y>y0-300&&y<y1+300))continue;g.save();g.beginPath();g.rect(x0-99,y0-99,x1-x0+198,y1-y0+198);for(const n of[S.nests[r.a],S.nests[r.b]].filter(n=>n&&!r.live))for(const q of rooms(n)){g.moveTo(q.x+q.R,q.y);g.arc(q.x,q.y,q.R,0,T)}g.clip('evenodd');
   const path=()=>{g.beginPath();r.pts.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y))};g.lineCap='round';
   for(const[w,c]of[[46,INK],[40,'rgba(205,245,255,.85)'],[32,'rgba(60,150,175,.75)']]){g.strokeStyle=c;g.lineWidth=w;path();g.stroke()}
   g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=40;g.lineCap='butt';g.setLineDash([3,45]);path();g.stroke();g.setLineDash([]);g.restore()}
