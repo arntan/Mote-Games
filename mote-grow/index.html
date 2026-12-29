@@ -242,13 +242,13 @@ const pick2=(r,a)=>a[floor(r()*a.length)];
 /* ---------- Parts ---------- */
 const SPK=9,TH=6,SP=13,MAXSEG=18,NEWSEG=4,GROWSEG=2;
 const DES={
- paddle:{n:'Paddle',d:'A fin. Makes you swim faster, most when it points backward.',dmg:2,tough:1},
- thorn:{n:'Spike',d:'The point pierces when you ram. Spin to bash with its side. Cracks where it takes hits.',dmg:9,tough:1.3},
- tentacle:{n:'Tentacle',d:'Coils up when idle. Lashes creatures near you and grabs food for your mouth.',dmg:6,tough:.8},
- meat:{n:'Meaty arm',d:'A soft, strong arm. One appendage slot for every 3 sizes. Spikes need no slot.',dmg:4,tough:1.2},
- shell:{n:'Shell arm',d:'A hard, jointed arm that takes a beating. One appendage slot for every 3 sizes. Spikes need no slot.',dmg:5,tough:2.2},
- fin:{n:'Turn fin',d:'Steers you. Each one makes you turn faster. It stays short.',dmg:2,tough:1},
- spring:{n:'Spring',d:'A coiled leg. Your tap dash goes much further.',dmg:3,tough:1}};
+ paddle:{n:'Paddle',d:'A fin. Makes you swim faster, most when it points backward.',dmg:2,tough:1.5},
+ thorn:{n:'Spike',d:'The point pierces when you ram. Spin to bash with its side. Cracks where it takes hits.',dmg:9,tough:1.1},
+ tentacle:{n:'Tentacle',d:'Coils up when idle. Lashes creatures near you and grabs food for your mouth.',dmg:6,tough:1.5},
+ meat:{n:'Meaty arm',d:'A soft, strong arm. One appendage slot for every 3 sizes. Spikes need no slot.',dmg:4,tough:2.3},
+ shell:{n:'Shell arm',d:'A hard, jointed arm that takes a beating. One appendage slot for every 3 sizes. Spikes need no slot.',dmg:5,tough:1.9},
+ fin:{n:'Turn fin',d:'Steers you. Each one makes you turn faster. It stays short.',dmg:2,tough:1.5},
+ spring:{n:'Spring',d:'A coiled leg. Your tap dash goes much further.',dmg:3,tough:1.5}};
 const MAT={p:'protein',f:'fibre',c:'calcium'},zero=()=>({p:0,f:0,c:0}),total=m=>m.p+m.f+m.c;
 const bsize=()=>S.size||0,shp=()=>S.shape||{f:1,b:1,w:1},maxLimbs=()=>min(40,4+2*bsize());
 const hpMax=()=>round((100+40*bsize())*(1+.4*(shp().w-1))),calMax=()=>100+40*bsize(),belly=()=>60+60*bsize();
@@ -457,7 +457,13 @@ function flow(l,dt){const n=l.w.length,soft=l.d=='tentacle'||l.d=='whip',busy=l.
   now.push(a);lag.push(g);x+=cos(P.a+a-g)*len;y+=sin(P.a+a-g)*len;return[x,y]});
  l.rel=now;l.sag=lag;l.fa=P.a}
 /* A bite bruises a section first. Biting a bruised section, or a huge bite, takes it for good. */
-function biteLimb(l,i,dmg,who,sever){l.fl=.25;if(!['thorn','shell','plate'].includes(l.d)){S.hp-=dmg*.05;if(S.hp<=0)die()}
+/* hardness: shell, spikes, plate and pincers have it; soft tissue relies on HP instead */
+const HARDPART={shell:3,thorn:3,plate:3},hardness=l=>HARDPART[l.d]?HARDPART[l.d]+(l.t||0):1,soak=h=>1-min(.6,.08*(h-1));
+const adHard=(l,j)=>(l.ad[j]=='pincer'?2:1)+(l.ah?.[j]||0),hardAd=k=>k=='pincer';
+const adHdCost=(l,j)=>{const n=1.6**(l.ah?.[j]||0);return hardAd(l.ad[j])?{c:round(15*n)}:{p:round(30*n)}};
+/* a tougher appendage also shields the stretch of arm it sits on */
+function guard(l,i){let m=soak(hardness(l));(l.ad||[]).forEach((k,j)=>{if(l.ah?.[j]&&abs(i-round(atOf(l,j)*(l.s.length-1)))<=1)m*=1-min(.6,.12*l.ah[j])});return m}
+function biteLimb(l,i,dmg,who,sever){dmg*=guard(l,i);l.fl=.25;if(!['thorn','shell','plate'].includes(l.d)){S.hp-=dmg*.05;if(S.hp<=0)die()}
  if(l.d=='thorn'){l.wr=l.wr||[];i=max(0,min(i,l.s.length-1));l.wr[i]=(l.wr[i]||0)+dmg/SPIKEDUR;note(120,.08,.05,'square',80);flash(dmg*.4);if(sever||l.wr[i]>=wearMax(l))snapAt(l,i,who);return}if(l.d=='plate'&&star(l))dmg*=.6;const h=healthy(l);
  if(sever&&!l.t&&i<l.s.length)return lose(l,max(0,i),who);
  if(i>=h)return lose(l,i,who);
@@ -467,7 +473,7 @@ function biteLimb(l,i,dmg,who,sever){l.fl=.25;if(!['thorn','shell','plate'].incl
 let severed=[];
 function cutOff(l,i){const w=l.w&&l.w.length?l.w:null;if(!w)return false;const n=l.s.length,h=max(1,healthy(l)),pts=w.slice(i).map(p=>[...p]);if(!pts.length)return false;
  const x=pts.reduce((a,p)=>a+p[0],0)/pts.length,y=pts.reduce((a,p)=>a+p[1],0)/pts.length,rel=q=>q.map(p=>[p[0]-x,p[1]-y]);let lost=false;
- const ads=isArm(l)||l.d=='tentacle'?(l.ad||[]):[],goes=ads.filter((k,j)=>!j||floor(h/2)>=i);if(goes.length){lost=true;l.al=(l.al||[]).filter((v,j)=>j&&floor(h/2)<i);l.ad=ads.filter((k,j)=>j&&floor(h/2)<i);l.mm=(l.mm||[]).filter((v,j)=>j&&floor(h/2)<i)}
+ const ads=isArm(l)||l.d=='tentacle'?(l.ad||[]):[],goes=ads.filter((k,j)=>!j||floor(h/2)>=i);if(goes.length){lost=true;l.al=(l.al||[]).filter((v,j)=>j&&floor(h/2)<i);l.ah=(l.ah||[]).filter((v,j)=>j&&floor(h/2)<i);l.ad=ads.filter((k,j)=>j&&floor(h/2)<i);l.mm=(l.mm||[]).filter((v,j)=>j&&floor(h/2)<i)}
  const kids=[];if(isArm(l)||l.d=='tentacle')mounted(l).forEach((t,j)=>{const f=l.d=='tentacle'?t.at??1:t.at??((l.ad?.length||0)+j?.5:1),idx=round(f*(h-1));
    if(idx>=i){lost=true;if(t.w)kids.push({l:{...t,on:0,wr:[],s:t.s.slice(0,t.w.length)},pts:rel(t.w)});S.limbs.splice(S.limbs.indexOf(t),1)}else if(isArm(l)||t.at!=null)t.at=i>1?idx/(i-1):1});
  severed.push({x,y,vx:random()*40-20,vy:-12,rot:0,vr:random()*1.4-.7,l:{d:l.d,a:l.a,t:l.t,e:l.e,k:0,ad:goes,s:pts.map(()=>l.a),ext:1,fl:0},pts:rel(pts),kids,life:40,eat:0});
@@ -918,8 +924,8 @@ function spikeHit(c,l,n,spots){const last=healthy(l)-1;for(let i=last;i>=0;i--){
   const k=max(0,closing)*(heavy?.15:hard?.8:1.3);c.kx=nx*k;c.ky=ny*k;
   hurt(c,power(l)*mul,w[0],w[1],true);pop(w[0],w[1],4+round(mul*2),hard?'#ffe9a8':'#fff',100);note(hard?520:200,.1,.06,hard?'square':'sine',hard?300:90);if(mul>1.6)shake=max(shake,.15);
   if(pierce>=blunt){const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')){c.venom=4;c.vd=5*mult(l)}if(A.includes('hook'))c.slow=1.5}
-  l.wr=l.wr||[];l.wr[i]=(l.wr[i]||0)+mul*(pierce>=blunt?1:4)*(hard?3:big?2:.6)/SPIKEDUR;if(l.wr[i]>=wearMax(l))snapAt(l,i,'The blow');return}}
-function snapAt(l,i,who){const all=i<2;if(l.id)for(const o of[...(S.plan||[])])if((o.job.ids||[o.job.id]).includes(l.id))cancelBroken(o);l.sk=[];lose(l,all?0:i,who);if(!all){l.ad=[];l.al=[];l.wr.length=i}toast(all?'Your spike broke off at the base.':'Your spike broke where it was struck.')}
+  l.wr=l.wr||[];l.wr[i]=(l.wr[i]||0)+mul*(pierce>=blunt?1:4)*(hard?3:big?2:.6)*soak(hardness(l))/SPIKEDUR;if(l.wr[i]>=wearMax(l))snapAt(l,i,'The blow');return}}
+function snapAt(l,i,who){const all=i<2;if(l.id)for(const o of[...(S.plan||[])])if((o.job.ids||[o.job.id]).includes(l.id))cancelBroken(o);l.sk=[];lose(l,all?0:i,who);if(!all){l.ad=[];l.al=[];l.ah=[];l.wr.length=i}toast(all?'Your spike broke off at the base.':'Your spike broke where it was struck.')}
 /* Your side of the fight */
 /* pincers strike what they reach; the weak stay held at the claw until they die or break free */
 const weak=c=>!BEAST[c.k].big&&!BEAST[c.k].floor&&!HARD[c.k]&&c.R<=22;
@@ -1225,12 +1231,12 @@ function growTick(secs){sweepPlans();bud();if(!S.plan?.length)return;while(secs>
   if(done){S.plan.splice(S.plan.indexOf(o),1);finish(o)}}}
 function cancelBroken(o){const st=S.nests[o.nest]?.store||S.nests[S.home].store;for(const q in o.paid)st[q]+=o.paid[q];S.plan.splice(S.plan.indexOf(o),1);toast(`Stopped growing ${o.label}: that part broke off. What went into it is back in your nest.`);save()}
 function lostTarget(o){const j=o.job,ids=j.ids||(j.id?[j.id]:null);if(!ids)return false;const ls=ids.map(byId).filter(Boolean),l=ls[0];if(!l)return true;
- if(j.t=='adup')return!l.ad?.[j.k];
+ if(j.t=='adup'||j.t=='adhd')return!l.ad?.[j.k];
  if(j.t=='ad')return isArm(l)?(l.ad||[]).length>=armSlots(l):l.d=='tentacle'?l.s.length<6:(l.ad||[]).length>=addSlots(l);
  return false}
 const sweepPlans=()=>{for(const o of[...(S.plan||[])])if(lostTarget(o))cancelBroken(o)};
 function finish(o){const j=o.job,l=j.id?byId(j.id):null;if(j.id&&!l&&!j.ids)return;const hp=()=>l.hp=segHp(l)*(l.d=='thorn'?3:1);
- if(j.t=='body'){S.size=bsize()+1;S.hp+=40;S.reshape=1}else if(j.t=='e'||j.t=='hard'){for(const t of (j.ids||[j.id]).map(byId).filter(Boolean)){if(j.t=='e')t.e=(t.e||0)+1;else t.t++;t.hp=segHp(t)*(t.d=='thorn'?3:1)}}else if(j.t=='stam'){l.sm=(l.sm||0)+1}else if(j.t=='ad'){(l.ad=l.ad||[]).push(j.k);if(j.k=='shooter'){const d=DIET();if(!d.r){d.r=max(1,round((d.p+d.f+d.c)/9));toast('Rocks are now 10% of your diet. Dig for them, and load up at a nest.')}}}else if(j.t=='adup'){if(l.ad?.[j.k]){l.al=l.al||[];l.al[j.k]=adLv(l,j.k)+1}}
+ if(j.t=='body'){S.size=bsize()+1;S.hp+=40;S.reshape=1}else if(j.t=='e'||j.t=='hard'){for(const t of (j.ids||[j.id]).map(byId).filter(Boolean)){if(j.t=='e')t.e=(t.e||0)+1;else t.t++;t.hp=segHp(t)*(t.d=='thorn'?3:1)}}else if(j.t=='stam'){l.sm=(l.sm||0)+1}else if(j.t=='ad'){(l.ad=l.ad||[]).push(j.k);if(j.k=='shooter'){const d=DIET();if(!d.r){d.r=max(1,round((d.p+d.f+d.c)/9));toast('Rocks are now 10% of your diet. Dig for them, and load up at a nest.')}}}else if(j.t=='adhd'){if(l.ad?.[j.k]){l.ah=l.ah||[];l.ah[j.k]=(l.ah[j.k]||0)+1}}else if(j.t=='adup'){if(l.ad?.[j.k]){l.al=l.al||[];l.al[j.k]=adLv(l,j.k)+1}}
  else if(j.t=='arm')S.armor={t:j.k,lv:j.v,wear:S.armor?.t==j.k?S.armor.wear:0};else if(j.t=='suck')S.suck=(S.suck||0)+1;else if(j.t=='resist')S.resist=(S.resist||0)+1;else if(j.t=='regen')S.regen=(S.regen||0)+1;else if(j.t=='lamp')S.lamp=1;else if(j.t=='nvis')S.nvis=1;
  else if(j.t=='mup')S.mouth.t++;else if(j.t=='tup')S.mouth[j.k]=tooth(j.k)+1;else if(j.t=='mup2'){if(S.mouth2)S.mouth2.t++}else if(j.t=='tup2'){const m=S.mouth2;if(m)m[j.k]=tooth(j.k,m)+1}else if(j.t=='amup'||j.t=='atup'){const l=byId(j.id),n=parseInt(j.k.slice(j.t=='amup'?1:0)),q=j.t=='amup'?'t':j.k.slice(-1);if(l){const m=armStats(l,n);m[q]=(m[q]||1)+1}}else if(j.t=='gut')S.gut[j.k]++;else if(j.t=='m2'){S.mouth2={t:1,i:1,g:1,h:1};S.m2=slotOpen().includes(j.a)?j.a:slotOpen()[0]??null}
  toast(`Grown: ${o.label}.`);note(660,.4,.07);save();if(ws&&!ws.draft)wsUI()}
@@ -1386,7 +1392,7 @@ const canFound=c=>{const t=onTube();return Object.keys(c).every(q=>S.carry[q]+S.
 function foundNest(){const cost=foundCost(),t=onTube();if(!canFound(cost))return toast(`A new nest and its egg cost ${price(cost)}, carried with you.`);const n=newNest(P.x);n.y=min(n.y,max(HR*.8,P.y));if(t){n.x=t.x;n.y=max(HR*.8,t.y)}n.b=0;n.egg=1;for(const q in cost){let need=cost[q];for(const src of[t&&S.nests[t.r.a].store,S.pouch,S.carry]){if(!src)continue;const m=min(src[q],need);src[q]-=m;need-=m}}S.nests.push(n);if(t)plugIn(S.nests.length-1);toast('Building your nest. Stay close.');note(220,.4,.06,'triangle',330);save()}
 function enter(){linkStores();P={x:S.x,y:S.y,vx:0,vy:0,a:-.2,inv:2,dash:0,dcd:0,swing:0,sid:0,trail:[],in:-1};P.in=nestAt(P.x,P.y);for(let i=0;i<4;i++)P.trail.push({x:P.x,y:P.y});shots=[];food=[];crit=[];bits=[];severed=[];ink=[];parts=[];floats=[];bulges=[];grass=new Map;flora=new Map;highs=new Map;P.held=0;dead=false;cam={x:P.x,y:P.y};for(let i=0;i<16;i++)addFood(true);moveLimbs(0)}
 const save=()=>{if(!S||!P)return;if(!dead){S.x=P.x;S.y=P.y}S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}};
-const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,pair:l.pair,bud:l.bud,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pm:l.pm,pose:l.pose,ad:l.ad||[],al:l.al||[],mm:l.mm}))});
+const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,pair:l.pair,bud:l.bud,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pm:l.pm,pose:l.pose,ad:l.ad||[],al:l.al||[],ah:l.ah,aat:l.aat,aside:l.aside,sm:l.sm,rest:l.rest,mm:l.mm}))});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s?.v==7?s:null}catch(e){return null}}
 
 /* ---------- Drawing ---------- */
@@ -1820,13 +1826,13 @@ function partsBox(l){const h=l.on&&hostOf(l)||l,ix=S.limbs.indexOf(h),seen=new S
  const ico=k=>`<svg class="pi" viewBox="0 0 24 24" aria-hidden="true">${PI[k]||PI.limb}</svg>`,plus=(a,name,cost,o,off)=>{const k=a.split(':').pop();return`<button class="add" data-a="${a}"${o||off?' disabled':''}><i>${ico(k)}</i><b>${name}</b><span>${off||miniCost(cost)}</span></button>`};
  const job=(t,type,j)=>t.id&&(S.plan||[]).find(o=>o.job.t==type&&(o.job.id===t.id||o.job.ids?.includes(t.id))&&(j==null||o.job.k===j));
  const limbRow=(t,name)=>{const i=S.limbs.indexOf(t),q=a=>`q:${i}:${a}`,m=t.d=='thorn'?mendCost(t):null;
-  return`<div class="upart ${t.d=='thorn'?'app':'limbup'}${t==l?' on':''}"><button class="pn" data-a="limb:${i}">${ico(t.d=='thorn'?(t.pair?'side':'one'):'limb')}${hurtOf(t)?'<i class="ow">Hurt</i> ':''}${name} <small>level ${partLv(t)}${t.bud?', growing':''}</small></button><div class="ups">`
+  return`<div class="upart ${t.d=='thorn'?'app':'limbup'}${t==l?' on':''}"><button class="pn" data-a="limb:${i}">${ico(t.d=='thorn'?(t.pair?'side':'one'):'limb')}${hurtOf(t)?'<i class="ow">Hurt</i> ':''}${name} <small>level ${partLv(t)}${t.bud?', growing':''} · ${t.d=='thorn'?'':round(segHp(t))+' HP, '}hardness ${hardness(t)}</small></button><div class="ups">`
   +(t.d=='fin'?'':btn(q('grow'),t.d=='paddle'?'Bigger':'Longer',t.s.length<MAXSEG?growCost(t):0,job(t,'grow'),t.s.length<MAXSEG?'':'Max'))
-  +btn(q('pow'),'Stronger',powCost(t),job(t,'e'))+btn(q('hard'),'Tougher',hardCost(t),job(t,'hard'))
+  +btn(q('pow'),'Stronger',powCost(t),job(t,'e'))+btn(q('hard'),HARDPART[t.d]?'Harder':'More HP',hardCost(t),job(t,'hard'))
   +(t.d=='paddle'?btn(q('stam'),'Stamina',powCost(t),job(t,'stam')):'')
   +(m&&m.c?btn(q('mend'),'Mend',m):'')+(t.k?btn(q('repair'),'Repair',fixCost(t.k)):'')+'</div></div>'};
  let out=limbRow(h,DES[h.d].n);const A=isArm(h)||h.d=='tentacle'?h.ad||[]:[];
- A.forEach((k,j)=>{out+=`<div class="upart app"><span class="pn">${ico(k)}${AD_NAME[k]} <small>level ${adLv(h,j)+1}</small></span><div class="ups">${btn(`q:${ix}:adup:${j}`,'Stronger',adCost(h,j),job(h,'adup',j))}${isArm(h)?`<button data-a="q:${ix}:mv:${j}"><b>Move</b><span>free</span></button>`:''}</div>${isArm(h)&&ws.mv===j&&l==h?whereRow(h,j):''}</div>`});
+ A.forEach((k,j)=>{out+=`<div class="upart app"><span class="pn">${ico(k)}${AD_NAME[k]} <small>level ${adLv(h,j)+1} · ${hardAd(k)?'hardness '+adHard(h,j):'soft'+(h.ah?.[j]?', +'+h.ah[j]+' HP':'')}</small></span><div class="ups">${btn(`q:${ix}:adup:${j}`,'Stronger',adCost(h,j),job(h,'adup',j))}${btn(`q:${ix}:adhd:${j}`,hardAd(k)?'Harder':'More HP',adHdCost(h,j),job(h,'adhd',j))}${isArm(h)?`<button data-a="q:${ix}:mv:${j}"><b>Move</b><span>free</span></button>`:''}</div>${isArm(h)&&ws.mv===j&&l==h?whereRow(h,j):''}</div>`});
  const M=mounted(h);M.forEach((t,n)=>{if(t.pair){if(seen.has(t.pair))return;seen.add(t.pair)}out+=limbRow(t,t.pair?'Side spikes':'Spike'+(M.length>1?' '+(n+1):''))});
  let add='',note='';
  if(h.d=='tentacle'){const third=m=>{const c={...limbCost('thorn',2)};for(const q in c)c[q]=Math.ceil(c[q]*m/3);return c};
@@ -2007,7 +2013,7 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='tipspike'){const c=limbCost('thorn',2);{lid(l);const n={d:'thorn',a:l.a,on:l.id,s:Array(1).fill(0),t:0,e:0,k:0,ad:[]};if(isArm(l)){n.at=1;n.side=1}n.hp=segHp(n)*3;S.limbs.push(n);order('spike',c,{t:'grow',id:lid(n),from:1,to:2});moveLimbs(0);wsMode('limb',{sel:n});save()}}
  else if(a=='lockg'){if(l.s.length<=ws.draft.n)return;l.hp=segHp(l)*(l.d=='thorn'?3:1);const to=l.s.length,from=ws.draft.n;if(order(`${l.d=='paddle'?'bigger':'longer'} ${DES[l.d].n.toLowerCase()}`,growCost(l,from,to-from),{t:'grow',id:lid(l),ids:pairOf(l).map(lid),from,to})){l.s.length=from;l.w=null;moveLimbs(0);ws.draft=null;wsMode('limb',{sel:l});save()}}
  else if(a=='stam'){if(order(`more stamina ${DES[l.d].n.toLowerCase()}`,powCost(l),{t:'stam',id:lid(l)}))done()}
- else if(a=='hard'){if(order(`more durable ${DES[l.d].n.toLowerCase()}`,hardCost(l),{t:'hard',id:lid(l),ids:pairOf(l).map(lid)}))done()}
+ else if(a=='hard'){if(order(`${HARDPART[l.d]?'harder':'more HP for'} ${DES[l.d].n.toLowerCase()}`,hardCost(l),{t:'hard',id:lid(l),ids:pairOf(l).map(lid)}))done()}
  else if(a=='mend'){if(fixSome([{...l,k:0,get wr(){return l.wr},set wr(v){l.wr=v}}]))done();else spend(mendCost(l))}
  else if(a=='repair'){const w=l.wr;l.wr=[];const r=fixSome([l]);l.wr=w;if(r)done();else spend(fixCost(1))}
  else if(a=='fixall'){if(fixSome(S.limbs))done();else spend(fixCost(1))}
@@ -2045,7 +2051,8 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='pose'){l.pose=k;l.aim=0;moveLimbs(0);done()}else if(a=='tsp')addTentSpikes(l,k);else if(a=='pm'){l.pm=k;holds.delete(l);done()}
  else if(a=='rest'){l.rest=l.rest?0:1;moveLimbs(0);done()}
  else if(a=='adup'){const j=+k;if(l.ad?.[j]&&!(S.plan||[]).some(o=>o.job.t=='adup'&&o.job.id===l.id&&o.job.k===j&&l.id)&&order(`better ${AD_NAME[l.ad[j]].toLowerCase()}`,adCost(l,j),{t:'adup',id:lid(l),k:j}))done()}
- else if(a=='adoff'){l.mm=[];l.ad=[];l.al=[];l.aat=[];l.aside=[];done()}
+ else if(a=='adhd'){const j=+k;if(l.ad?.[j]&&order(`${hardAd(l.ad[j])?'harder':'more HP for'} ${AD_NAME[l.ad[j]].toLowerCase()}`,adHdCost(l,j),{t:'adhd',id:lid(l),k:j}))done()}
+  else if(a=='adoff'){l.ah=[];l.mm=[];l.ad=[];l.al=[];l.aat=[];l.aside=[];done()}
  else if(a.startsWith('tup-')){const k=a.slice(4);if(order(`${k=='i'?'incisors':k=='g'?'grinders':'crushers'}`,teethUp(k),{t:'tup',k}))done()}
  else if(a=='mup'){if(order('stronger jaws',mouthUp(),{t:'mup'}))done()}
  else if(a=='drop'){if(sure!=id){ws.sure=id;return wsUI()}S.limbs=S.limbs.filter(q=>q!=l);moveLimbs(0);wsMode('list');save()}
@@ -2271,7 +2278,7 @@ if(HOSTED){if(GD.on)gdLoadLib();setTimeout(gdLoadLib,1500);
  setTimeout(()=>{gdChip();if(GD.on)gdSync()},800);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){GD.tapped=false;gdSilent()}if(GD.on)gdSync()});
  if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
-let on=false;function start(d){if(on)return;on=true;S=d?.v==7?d:load()||fresh();if(!S.fix2){const L=S.limbs.filter(l=>l.d!='thorn');if(L.length==1&&L[0].d=='paddle'){L[0].a=3.14;L[0].s=L[0].s.map(()=>3.14)}S.fix2=1}if(!S.fix1){S.limbs=S.limbs.filter(l=>l.d!='thorn'||l.s.length>=4);S.fix1=1}S.mouth.i=S.mouth.i??S.mouth.h??1;S.mouth.g=S.mouth.g??1;if(S.m2!=null&&!S.mouth2)S.mouth2={...S.mouth};if(!S.mm1){S.mm1=1;for(const l of S.limbs)(l.ad||[]).forEach((k,j)=>{if(k=='mouth')(l.mm=l.mm||[])[j]={...S.mouth}})}if(S.res){for(const q in S.res)S.carry[q]+=S.res[q];delete S.res}S.gut.c=max(1,S.gut.c||0);S.pouch=S.pouch||zero();for(const q in S.carry)if(!S.gut[q]){S.pouch[q]+=S.carry[q];S.carry[q]=0}S.m2=S.m2??null;for(const l of S.limbs)if(l.d=='thorn'&&l.ad?.includes('pincer')){S.nests[S.home].store.c+=15*l.ad.filter(k=>k=='pincer').length;l.ad=l.ad.filter(k=>k!='pincer')}for(const l of[...S.limbs,...(S.babies||[]).map(b=>b.limb)])if(l?.d=='whip')l.d='tentacle';{const gone=l=>l&&!DES[l.d];for(const l of S.limbs)if(gone(l))S.nests[S.home].store.p+=20+10*l.s.length;S.limbs=S.limbs.filter(l=>!gone(l));for(const b of S.babies||[])if(gone(b.limb))b.limb=null}for(const o of [...(S.plan||[])])if(o.label.startsWith('regrowing')){for(const q in o.paid)S.nests[o.nest].store[q]+=o.paid[q];S.plan.splice(S.plan.indexOf(o),1)}for(const l of S.limbs)if(isArm(l)&&l.ad?.length>2)l.ad.length=2;fixSlots();S.mouth.h??=S.mouth.t;for(const l of S.limbs)l.w=null;size();Z=max(.55,sqrt(W*H)/600);enter();if(S.hp<=0||dead){dead=true;deathSheet()}hud();if(!looping){looping=true;requestAnimationFrame(frame)}}
+let on=false;function start(d){if(on)return;on=true;S=d?.v==7?d:load()||fresh();if(!S.fix2){const L=S.limbs.filter(l=>l.d!='thorn');if(L.length==1&&L[0].d=='paddle'){L[0].a=3.14;L[0].s=L[0].s.map(()=>3.14)}S.fix2=1}if(!S.fix1){S.limbs=S.limbs.filter(l=>l.d!='thorn'||l.s.length>=4);S.fix1=1}if(!S.fixh){for(const l of S.limbs)if(l.d=='thorn'&&l.wr)l.wr=l.wr.map(v=>v&&v*1.1/1.3);S.fixh=1}S.mouth.i=S.mouth.i??S.mouth.h??1;S.mouth.g=S.mouth.g??1;if(S.m2!=null&&!S.mouth2)S.mouth2={...S.mouth};if(!S.mm1){S.mm1=1;for(const l of S.limbs)(l.ad||[]).forEach((k,j)=>{if(k=='mouth')(l.mm=l.mm||[])[j]={...S.mouth}})}if(S.res){for(const q in S.res)S.carry[q]+=S.res[q];delete S.res}S.gut.c=max(1,S.gut.c||0);S.pouch=S.pouch||zero();for(const q in S.carry)if(!S.gut[q]){S.pouch[q]+=S.carry[q];S.carry[q]=0}S.m2=S.m2??null;for(const l of S.limbs)if(l.d=='thorn'&&l.ad?.includes('pincer')){S.nests[S.home].store.c+=15*l.ad.filter(k=>k=='pincer').length;l.ad=l.ad.filter(k=>k!='pincer')}for(const l of[...S.limbs,...(S.babies||[]).map(b=>b.limb)])if(l?.d=='whip')l.d='tentacle';{const gone=l=>l&&!DES[l.d];for(const l of S.limbs)if(gone(l))S.nests[S.home].store.p+=20+10*l.s.length;S.limbs=S.limbs.filter(l=>!gone(l));for(const b of S.babies||[])if(gone(b.limb))b.limb=null}for(const o of [...(S.plan||[])])if(o.label.startsWith('regrowing')){for(const q in o.paid)S.nests[o.nest].store[q]+=o.paid[q];S.plan.splice(S.plan.indexOf(o),1)}for(const l of S.limbs)if(isArm(l)&&l.ad?.length>2)l.ad.length=2;fixSlots();S.mouth.h??=S.mouth.t;for(const l of S.limbs)l.w=null;size();Z=max(.55,sqrt(W*H)/600);enter();if(S.hp<=0||dead){dead=true;deathSheet()}hud();if(!looping){looping=true;requestAnimationFrame(frame)}}
 const hr_=window.claude?.hot;hr_?.snapshot?.(()=>S?pack():{});hr_?.ready?hr_.ready(boot):boot(hr_?.data);
 }
 </script></body></html>
