@@ -1511,8 +1511,8 @@ function tailSwing(R,a,aim){const L=70,N=7,dt=min(.04,max(0,time-(R.tlT??time)))
  else if(R.atk=='tail'&&R.ph=='strike'){const v=min(1,R.t/ATK.tail.hit),sect=(a,b)=>clamp((v-a)/(b-a),0,1);
   /* cocked, then left trailing behind the body, then cracked through past it */
   bend=R.dir*(v<.5?.24-.56*sect(.1,.5):v<.72?-.32+.5*sect(.54,.72):.18*(1-sect(.72,.95)));firm=v<.85?.7:.3}
- for(let i=1;i<=N;i++){const q=p[i],o=p[i-1],keep=Math.pow(.9,dt*60),vx=(q.x-q.ox)*keep,vy=(q.y-q.oy)*keep;q.ox=q.x;q.oy=q.y;if(!dt)continue;q.x+=vx;q.y+=vy+1200*dt*dt;
-  const k=min(.6,([.28,.13,.06,.025][i-1]||.008)*dt*60);const kk=max(k,1-Math.pow(1-firm,dt*60));q.x+=(o.x+cos(ang+bend)*L-q.x)*kk;q.y+=(o.y+sin(ang+bend)*L-q.y)*kk;
+ for(let i=1;i<=N;i++){const q=p[i],o=p[i-1],keep=Math.pow(.9,dt*60),vx=(q.x-q.ox)*keep,vy=(q.y-q.oy)*keep;q.ox=q.x;q.oy=q.y;if(!dt)continue;q.x+=vx;q.y+=vy+900*dt*dt;
+  const k=min(.6,([.5,.36,.25,.17][i-1]||.11)*dt*60);const kk=max(k,1-Math.pow(1-firm,dt*60));q.x+=(o.x+cos(ang+bend)*L-q.x)*kk;q.y+=(o.y+sin(ang+bend)*L-q.y)*kk;
   const lim=72-i*9,hold=()=>{const d=Math.hypot(q.x-o.x,q.y-o.y)||1;q.x=o.x+(q.x-o.x)*L/d;q.y=o.y+(q.y-o.y)*L/d};hold();
   const fl=floorY(q.x)-lim;if(q.y>fl){q.y=fl;q.ox+=(q.x-q.ox)*.5;q.oy=q.y}
   ang=atan2(q.y-o.y,q.x-o.x)}
