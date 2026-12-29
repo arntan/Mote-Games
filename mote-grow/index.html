@@ -1261,7 +1261,7 @@ function rapFall(){const R=RX;S.rapDead=1;R.ph='leave';R.t=0;R.dir=-1;R.kick=R.c
 function shallowTick(dt){if(P.x>=SHALLOW+600)return;crit=crit.filter(c=>!(c.x<SHALLOW&&hunter(c.k)));
  if((shT-=dt)>0)return;shT=.8;const v=view(),n=k=>crit.filter(c=>c.k==k).length;
  for(const[k,max_,group]of[['anchovy',14,6],['shrimp',4,1],['seahorse',3,1],['starfish',3,1],['snail',2,1],['hermit',2,1]]){if(n(k)>=max_)continue;const x=P.x+(random()<.5?-1:1)*(v*.6+random()*220);if(x<SHORE+40||x>SHALLOW)continue;const y=40+random()*max(10,floorY(x)-90);for(let i=0;i<group;i++)spawnCrit(k,x+(i?random()*70-35:0),y+(i?random()*40-20:0),1)}}
-const rapHead=()=>[RX.x+RX.dir*RX.hx,RX.hy];
+const rapHead=()=>{const x=RX.x+RX.dir*RX.hx;return[x,min(RX.hy,baseY(x)+sandDeep(x)-110)]};
 /* it is busy with you, as opposed to strolling about its patch */
 const rapBusy=()=>!!RX&&RX.ph!='prowl';
 /* being thrown, by anything it does */
@@ -1278,24 +1278,25 @@ function rapGoto(ph){const R=RX;R.ph=ph;R.t=0;R.open=0;R.kick=0}
 function rapWake(){const R=RX;R.dir=Math.sign(P.x-R.x)||1;rapGoto('notice');R.lost=0;keepCopy('Before the raptor');rapRoar()}
 function rapOff(){const R=RX;rapGoto('prowl');R.sus=0;R.dir=R.x>(PA+PB)/2?-1:1}
 /* a blow that lands. The first one in a minute never takes you below half */
-function rapHurtMe(raw){const M=hpMax();let dmg=armour(raw);if(!recent())dmg=max(0,min(dmg,S.hp-M*.5));S.hp-=dmg;S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){RX=null;FL=null;die();return false}return true}
+function rapHurtMe(raw){const M=hpMax();let dmg=armour(raw);if(!recent()){dmg=max(0,min(dmg,S.hp-M*.5));if(RX)RX.mercy=3}S.hp-=dmg;S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){RX=null;FL=null;die();return false}return true}
 /* the three things it does, each with its own tell */
 const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7}};
-function rapAttack(k){const R=RX;rapGoto('wind');R.atk=k;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
+function rapAttack(k){const R=RX;rapGoto('wind');R.atk=k;R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
 function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy+=(ty-R.hy)*min(1,dt*k)},ease0=(k,to,sp)=>R[k]+=(to-R[k])*min(1,dt*sp);
  const u=(P.x-R.x)*R.dir,deep=P.y-baseY(P.x),under=deep>30,hidden=deep>sandDeep(P.x)+25,out=inside()||!!P.tube||!!P.entering||!!P.ride||P.x>RAPREACH+150;
- R.hit=max(0,(R.hit||0)-dt);
+ R.hit=max(0,(R.hit||0)-dt);if(!FL&&R.ph!='grab')R.mercy=max(0,(R.mercy||0)-dt);
  const walk=sp=>{R.x=clamp(R.x+R.dir*sp*dt,GUARD+200,RAPREACH-700);R.step+=dt*sp/110;R.walk=1;stomp()};
  R.walk=0;if(!FL&&R.ph!='grab')rapStruck();if(RX!==R||R.ph=='leave')return;
  /* nobody sneaks past the far end */
- if(P.x<GUARD&&R.ph!='guard'&&R.ph!='grab'&&!FL&&!out){if(abs(P.x-R.x)>4500){R.x=P.x+3200;R.dir=-1}rapGoto('guard');keepCopy('Before the raptor');rapRoar();toast('It will not let you past!',1)}
+ if(P.x<GUARD&&!R.mercy&&R.ph!='guard'&&R.ph!='grab'&&!FL&&!out){if(abs(P.x-R.x)>4500){R.x=P.x+3200;R.dir=-1}rapGoto('guard');keepCopy('Before the raptor');rapRoar();toast('It will not let you past!',1)}
  if(out&&R.ph!='prowl'){rapOff();toast(P.x>RAPREACH?'Too deep for it. It gives up.':'It cannot reach you.',1);save();return}
  if(R.ph=='prowl'){ease0('crouch',0,6);aim(520+sin(time*.7)*60,-560+sin(time*1.3)*40,3);R.open=0;
   if(R.x>PB)R.dir=-1;if(R.x<PA)R.dir=1;walk(130);
-  const seen=!hidden&&!under&&!out&&!FL&&u>-450&&u<1800;R.sus=clamp(R.sus+(seen?dt*(u<900?1.6:.7):-dt*.5),0,1);if(R.sus>=1)rapWake();return}
+  const seen=!R.mercy&&!hidden&&!under&&!out&&!FL&&u>-450&&u<1800;R.sus=clamp(R.sus+(seen?dt*(u<900?1.6:.7):-dt*.5),0,1);if(R.sus>=1)rapWake();return}
  if(R.ph=='notice'){R.open=min(1,R.t*4);aim(430,-700,6);if(R.t>.9)rapGoto('stalk');return}
  if(R.ph=='stalk'){ease0('crouch',0,8);aim(500,under?-260:-480+sin(R.step*2)*30,5);R.open=.25;
   if(FL)return;
+  if(R.mercy>0){R.open=.35+.25*sin(time*5);return}
   if(hidden){R.lost+=dt;if(R.lost>6){rapOff();toast('It lost you.',1);return}}else R.lost=max(0,R.lost-dt);
   if(abs(P.x-R.x)>3500){rapOff();return}
   if(u<-420){rapGoto('turn');return}
@@ -1314,7 +1315,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
   else{R.kick=-R.kd*w;aim(470,-640,6);R.open=.2}
   if(R.t>k.wind){R.ph='strike';R.t=0;
    /* it commits to where you are now: move, and it misses */
-   R.tx=R.dir*(P.x-R.x);R.ty=clamp(P.y,-420,baseY(P.x)+sandDeep(P.x)-50);R.x0=R.x;R.h0=[R.hx,R.hy];R.x1=clamp(R.atk=='lunge'?R.x+R.dir*max(0,R.tx-560):R.x,GUARD+200,RAPREACH-500);note(130,.2,.14,'sawtooth',300)}return}
+   R.tx=R.dir*(P.x-R.x);R.ty=clamp(P.y,-420,baseY(P.x)+sandDeep(P.x)-50);R.x0=R.x;R.h0=[R.hx,R.hy];R.x1=clamp(R.atk!='kick'?R.x+R.dir*max(0,R.tx-520):R.x,GUARD+200,RAPREACH-500);note(130,.2,.14,'sawtooth',300)}return}
  if(R.ph=='strike'){const k=ATK[R.atk],v=min(1,R.t/k.hit),e=v*v;
   if(R.atk=='kick'){R.kick=R.kd*min(1,v*1.5)-R.kd*max(0,1-v*1.5)*.5;const fx=R.x+R.dir*R.kd*330*min(1,v*1.4),fy=baseY(R.x)-200*v;
    if(!R.done&&v>.3&&(dist(P.x,P.y,fx,fy)<rad()+230)&&!under){R.done=1;note(60,.3,.2,'square',30);if(rapHurtMe(hpMax()*.25))fling(P.x+Math.sign(P.x-R.x||1)*1000,1.4,800,'It booted you!')}}
@@ -1323,9 +1324,9 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
    if(!R.done&&v>.6&&!FL&&!hidden&&dist(P.x,P.y,hx+R.dir*45,hy)<rad()+(R.atk=='nip'?95:125)){R.done=1;const away=Math.sign(P.x-R.x)||R.dir;
     if(R.atk=='nip'){note(200,.12,.14,'square',80);if(rapHurtMe(hpMax()*.08))fling(P.x+away*1400,1.6,650,'A nip sends you flying!')}
     else{note(70,.5,.22,'square',40);if(rapHurtMe(RAPBITE))fling(P.x+away*520,.9,220,'CHOMP!')}}
-   if(v>=1&&R.ty>baseY(hx)-60){biteSand(hx+R.dir*40,max(50,R.ty-baseY(hx)+45),R.atk=='nip'?65:120);shake=max(shake,.6)}}
+   if(v>=1&&R.ty>baseY(hx)-60){R.ground=1;R.chomp=0;biteSand(hx+R.dir*40,max(60,rapHead()[1]+110-baseY(hx)),R.atk=='nip'?65:120);shake=max(shake,.6)}}
   if(!RX)return;if(v>=1){R.ph='rest';R.t=0;R.lift=0}return}
- if(R.ph=='rest'){R.kick*=max(0,1-dt*6);R.open=max(0,R.open-dt*3);ease0('crouch',R.atk=='lunge'?.6:0,5);if(R.t>ATK[R.atk].rest){R.done=0;rapGoto('stalk')}return}
+ if(R.ph=='rest'){R.kick*=max(0,1-dt*6);if(R.ground){R.open=abs(sin(R.t*10))*.8;const n=floor(R.t*10/Math.PI);if(n>(R.chomp||0)){R.chomp=n;const[hx,hy]=rapHead();note(70,.09,.12,'square',45);shake=max(shake,.25);for(let k=0;k<12;k++)pop(hx+R.dir*(40+random()*130),hy+40+random()*40,2,k%4?SAND.dust:'#fff',260)}}else R.open=max(0,R.open-dt*3);ease0('crouch',R.atk=='lunge'?.6:0,5);if(R.t>(R.ground?max(1.1,ATK[R.atk].rest):ATK[R.atk].rest)){R.ground=0;R.done=0;rapGoto('stalk')}return}
  if(R.ph=='guard'){ease0('crouch',.3,6);R.dir=Math.sign(P.x-R.x)||-1;const d=abs(P.x-R.x);R.open=.6+.4*sin(R.t*14);aim(clamp(d,320,760),clamp(P.y,-300,baseY(P.x)+60),7);
   if(FL){rapOff();return}
   const[hx,hy]=rapHead();
@@ -1358,7 +1359,7 @@ function rapTick(dt){shallowTick(dt);
   if(u>=1){R.lift=0;R.ph='recover';R.t=0;shake=1;note(45,.5,.2,'sine',28);for(let i=0;i<30;i++)pop(R.p0[0]+random()*220-110,30+random()*60,2,'#fff',220);float(P.x,P.y-50,'Missed!','#ffe278')}return}
  if(R.ph=='recover'){R.open=.3;aim(540,min(130,R.p0[1]),8);if(R.t>1)rapGo();return}
  /* caught: it shakes you about before letting fly */
- if(R.ph=='thrash'){const low=baseY(R.x+600)-50,K=[[0,620,-300],[.45,520,-950],[.75,860,low],[1.15,520,-1000],[1.55,160,low],[2,520,-980],[2.3,900,low],[2.75,440,-850],[3.1,820,-700]];
+ if(R.ph=='thrash'){const low=baseY(R.x+600)-50,K=[[0,620,-300],[.45,520,-780],[.75,860,low],[1.15,520,-820],[1.55,160,low],[2,520,-800],[2.3,900,low],[2.75,440,-720],[3.1,820,-620]];
   let i=0;while(i<K.length-2&&R.t>K[i+1][0])i++;const[t0,x0,y0]=K[i],[t1,x1,y1]=K[i+1],u=clamp((R.t-t0)/(t1-t0),0,1),slam=y1==low,e=slam?u*u*u:1-(1-u)*(1-u);R.hx=x0+(x1-x0)*e;R.hy=y0+(y1-y0)*e;R.open=.1;
   const[X,Y]=rapHead();P.x=X+120;P.y=min(Y+30,baseY(X+120)-rad());for(const q of P.trail){q.x+=(P.x-q.x)*.6;q.y+=(P.y-q.y)*.6}P.vx=P.vy=0;P.inv=3;P.a=sin(R.t*11)*1.8;
   /* each time it hits the bed */
@@ -1388,28 +1389,52 @@ function tossStep(dt){const F=FL;F.t+=dt;const u=min(1,F.t/F.dur),k=u*u*(3-2*u),
  P.x=x;P.y=y;P.vx=P.vy=0;P.inv=1.5;P.air=false;P.a+=dt*14;P.trail.forEach(q=>{q.x=x;q.y=y});for(const l of S.limbs){for(const p of l.w||[]){p[0]+=dx;p[1]+=dy}l.pw=null}
  if(u>=1){P.a=0;pop(x,y,30,'#fff',160);shake=.5;note(120,.3,.12,'sine',50);FL=null;toast(F.msg,1);save()}}
 /* the beast itself, drawn feet in the shallows */
-function raptorDraw(){if(!RX)return;const R=RX,x=R.x,foot=baseY(x)-4,hx=x+R.hx/RS,hy=foot+(R.hy-foot)/RS,hipY=-90+(R.crouch||0)*55,sw=sin(R.step)*(R.walk||R.ph=='chase'||R.ph=='charge'||R.ph=='leave'?1:0),skin=R.hit>0?(R.mad?'#b5705c':'#85b56f'):R.mad?'#8a4b3a':'#5f8f4e',dark=R.mad?'#6b3528':'#46703b',belly=R.mad?'#d9a48a':'#d8cf8e';
+function raptorDraw(){if(!RX)return;const R=RX,x=R.x,foot=baseY(x)-4,hx=x+R.hx/RS,hy=foot+(rapHead()[1]-foot)/RS,hipY=-90+(R.crouch||0)*55,sw=sin(R.step)*(R.walk||R.ph=='chase'||R.ph=='charge'||R.ph=='leave'?1:0),skin=R.hit>0?(R.mad?'#a9685a':'#7da566'):R.mad?'#7d4535':'#5b8448',dark=R.mad?'#55291f':'#3b5c33',belly=R.mad?'#cf9a80':'#cfc593',claw_='#eee3c8';
  g.save();g.translate(0,-(R.lift||0));g.translate(x,foot);g.scale(RS*R.dir,RS);g.translate(-x,-foot);g.lineJoin=g.lineCap='round';g.globalAlpha=R.ph=='leave'?clamp(3.5-R.t,0,1):1;
- const path=(pts,fill)=>{g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.closePath();g.fillStyle=fill;g.fill();g.lineWidth=7;g.strokeStyle=INK;g.stroke()};
- const limb=(pts,w,col)=>{for(const[c,t]of[[INK,w+12],[col,w]]){g.strokeStyle=c;g.lineWidth=t;g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.stroke()}};
- const leg=(s,col,off)=>{const step=sw*s*75,lift=max(0,cos(R.step)*s)*45*abs(sw),hip=[x+off,hipY+30],knee=[x+off+60+step*.5,hipY+120],ankle=[x+off-20+step,foot-60-lift],toe=[x+off+30+step,foot-lift];limb([hip,knee],62,col);limb([knee,ankle],36,col);limb([ankle,toe],24,col);for(const d of[0,22,44])path([[toe[0]+d-8,toe[1]-8],[toe[0]+d+22,toe[1]+6],[toe[0]+d-6,toe[1]+6]],'#eee3c8')};
- leg(-1,dark,45);
- const tw=sin(time*3)*22;path([[x-60,hipY-70],[x-230,hipY-55+tw*.4],[x-440,hipY-95+tw],[x-235,hipY-5+tw*.4],[x-40,hipY+55]],skin);
- g.beginPath();g.ellipse(x+40,hipY-15,150,95,-.22,0,T);g.fillStyle=skin;g.fill();g.lineWidth=7;g.strokeStyle=INK;g.stroke();
- g.beginPath();g.ellipse(x+70,hipY+22,100,42,-.22,0,T);g.fillStyle=belly;g.fill();
- for(let i=0;i<4;i++){const X=x-55+i*52;path([[X,hipY-98-i*6],[X+14,hipY-140-i*7],[X+34,hipY-103-i*6]],dark)}
- const nb=[x+130,hipY-55],nm=[(nb[0]+hx)/2-40,min(nb[1],hy)-25];
- for(const[c,w]of[[INK,104],[skin,92]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(...nb);g.quadraticCurveTo(nm[0],nm[1],hx-60,hy);g.stroke()}
- if(Math.abs(R.kick||0)>.05){const k=R.kick,hip=[x-25,hipY+30],knee=[x+35+k*150,hipY+120-abs(k)*40],toe=[x+5+k*300,foot-abs(k)*170];limb([hip,knee],62,skin);limb([knee,toe],34,skin);for(const d of[0,22,44])path([[toe[0]+d-20,toe[1]-12],[toe[0]+d+14,toe[1]+8],[toe[0]+d-18,toe[1]+10]],'#eee3c8')}else leg(1,skin,-25);
- limb([[x+140,hipY+10],[x+195,hipY+50+sin(time*9)*8],[x+225,hipY+25]],18,skin);
+ /* one outline round several shapes: ink them all, then fill them all, so there are no seams */
+ const blob=(ps,fill)=>{g.strokeStyle=INK;g.lineWidth=13;for(const p of ps)g.stroke(p);g.fillStyle=fill;for(const p of ps)g.fill(p)};
+ const poly=pts=>{const p=new Path2D;pts.forEach((q,i)=>p[i?'lineTo':'moveTo'](...q));p.closePath();return p};
+ const disc=(c,r)=>{const p=new Path2D;p.arc(c[0],c[1],r,0,T);return p};
+ const taper=(a,b,ra,rb)=>{const q=atan2(b[1]-a[1],b[0]-a[0])+Math.PI/2,c=cos(q),s=sin(q);return[disc(a,ra),poly([[a[0]+c*ra,a[1]+s*ra],[b[0]+c*rb,b[1]+s*rb],[b[0]-c*rb,b[1]-s*rb],[a[0]-c*ra,a[1]-s*ra]]),disc(b,rb)]};
+ /* to get its jaws to the ground it tips its whole body after them, hips up and tail out, instead of growing a neck */
+ const low=R.lift?0:clamp((hy-(foot-190))/150,0,1),up=R.lift?0:clamp((foot-290-hy)/220,0,1),an=.42*low-.6*up,J=[hx-50,hy-4],B0=[x+125,hipY-62],dx=J[0]-B0[0],dy=J[1]-B0[1],d=Math.hypot(dx,dy)||1,m=max(0,d-150)/d,sx=clamp(dx*m,-50,230),sy=clamp(dy*m,-95,max(0,foot-105-hipY)),px=x,py=hipY,
+  tr=(X,Y)=>[px+sx+(X-px)*cos(an)-(Y-py)*sin(an),py+sy+(X-px)*sin(an)+(Y-py)*cos(an)];
+ const claws=(t,dirx)=>{for(const k of[0,1,2]){const X=t[0]+dirx*(k*19-6),Y=t[1]+4;g.beginPath();g.moveTo(X,Y-12);g.quadraticCurveTo(X+dirx*24,Y-10,X+dirx*25,Y+9);g.quadraticCurveTo(X+dirx*10,Y+1,X-dirx*3,Y+7);g.closePath();g.fillStyle=claw_;g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke()}};
+ const drawLeg=(hip,knee,ankle,toe,col)=>{blob([...taper(hip,knee,54,27),...taper(knee,ankle,27,15),...taper(ankle,toe,15,13),...taper(toe,[toe[0]+38,toe[1]+1],13,8)],col);claws(toe,1)};
+ const leg=(s,col,off)=>{const step=sw*s*75,lift=max(0,cos(R.step)*s)*45*abs(sw),hip=tr(x+off,hipY+8),toe=[x+off+32+step,foot-10-lift],ankle=[x+off-28+step*.9,foot-62-lift],knee=[(hip[0]+ankle[0])/2+72,(hip[1]+ankle[1])/2+4];drawLeg(hip,knee,ankle,toe,col)};
+ leg(-1,dark,50);
+ /* body, tail and neck in one piece */
+ const tw=sin(time*2.6)*18,torso=new Path2D,P0=(X,Y)=>tr(X,Y);
+ torso.moveTo(...P0(x-470,hipY-96+tw));
+ torso.bezierCurveTo(...P0(x-330,hipY-82+tw*.6),...P0(x-190,hipY-108),...P0(x-55,hipY-108));
+ torso.bezierCurveTo(...P0(x+40,hipY-118),...P0(x+115,hipY-126),...P0(x+158,hipY-86));
+ torso.bezierCurveTo(...P0(x+205,hipY-42),...P0(x+180,hipY+22),...P0(x+112,hipY+52));
+ torso.bezierCurveTo(...P0(x+40,hipY+82),...P0(x-40,hipY+62),...P0(x-95,hipY+20));
+ torso.bezierCurveTo(...P0(x-200,hipY-35),...P0(x-330,hipY-62+tw*.6),...P0(x-470,hipY-90+tw));torso.closePath();
+ const B=tr(...B0),nx=J[0]-B[0],ny=J[1]-B[1],nl=Math.hypot(nx,ny)||1,ux=nx/nl,uy=ny/nl,arch=clamp(nl*.2,8,42),mid=[(B[0]+J[0])/2+uy*arch,(B[1]+J[1])/2-ux*arch],neck=new Path2D;
+ neck.moveTo(B[0]+uy*72,B[1]-ux*72);neck.quadraticCurveTo(mid[0]+uy*40,mid[1]-ux*40,J[0]+uy*42,J[1]-ux*42);neck.lineTo(J[0]-uy*38,J[1]+ux*38);neck.quadraticCurveTo(mid[0]-uy*34,mid[1]+ux*34,B[0]-uy*62,B[1]+ux*62);neck.closePath();
+ blob([torso,neck,disc(B,64),disc(J,40)],skin);
+ /* pale underside and dark bars along the back */
+ g.save();g.clip(torso);g.beginPath();g.moveTo(...tr(x-300,hipY-45));g.bezierCurveTo(...tr(x-110,hipY+5),...tr(x+80,hipY+55),...tr(x+200,hipY-40));g.lineTo(...tr(x+200,hipY+120));g.lineTo(...tr(x-300,hipY+120));g.closePath();g.fillStyle=belly;g.fill();
+ g.fillStyle=dark;for(let i=0;i<9;i++){const X=x-330+i*56,w=12+min(i,6)*2.2;g.beginPath();g.moveTo(...tr(X-w,hipY-150));g.lineTo(...tr(X+w,hipY-150));g.lineTo(...tr(X-4,hipY-62+(i<3?-14:0)));g.closePath();g.fill()}g.restore();
+ g.strokeStyle=belly;g.lineWidth=20;g.beginPath();g.moveTo(B[0]-uy*40,B[1]+ux*40);g.quadraticCurveTo(mid[0]-uy*20,mid[1]+ux*20,J[0]-uy*24,J[1]+ux*24);g.stroke();
+ if(Math.abs(R.kick||0)>.05){const k=R.kick,hip=tr(x-25,hipY+8),knee=[x+40+k*150,hipY+105-abs(k)*40],ankle=[x-10+k*240,foot-60-abs(k)*140],toe=[x+25+k*300,foot-10-abs(k)*170];drawLeg(hip,knee,ankle,toe,skin)}else leg(1,skin,-20);
+ /* a short, strong arm with two hooks */
+ const a0=tr(x+135,hipY+5),a1=tr(x+150,hipY+66),a2=tr(x+205,hipY+62+sin(time*5)*5);blob([...taper(a0,a1,22,13),...taper(a1,a2,13,9)],skin);for(const k of[-9,9]){g.beginPath();g.moveTo(a2[0]-2,a2[1]+k-5);g.quadraticCurveTo(a2[0]+28,a2[1]+k-2,a2[0]+22,a2[1]+k+20);g.quadraticCurveTo(a2[0]+10,a2[1]+k+5,a2[0]-4,a2[1]+k+6);g.closePath();g.fillStyle=claw_;g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}
  /* the head, jaws and all */
- g.translate(hx,hy);const o=R.open*.5;
- g.save();g.rotate(o);path([[-50,18],[105,26],[96,52],[20,62],[-55,45]],dark);for(let i=0;i<6;i++)path([[2+i*16,26],[10+i*16,6],[18+i*16,27]],'#fff');g.restore();
- if(R.open>.15)path([[-35,8],[80,16],[-30,34]],'#a8323c');
- g.save();g.rotate(-o*.5);path([[-80,-20],[-55,-70],[5,-78],[45,-52],[120,-34],[128,2],[100,18],[-45,22],[-82,10]],skin);for(let i=0;i<7;i++)path([[-8+i*17,17],[0+i*17,42],[9+i*17,18]],'#fff');
- dot(-8,-42,19,INK);dot(-8,-42,14,R.mad?RED:'#ffd23f');g.fillStyle=INK;g.beginPath();g.ellipse(-4,-42,4,11,0,0,T);g.fill();limb([[-34,-66],[18,-58]],9,dark);dot(96,-18,5,INK);g.restore();
+ g.translate(hx,hy);g.rotate(.4*low);const o=R.open*.5,line=(p,fill)=>{g.fillStyle=fill;g.fill(p);g.lineWidth=7;g.strokeStyle=INK;g.stroke(p)},tooth_=(X,Y,h,w)=>{g.beginPath();g.moveTo(X-w,Y);g.quadraticCurveTo(X,Y+h*.5,X-2,Y+h);g.quadraticCurveTo(X+w*.8,Y+h*.4,X+w,Y);g.closePath();g.fillStyle='#fdf8ea';g.fill();g.lineWidth=3;g.strokeStyle=INK;g.stroke()};
+ if(R.open>.15){g.fillStyle='#6e1f2a';g.fill(poly([[-40,6],[128,14],[100*cos(o),18+110*sin(o)],[-30,34]]))}
+ g.save();g.rotate(o);for(let i=0;i<7;i++)tooth_(8+i*15,28+i*.5,-(i%2?15:22),6);const jaw=new Path2D;jaw.moveTo(-48,10);jaw.quadraticCurveTo(30,32,108,28);jaw.quadraticCurveTo(122,40,100,50);jaw.quadraticCurveTo(30,64,-30,56);jaw.quadraticCurveTo(-62,42,-48,10);line(jaw,skin);g.strokeStyle=belly;g.lineWidth=11;g.beginPath();g.moveTo(-30,45);g.quadraticCurveTo(30,52,92,42);g.stroke();g.restore();
+ if(R.ground&&R.ph=='rest'){for(const[X,Y,r]of[[40,26,19],[72,30,17],[100,22,13],[56,42,12]])dot(X,Y,r,SAND.col)}
+ g.save();g.rotate(-o*.5);for(let i=0;i<8;i++)tooth_(6+i*15.5,14-i*.4,i%2?18:28,7);
+ const skull=new Path2D;skull.moveTo(-70,-30);skull.quadraticCurveTo(-52,-70,0,-68);skull.quadraticCurveTo(24,-66,40,-52);skull.quadraticCurveTo(80,-46,120,-34);skull.quadraticCurveTo(148,-20,138,6);skull.quadraticCurveTo(130,17,108,13);skull.quadraticCurveTo(50,22,-20,16);skull.quadraticCurveTo(-55,28,-78,8);skull.closePath();line(skull,skin);
+ g.strokeStyle=dark;g.lineWidth=6;g.beginPath();g.moveTo(48,-30);g.quadraticCurveTo(80,-24,108,-20);g.moveTo(-52,-8);g.quadraticCurveTo(-30,4,-6,0);g.stroke();
+ g.beginPath();g.ellipse(-2,-36,15,11,.2,0,T);g.fillStyle=R.mad?RED:'#ffc21f';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();g.fillStyle=INK;g.beginPath();g.ellipse(2,-36,3.5,10,0,0,T);g.fill();
+ const brow=new Path2D;brow.moveTo(-34,-58);brow.quadraticCurveTo(-4,-66,30,-38);brow.quadraticCurveTo(0,-46,-32,-44);brow.closePath();line(brow,dark);
+ g.beginPath();g.ellipse(115,-17,7,4,.3,0,T);g.fillStyle=INK;g.fill();g.restore();
  g.restore();
- if(R.ph=='roar'&&R.t>.6){g.save();g.font='800 190px Rubik,sans-serif';g.textAlign='center';g.lineWidth=30;g.strokeStyle=INK;g.fillStyle='#ff5d5d';const X=R.dir*(hx-x+120)+random()*14,Y=hy-180+random()*14;g.translate(x,0);g.scale(R.dir,1);g.strokeText('ROAAAR!',X,Y);g.fillText('ROAAAR!',X,Y);g.restore()}
+ 
+if(R.ph=='roar'&&R.t>.6){g.save();g.font='800 190px Rubik,sans-serif';g.textAlign='center';g.lineWidth=30;g.strokeStyle=INK;g.fillStyle='#ff5d5d';const[mx,my]=rapHead(),X=R.dir*(mx-x)+60+random()*14,Y=my-230+random()*14;g.translate(x,0);g.scale(R.dir,1);g.strokeText('ROAAAR!',X,Y);g.fillText('ROAAAR!',X,Y);g.restore()}
  /* its state of mind, over its head */
  const mark=R.ph=='prowl'&&R.sus>.15?'?':R.ph=='notice'||R.ph=='wind'?'!':'';if(mark){const[mx,my]=rapHead();g.save();g.font=`900 ${R.ph=='wind'?190:150}px Rubik,sans-serif`;g.textAlign='center';g.lineWidth=30;g.strokeStyle=INK;g.fillStyle=mark=='?'?'#fff':'#ff5d5d';g.strokeText(mark,mx,my-170);g.fillText(mark,mx,my-170);g.restore()}}
 /* so you can find yourself from that far up */
