@@ -2139,6 +2139,10 @@ function makeBaby(nest){const b={nest,ready:0,limb:null,gut:{p:min(1,S.gut.p),f:
 /* what is left of you: the body rolls over and floats up, and everything on it hangs loose */
 let corpse=null;const BODYKEYS=['limbs','size','shape','armor','mouth','eyes'];
 const asBody=fn=>{const now={};for(const k of BODYKEYS){now[k]=S[k];S[k]=corpse.was[k]}try{return fn()}finally{Object.assign(S,now)}};
+/* something quiet to read while you drift */
+const LASTWORDS=[['The sea keeps no names,','only tides.'],['Every current carries','what it cannot keep.'],['You were small,','and you were here.'],['The water closes,','as if you never passed.'],['All that grows','is only borrowed.'],['Somewhere, an egg','waits without you.'],['The deep is patient.','It was always waiting.'],['What you built remains.','You do not.']];
+function lastWords(){const C=corpse;if(!dead||!C)return;const k=clamp((C.t-.8)/1.2,0,1);if(!k)return;g.save();g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=k;g.textAlign='center';g.font='italic 600 21px Rubik,sans-serif';g.lineJoin='round';g.lineWidth=5;g.strokeStyle=INK;g.fillStyle='#fff';
+ C.words.forEach((t,i)=>{const y=H*.74+i*30;g.strokeText(t,W/2,y);g.fillText(t,W/2,y)});g.restore()}
 function makeCorpse(){const was={};for(const k of BODYKEYS)was[k]=k=='limbs'?S.limbs.map(l=>({...l,fl:0,snap:0})):S[k];
  const c=cos(P.a),s=sin(P.a),loc=(x,y)=>[(x-P.x)*c+(y-P.y)*s,-(x-P.x)*s+(y-P.y)*c],chains=[],riders=[];
  for(const l of was.limbs){const w=l.w?.map(p=>[p[0],p[1]]);if(!w?.length)continue;
@@ -2146,7 +2150,7 @@ function makeCorpse(){const was={};for(const k of BODYKEYS)was[k]=k=='limbs'?S.l
   const r=rAt(l.a)*.8,root=[P.x+cos(P.a+l.a)*r,P.y+sin(P.a+l.a)*r];let q=root;const len=w.map(p=>{const d=hypot(p[0]-q[0],p[1]-q[1]);q=p;return d});
   const out=atan2(root[1]-P.y,root[0]-P.x)+random()*.6-.3,sp=90+random()*70;
   chains.push({l,root:loc(...root),end:{x:root[0],y:root[1],vx:cos(out)*sp,vy:sin(out)*sp},len,pts:w.map(p=>({x:p[0],y:p[1],px:p[0],py:p[1]}))})}
- return{was,x:P.x,y:P.y,a:P.a,vx:P.vx*.4,vy:P.vy*.4,vr:(random()<.5?-1:1)*.5,t:0,chains,riders}}
+ return{was,words:LASTWORDS[random()*LASTWORDS.length|0],x:P.x,y:P.y,a:P.a,vx:P.vx*.4,vy:P.vy*.4,vr:(random()<.5?-1:1)*.5,t:0,chains,riders}}
 function corpseKick(x,y){const C=corpse;if(!C)return;C.vx+=x;C.vy+=y;C.vr+=(random()-.5)*1.2;pop(C.x,C.y,8,'#fff',160)}
 /* creatures still hunt and tug at it, though nothing more can happen to you */
 function deadTick(dt){corpseTick(dt);for(const c of crit)if(!c.gone&&!c.thrown&&!c.feed)think(c,dt);crit=crit.filter(c=>!c.gone);sinkPieces(dt);if(RX){RX.t+=dt;rapStand(dt);rapMind(dt)}}
@@ -2166,9 +2170,9 @@ function corpseDraw(){const C=corpse;if(!dead||!C)return;const now=time;time=C.s
  body(C.x,C.y,C.a);mouthDraw(C.x,C.y,C.a,S.mouth);
  for(const h of C.chains){const q=C.a+h.l.a,k=rad()*.95,X=C.x+cos(q)*k,Y=C.y+sin(q)*k;dot(X,Y,7,INK);dot(X,Y,5,RED)}});time=now}
 function die(){if(dead)return;corpse=makeCorpse();if(RX&&!['stalk','wind','strike','rest','look','notice','turn','prowl'].includes(RX.ph))rapOff();FL=null;floats=[];$('#toast').style.opacity=0;dead=true;delete S.lay;P.ride=null;P.tube=null;P.entering=null;S.hp=0;stick=null;spill(sackFood(),P.x,P.y);S.carry=zero();S.pouch=zero();S.res=zero();S.rk=S.haul=0;delete S.lost;delete S.pk;S.stomach=S.pskin=S.ptether=0;note(300,1.2,.1,'triangle',40);flash(60);
- S.limbs=[];S.size=0;S.armor=null;S.suck=0;S.resist=0;S.regen=0;S.eyes=0;S.brain=0;S.zoom=1;save();setTimeout(deathSheet,3600)}
-function deathSheet(){const bs=S.babies;if(!bs.length)return sheet(`<h2>Your line has ended</h2><p>There was no baby left to carry on. You lasted ${S.day} ${S.day>1?'days':'day'}, over ${S.life} ${S.life>1?'lives':'life'}.</p><div class="row"><button class="go" data-a="reset">Start a new line</button></div><div class="row"><button data-a="bk">Load an older save</button></div>`,true);
- sheet(`<h2>You died</h2><p>That body is gone. Your nests and stored food remain. Choose who you become.</p>`+bs.map((b,i)=>`<button class="card" data-baby="${i}"><b>${b.ready?'Hatchling':'Egg, hatching early'}</b><span>Born with one flipper${partText(b)?', '+partText(b):''}. ${esc(nestName(b.nest))}.</span></button>`).join('')+'<div class="row"><button data-a="bk">Load an older save</button></div>',true)}
+ S.limbs=[];S.size=0;S.armor=null;S.suck=0;S.resist=0;S.regen=0;S.eyes=0;S.brain=0;S.zoom=1;save();setTimeout(deathSheet,5200)}
+function deathSheet(){const bs=S.babies;if(!bs.length)return sheet(`<h2>Your line has ended</h2>${corpse?`<p><i>${corpse.words.join(' ')}</i></p>`:''}<p>There was no baby left to carry on. You lasted ${S.day} ${S.day>1?'days':'day'}, over ${S.life} ${S.life>1?'lives':'life'}.</p><div class="row"><button class="go" data-a="reset">Start a new line</button></div><div class="row"><button data-a="bk">Load an older save</button></div>`,true);
+ sheet(`<h2>You died</h2>${corpse?`<p><i>${corpse.words.join(' ')}</i></p>`:''}<p>That body is gone. Your nests and stored food remain. Choose who you become.</p>`+bs.map((b,i)=>`<button class="card" data-baby="${i}"><b>${b.ready?'Hatchling':'Egg, hatching early'}</b><span>Born with one flipper${partText(b)?', '+partText(b):''}. ${esc(nestName(b.nest))}.</span></button>`).join('')+'<div class="row"><button data-a="bk">Load an older save</button></div>',true)}
 function become(i){const b=S.babies.splice(i,1)[0],n=S.nests[b.nest];S.life++;S.iv=S.calm=S.lcUsed=0;S.m2=null;delete S.mouth2;S.plan=[];S.reshape=0;setTimeout(()=>{fixSlots()},0);S.size=b.size||0;S.hp=hpMax();S.cal=calMax();S.st=stMax();S.gut={...(b.gut||{p:1,f:1,c:1})};S.gut.c=max(1,S.gut.c||0);S.home=b.nest;S.limbs=[...flipper(),...(b.limb?[{...b.limb}]:[])];S.shape={f:1,b:1,w:1};S.mouth={t:1,h:1};S.carry=zero();S.pouch=zero();S.x=n.x;S.y=n.y;const still=RX;enter();RX=still;if(S.t>=DAY)dawn();close()}
 
 /* ---------- Nests ---------- */
@@ -2497,6 +2501,7 @@ function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.ne
   else{const mid=RX.x+RX.dir*250,span=clamp(abs(P.x-mid)+1100,1600,2500);tz=W/span;tx=clamp((P.x+mid)/2,P.x-span*.36,P.x+span*.36)}
   /* the bed sits low on the screen, leaving the sky for the beast; a burrow stays in view */
   if(ph!='leave')ty=max(190-H*(ph=='thrash'?.24:.14)/tz,P.y-H*.3/tz);else tz*=.7}
+ if(dead&&corpse&&!ws&&!dc){tz=W/300;tx=corpse.x;ty=corpse.y+30}
  if(ws?.man){Z=ws.man.z;cam.x=ws.man.x;cam.y=ws.man.y}else{Z+=(tz-Z)*min(1,dt*(zf?.on?14:4));const k=min(1,dt*(ws||dc?6:12));cam.x+=(tx-cam.x)*k;cam.y+=(ty+oy/Z-cam.y)*k}
  const[c1,c2]=sea();g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle=c1;g.fillRect(0,0,W,H);
  const sh=calm?0:shake*16;g.setTransform(DPR*Z,0,0,DPR*Z,DPR*(W/2-(cam.x+(random()-.5)*sh)*Z),DPR*(H/2-(cam.y+(random()-.5)*sh)*Z));
@@ -3047,7 +3052,7 @@ function size(){W=innerWidth;H=innerHeight;DPR=min(2,devicePixelRatio||1);cv.wid
 addEventListener('resize',size);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){save();stick=null}});
 let last=0,sv=0,hu=0;function frame(t){requestAnimationFrame(frame);const dt=min(.034,(t-last)/1000||0);last=t;
  if(ws){tick(dt);if(dead&&ws)closeWork()}else if(dc){time+=dt;moveLimbs(dt);moveSack(dt)}else if(dead){time+=dt;deadTick(dt);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}parts=parts.filter(p=>p.l>0)}else if(!paused){const w=slow>0?.25:1;slow=max(0,slow-dt);tick(dt*w)}
- shake=max(0,shake-dt);hurtFx=max(0,hurtFx-dt*1.5);draw(dt);if((hu+=dt)>.15){hu=0;hud()}if((sv+=dt)>5){sv=0;if(!paused){if(started)S.play=(S.play||0)+5;save()}}}
+ shake=max(0,shake-dt);hurtFx=max(0,hurtFx-dt*1.5);draw(dt);lastWords();if((hu+=dt)>.15){hu=0;hud()}if((sv+=dt)>5){sv=0;if(!paused){if(started)S.play=(S.play||0)+5;save()}}}
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let looping=false;
 /* ---------- Cloud save: one private save in the player's Claude account ---------- */
