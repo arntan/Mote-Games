@@ -497,7 +497,7 @@ function digging(dt){if(S.dig){S.tun=S.tun||{};for(const k in S.dig){const x=k*1
  let did=null,hard=null,n=0;const crush=(.17+.43*(1-Math.exp(-(h-1)/3)))*(1+.2*(max(1,mouthPts().length)-1));const lift=abs(sin(P.a))<.7&&bandAt(bx,by+13).h>h;
  for(let i=floor((bx-br)/CELL);i<=(bx+br)/CELL;i++)for(let j=floor((by-br-(lift?15:0))/CELL);j<=(by+br)/CELL;j++){const x=(i+.5)*CELL,y=(j+.5)*CELL,k=i+','+j;
   /* also whatever your sides would snag on, so a tunnel never pinches shut on you */
-  if((dist(x,y,bx,by)>br&&!(lift&&dist(x,y,bx,by-15)<=br)&&!(dist(x,y,P.x,P.y)<=R+11&&(x-P.x)*cos(P.a)+(y-P.y)*sin(P.a)>-5))||S.tun?.[k]||y+CELL/2<=baseY(x))continue;const B=bandAt(x,y);if(h<B.h){hard=B;continue}
+  if((dist(x,y,bx,by)>br&&!(lift&&dist(x,y,bx,by-15)<=br)&&!(dist(x,y,P.x,P.y)<=R+11&&(x-P.x)*cos(P.a)+(y-P.y)*sin(P.a)>-5))||S.tun?.[k])continue;const O=y<=baseY(x)&&rockBand(x,y);if(!O&&y+CELL/2<=baseY(x))continue;const B=O||bandAt(x,y);if(h<B.h){hard=B;continue}
   did=B;/* the middle of the bite goes first, so the face wears back evenly */
   bitAt[k]=time;crumb[k]=(crumb[k]||0)+dt*crush*B.rate*clamp(1.7-dist(x,y,bx,by)/br,.6,1.6);if(crumb[k]>=1){delete crumb[k];(S.tun=S.tun||{})[k]=1;n++;homesAt=0}}
  if(!did){if(hard&&(P.spent||0)<time){P.spent=time+1.4;float(P.x,P.y-R-16,`Too hard! Needs hardness ${hard.h}`,'#ffe278');tip('rock','Each darker layer is harder. Grow your crushing teeth to break through.');note(900,.07,.06,'square',500);pop(bx,by,5,hard.dust,110)}return}
@@ -952,7 +952,9 @@ let flora=new Map,highs=new Map;
 /* what each region builds upward: floating isles, towers, arches, hanging roots, bubble lifts */
 const HIGH={shore:{isle:0,roots:2,col:'#b8915c'},shallows:{isle:1,roots:2,col:'#b08a5a'},home:{isle:1,roots:1,col:'#a98352'},reef:{isle:2,tower:1,arch:.3,col:'#c4707e'},kelp:{isle:1,roots:3,col:'#6f7f4c'},
  sand:{isle:1,tower:.5,arch:.6,col:'#b58c58'},deep:{isle:3,tower:.4,col:'#4d5a78'},vents:{isle:1,tower:2,lift:1,col:'#4a3232'},abyss:{isle:3,arch:.3,col:'#332f5c',glow:1}},HSEG=900;
-function high(i){let q=highs.get(i);if(q)return q;const r=rng(S.seed,i,222),mid=i*HSEG+HSEG/2,b=biome(mid),H=HIGH[b]||HIGH.home;q={rocks:[],flora:[],lifts:[],mats:[],col:H.col,glow:H.glow};highs.set(i,q);if(mid<SHORE+500)return q;
+/* rock gets harder the further out and deeper you go */
+const ROCKH={shore:1,shallows:1,home:2,reef:3,kelp:3,sand:3,deep:5,vents:5,abyss:8},ROCKRATE={1:1,2:.8,3:.65,5:.42,8:.3};
+function high(i){let q=highs.get(i);if(q)return q;const r=rng(S.seed,i,222),mid=i*HSEG+HSEG/2,b=biome(mid),H=HIGH[b]||HIGH.home;q={rocks:[],flora:[],lifts:[],mats:[],col:H.col,glow:H.glow,h:ROCKH[b]||2};highs.set(i,q);if(mid<SHORE+500)return q;
  let id=i*40+100000;const rock=(x,y,rx,ry)=>q.rocks.push({x,y,rx,ry}),plant=(type,x,y,len)=>q.flora.push({type,x,y,len,id:id++}),
   onTop=(x,y)=>{const u=r();plant(b=='deep'||b=='abyss'||b=='vents'?(u<.5?'gems':u<.8?'bush':'trap'):b=='reef'?(u<.65?'coral':'bush'):b=='kelp'?(u<.6?'giant':'bush'):u<.6?'bush':'coral',x,y)},
   mood=S.gen?.5+rng(S.seed,b.charCodeAt(0),b.length,5)()*1.1:1,count=v=>(v*=mood,floor(v)+(r()<v%1?1:0)),spot=()=>i*HSEG+160+r()*(HSEG-320),free=x=>{const c=feat(floor(x/SEG));return!(c.t=='cave'&&abs(x-c.c)<260)};
@@ -971,10 +973,20 @@ const nearHigh=(x0,x1)=>{const out=[];for(let i=floor((x0-500)/HSEG);i<=floor((x
 /* a nest clears the rock where it stands */
 const cleared=o=>S.nests.some(n=>dist(n.x,n.y,o.x,o.y)<hr(n)+max(o.rx||60,o.ry||60)+30);
 const inRock=(o,x,y,pad=0)=>{const u=(x-o.x)/(o.rx+pad),v=(y-o.y)/(o.ry+pad);return u*u+v*v<1};
-function rockAt(x,y,pad=0){const i=floor(x/HSEG);for(let k=i-1;k<=i+1;k++)for(const o of high(k).rocks)if(inRock(o,x,y,pad)&&!cleared(o))return o;return null}
+function rockAt(x,y,pad=0){if(S.tun?.[ck(x,y)])return null;const i=floor(x/HSEG);for(let k=i-1;k<=i+1;k++)for(const o of high(k).rocks)if(inRock(o,x,y,pad)&&!cleared(o))return o;return null}
+/* the hardness of whatever rock fills this cell, or nothing */
+function rockBand(x,y){const i=floor(x/HSEG);for(let k=i-1;k<=i+1;k++){const q=high(k);for(const o of q.rocks)if(inRock(o,x,y,13)&&!cleared(o))return{h:q.h,rate:ROCKRATE[q.h],ry:.6,dust:q.col}}return null}
+/* what you have eaten out of the rock */
+function bites(rs,x0,x1,y0,y1){const T_=S.tun||{},links=[],dots=[];
+ for(const o of rs)for(let i=floor(max(x0-CELL,o.x-o.rx-CELL)/CELL);i<=min(x1+CELL,o.x+o.rx+CELL)/CELL;i++)for(let j=floor(max(y0-CELL,o.y-o.ry-CELL)/CELL);j<=min(y1+CELL,o.y+o.ry+CELL)/CELL;j++){const k=i+','+j,x=(i+.5)*CELL,y=(j+.5)*CELL;
+  if(!inRock(o,x,y,13))continue;if(T_[k]){links.push(x,y,x,y+.01);for(const[u,v]of[[1,0],[0,1],[1,1],[-1,1]])if(T_[(i+u)+','+(j+v)])links.push(x,y,x+u*CELL,y+v*CELL)}else if(crumb[k]&&time-bitAt[k]<.25)dots.push(x,y,min(1,crumb[k]))}
+ if(!links.length&&!dots.length)return;g.save();g.beginPath();for(const o of rs){g.moveTo(o.x+o.rx+4,o.y);g.ellipse(o.x,o.y,o.rx+4,o.ry+4,0,0,T)}g.clip();g.lineCap=g.lineJoin='round';
+ const water=sea()[0];for(const[r,c]of[[CELL*.8+3,INK],[CELL*.8,water]]){g.strokeStyle=g.fillStyle=c;g.lineWidth=r*2;g.beginPath();for(let k=0;k<links.length;k+=4){g.moveTo(links[k],links[k+1]);g.lineTo(links[k+2],links[k+3])}g.stroke();g.beginPath();for(let k=0;k<dots.length;k+=3)disc(g,dots[k],dots[k+1],r*(.2+.5*dots[k+2]));g.fill()}
+ g.restore()}
 function rocksDraw(x0,x1,y0,y1){for(const q of nearHigh(x0,x1)){const rs=q.rocks.filter(o=>o.x+o.rx>x0&&o.x-o.rx<x1&&o.y+o.ry>y0&&o.y-o.ry<y1&&!cleared(o));
   const oval=(o,pad,col,dy=0,k=1)=>{g.fillStyle=col;g.beginPath();g.ellipse(o.x,o.y+dy,o.rx*k+pad,o.ry*k+pad,0,0,T);g.fill()};
   for(const o of rs)oval(o,4,INK);for(const o of rs)oval(o,0,q.col);for(const o of rs){oval(o,0,'rgba(255,255,255,.14)',-o.ry*.28,.66);if(q.glow)for(let k=0;k<3;k++)dot(o.x+sin(k*2.6+o.x)*o.rx*.6,o.y+cos(k*1.9+o.y)*o.ry*.5,3.5,`rgba(130,240,255,${.5+.4*sin(time*1.5+k+o.x)})`)}
+  if(rs.length)bites(rs,x0,x1,y0,y1);
   for(const m of q.mats)if(y0<60&&m.x+m.w>x0&&m.x-m.w<x1){for(const[pad,col]of[[4,INK],[0,'#5c8a3a']]){g.fillStyle=col;g.beginPath();for(let k=-3;k<=3;k++)disc(g,m.x+k*m.w/3.4,8+sin(time*2+k)*3,22-abs(k)*2+pad);g.fill()}}
   for(const l of q.lifts)for(let k=0;k<18;k++){const u=(time*.22+k/18)%1,y=l.y0-(l.y0-l.y1)*u,x=l.x+sin(k*2.4+time*2)*l.w*.6;if(y>y0&&y<y1){g.strokeStyle=`rgba(255,255,255,${.75*(1-u)})`;g.lineWidth=2.5;g.beginPath();g.arc(x,y,4+(k%4)*2,0,T);g.stroke()}}}}
 /* bubble columns carry you up, out of chasms and above the vents */
