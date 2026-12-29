@@ -199,6 +199,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #w-body .wfix{width:100%;min-height:48px;margin:8px 0;border:0;border-radius:24px;background:#07263a;color:#fff;font:800 14px Rubik,system-ui}#w-body .wfix:disabled{background:#dde2e6;color:#5b6b78}
 #box #tmap button.off{background:#8b969e;border-color:#d5dade;opacity:.85}
 #toast{top:calc(env(safe-area-inset-top,0px) + 104px);left:160px;right:8px;text-align:right}#toast span{font-size:12px;padding:5px 10px;border-radius:12px;background:#ffffffd9}
+#box .ver:active{transform:scale(.97);background:#ffe9a8}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Drag further to go fast. Tap Grow at home to change your body.</p></div>
@@ -2606,7 +2607,7 @@ setInterval(()=>{if(!document.hidden&&!paused)keepCopy()},180000);
 const backBtn='<div class="row"><button data-a="bkback">Back</button></div>';
 function olderSheet(){const L=oldList(),cards=L.map((c,i)=>verCard('loc'+i,`${c.why||'This device'}, size ${(c.s.size||0)+1}`,info(c.s),'')).join('');
  sheet(`<h2>Load an older save</h2><p>${L.length?'Tap one to go back to it.':'No older copy on this device yet. One is kept every 3 minutes of play.'}</p>${cards}${HOSTED&&GD.on?'<button class="go" data-a="hist">Google Drive history</button>':''}${backBtn}`,dead)}
-function loadOld(i){const c=oldList()[i];if(!c)return;keepCopy();const d=c.s;d.at=Date.now();useSave(d);rapWait=8;toast('Went back to that save.',1);if(HOSTED&&GD.on){GD.sig='';gdSync()}}
+function loadOld(i){const c=oldList()[i];if(!c)return;try{keepCopy();const d=c.s;d.at=Date.now();useSave(d);rapWait=8;loadedSheet(d)}catch(e){return sheet(`<h2>That did not load</h2><p>${esc(e.message)}</p>${backBtn}`,dead)}if(HOSTED&&GD.on){GD.sig='';gdSync()}}
 /* swap the running game for another save, keeping the old one as a backup */
 function useSave(d){try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-backup',old)}catch(e){}close();on=false;dead=false;started=false;start(d);save()}
 function took(d,at){d.linked=1;GD.seen=at;GD.sig=JSON.stringify({...d,at:0});GD.play=d.play||0;GD.at=Date.now();gdKeep();useSave(d)}
@@ -2642,9 +2643,16 @@ async function showHistory(){if(!gdLive())return gdConnect();sheet('<h2>History<
   const pics=await Promise.all(past.map(f=>imgURL(f.appProperties?.pic).catch(()=>'')));
   sheet(`<h2>History</h2><p>${past.length?'Tap one to go back to it. Your current game is added here first.':'Nothing yet. A version is kept about every 10 minutes of play.'}</p>${past.map((f,i)=>verCard('old'+i,i?'Earlier':'Newest',f.appProperties,pics[i])).join('')}${backBtn}`,dead)}
  catch(e){sheet(`<h2>History</h2><p>Could not load it: ${esc(e.message)}</p>${backBtn}`,dead)}}
-async function restore(f){if(GD.busy)return;GD.busy=true;
- try{const d=await(await gdBody(f.id)).json();if(d?.v!=7)throw Error('that version could not be read');const mine=pack();mine.dev=DEVICE;await gdSnap(mine,shot());
-  d.at=Date.now();d.linked=1;useSave(d);GD.sig='';GD.play=d.play||0;await gdWrite(await gdFind());toast('Went back to that version.')}catch(e){toast('Drive: '+e.message)}GD.busy=false;gdChip()}
+/* every tap on a save answers at once, on the sheet itself: loading, loaded, or why not */
+const within=(p,ms=20000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('Google Drive did not answer')),ms))]);
+function loadedSheet(d,note=''){sheet(`<h2>✓ Save loaded</h2><p>Life ${d.life||1}, day ${d.day||1}, size ${(d.size||0)+1}.</p>${note}<div class="row"><button class="go" data-a="close">Play</button></div>`)}
+async function restore(f){if(!f)return;waitSheet('Loading that save');for(let i=0;i<40&&GD.busy;i++)await wait(200);GD.busy=true;
+ try{if(!gdLive())throw Error('the Google sign-in ran out');const d=await within((async()=>(await gdBody(f.id)).json())());if(d?.v!=7)throw Error('that version could not be read');
+  const mine=pack();mine.dev=DEVICE;let pic=null;try{pic=shot()}catch(e){}keepCopy();d.at=Date.now();d.linked=1;useSave(d);GD.sig='';GD.play=d.play||0;loadedSheet(d);
+  /* the game is already back; the backups go up behind it */
+  try{await within(gdSnap(mine,pic),40000);await within((async()=>gdWrite(await gdFind()))(),40000);GD.err=''}catch(e){GD.err=e.message||'could not reach Drive';toast('Loaded. Drive did not update: '+GD.err)}}
+ catch(e){sheet(`<h2>That did not load</h2><p>${esc(e.message||'could not reach Drive')}. Your game has not changed.</p><div class="row">${gdLive()?'<button class="go" data-a="hist">Try again</button>':'<button class="go" data-a="gd">Reconnect Google Drive</button>'}<button data-a="bkback">Back</button></div>`,dead)}
+ GD.busy=false;gdChip()}
 const NOCLOUD='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 9.2 4.4 4.4 0 0 0 7 18z"/><path d="M3 3l18 18" stroke="#ff8a8f" stroke-width="2.6"/></svg>';
 function gdChip(){if(!HOSTED)return;let c=$('#gdchip');if(!c){c=document.createElement('button');c.id='gdchip';c.innerHTML=NOCLOUD;c.onclick=gdConnect;$('#rt').prepend(c)}
  c.hidden=GD.on&&gdLive()&&!GD.err&&navigator.onLine!==false;c.setAttribute('aria-label',GD.on?'Not saving to Google Drive. Tap to reconnect':'Google Drive not connected. Tap to connect')}
