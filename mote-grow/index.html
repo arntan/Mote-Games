@@ -1447,7 +1447,8 @@ function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||s
  if(P.air){if(ny>=18&&P.vy>0){P.air=false;P.vy*=.55;splash()}}else ny=max(ny,18);
  if(P.tube||inside()||P.ride||P.entering||FL)P.air=false;
  /* the wall opens for you, and only you */
- if(P.tube){tubeStep(dt,sx,sy);const t=P.tube;if(t){t.tr??=[];const q=t.tr[t.tr.length-1];if(!q||dist(P.x,P.y,...q)>6){t.tr.push([P.x,P.y]);if(t.tr.length>140)t.tr.shift()}}}else if(P.entering)climbStep(dt);else if(P.ride)rideStep(dt);else if(FL)tossStep(dt);else if(RX?.ph=='thrash'||RX?.ph=='grab'){}else swimTo(nx,ny,dt);const was=P.in;P.in=P.tube?-1:nestAt(P.x,P.y);autoTube(was);layTick();
+ const held=FL||RX?.ph=='thrash'||RX?.ph=='grab';if(held){P.tube=null;P.entering=null;P.ride=null}
+ if(P.tube){tubeStep(dt,sx,sy);const t=P.tube;if(t){t.tr??=[];const q=t.tr[t.tr.length-1];if(!q||dist(P.x,P.y,...q)>6){t.tr.push([P.x,P.y]);if(t.tr.length>140)t.tr.shift()}}}else if(P.entering)climbStep(dt);else if(P.ride)rideStep(dt);else if(FL)tossStep(dt);else if(RX?.ph=='thrash'||RX?.ph=='grab'){}else swimTo(nx,ny,dt);const was=P.in;P.in=P.tube?-1:nestAt(P.x,P.y);if(!held)autoTube(was);layTick();
  if(hypot(P.vx,P.vy)>12){const d=norm(atan2(P.vy,P.vx)-P.a);if(abs(d)>.04)P.spin=Math.sign(d);P.a+=d*min(1,dt*8*waterTurn())*(P.stiff>0?.12:1)*(Math.sign(d)==P.dragDir?1-.92*P.drag:1)}
  moveLimbs(dt);propSpikes();shooting(dt);moveSack(dt);
  /* healing is slow; a body burns energy all the time */
