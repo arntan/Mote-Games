@@ -1386,7 +1386,7 @@ function rapTurn(back){rapGoto('turn');RX.back=back;RX.flipped=0}
    or half of what is left if you were already below that. The later swipes of one flurry add nothing then */
 function rapHurtMe(raw,more){const M=hpMax();let dmg=armour(raw,.1);if(rapDocile()){dmg=S.hp>M*.5+.5?min(dmg,S.hp-M*.5):more?0:S.hp*.5;if(RX)RX.mercy=3}hitHp(dmg);S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){RX=null;FL=null;die();return false}return true}
 /* the three things it does, each with its own tell */
-const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7},jump:{wind:.45,hit:.6,rest:.25},flurry:{wind:.42,hit:1.9,rest:.9},stomp:{wind:1.8,hit:.16,rest:.6},pounce:{wind:1.8,hit:1.1,rest:1.5},tail:{wind:.9,hit:1.15,rest:1.2},spin:{wind:1.4,hit:.9,rest:1.2}};
+const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7},jump:{wind:.45,hit:.6,rest:.25},flurry:{wind:.42,hit:1.9,rest:.9},stomp:{wind:1.8,hit:.16,rest:1.5},pounce:{wind:1.8,hit:1.1,rest:1.5},tail:{wind:.9,hit:1.15,rest:1.2},spin:{wind:1.4,hit:.9,rest:1.2}};
 function rapAttack(k){const R=RX;rapGoto('wind');R.swipes=R.landed=R.landedTurn=0;R.atk=k;if(k=='pounce'){R.farAt=time;rapRoar();note(1900,.3,.14,'sine',2600);R.px=P.x;R.py=min(P.y,baseY(P.x)-40)}R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
 const rapDen=n=>{if(!n||n.b<1)return false;const b=nestBounds(n);return b.cx-b.w/2<RAPOUT&&b.cx>GUARD&&b.cy-b.h/2<baseY(b.cx)+rapDepth(b.cx)+100};
 /* it takes up a place beside the nest and goes at the nearest stretch of wall, rearing back before every blow */
@@ -1413,7 +1413,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
  /* shoved along by the claws */
  if(R.kb){const d=R.kb*dt;P.x+=d;for(const q of P.trail)q.x+=d;P.y=min(P.y,floorY(P.x)-rad());R.kb*=Math.exp(-6*dt);if(abs(R.kb)<20)R.kb=0}
  const close=!FL&&!hidden&&!out&&abs(P.x-(R.x+R.dir*70))<STOMPR+40&&P.y>baseY(R.x)-420&&P.y<baseY(R.x)+(R.sink||0)+330;R.hug=R.atk=='stomp'&&(R.ph=='wind'||R.ph=='strike')?0:clamp((R.hug||0)+(close?dt:-dt*.7),0,2);
- if(R.hug>(rage>1?.55:.9)&&['stalk','rest','look','notice','turn'].includes(R.ph)){R.hug=R.twice=0;rapAttack('stomp');return}
+ if(R.hug>(rage>1?1.1:1.5)&&['stalk','rest','look','notice','turn'].includes(R.ph)){R.hug=R.twice=0;rapAttack('stomp');return}
  /* hang about its body, front or back, and it spins to clear you out */
  const under_=!FL&&!hidden&&!out&&abs(P.x-R.x)<SPINR&&P.y>baseY(R.x)-560&&P.y<baseY(R.x)+(R.sink||0)+330;R.torso=R.atk=='spin'&&(R.ph=='wind'||R.ph=='strike')?0:clamp((R.torso||0)+(under_?dt:-dt*.5),0,4);
  if(R.torso>(rage>1?2:2.8)&&['stalk','rest','look','notice','turn'].includes(R.ph)){R.torso=R.hug=0;rapAttack('spin');note(90,1.3,.2,'sawtooth',420);return}
@@ -1452,7 +1452,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
   walk(rapDocile()?RAPWALK*.8:RAPWALK);return}
  if(R.ph=='look'){aim(430,-650,6);R.open=.12;if(sees){R.peek=1;R.react=.5;rapGoto('stalk')}else if(R.t>PEEK)rapGoto('stalk');return}
  if(R.ph=='turn'){aim(380,-420,8);R.open=.2;if(!R.flipped&&R.t>=TURN/2){R.flipped=1;R.x+=R.dir*RAPPIVOT*2*RS;R.dir*=-1}if(R.t>=TURN){R.peek=0;rapGoto(R.back||'stalk')}return}
- if(R.ph=='wind'){if(rapDocile())R.t-=dt/3;const k=ATK[R.atk],w=min(1,R.t/k.wind);
+ if(R.ph=='wind'){if(rapDocile())R.t-=dt/3;const k=ATK[R.atk],w=clamp(R.t/k.wind,0,1);
   if(R.atk=='lunge'){ease0('crouch',1,7);aim(240,-800,7);R.open=w}
   else if(R.atk=='flurry'){ease0('crouch',.5,7);aim(480,-560,7);R.open=w*.6}
   else if(R.atk=='pounce'){ease0('crouch',1.35,6);aim(260,-520,6);R.open=w;if(w>.6)shake=max(shake,.12)}
@@ -1478,7 +1478,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
   if(R.atk=='stomp'){R.stamp=1-e;R.open=.6;if(v>=1){const fx=stompAt()[0],fy=baseY(fx);let hit=0;shake=1.3;note(48,.45,.3,'sine',24);navigator.vibrate?.(120);for(let i=0;i<36;i++)pop(fx+random()*800-400,fy-random()*50,2,i%3?SAND.dust:'#fff',320);crater(fx);
     const c=stompAt();if(!FL&&!hidden&&dist(P.x,P.y,c[0],c[1])<STOMPR+rad()){hit=1;if(!rapHurtMe(RAPDMG.stomp))return;fling(P.x+(Math.sign(P.x-fx)||R.dir)*1100,1.1,420,'The stomp threw you off!')}
     /* properly angry, a miss is followed at once by another */
-    if(!hit&&!R.twice&&!rapDocile()){R.twice=1;rapGoto('wind');R.t=.4}else{R.ph='rest';R.t=0}}return}
+    if(!hit&&!R.twice&&!rapDocile()){R.twice=1;rapGoto('wind');R.t=-.7}/* a beat to get clear before the second one winds up */else{R.ph='rest';R.t=0}}return}
   if(R.atk=='flurry'){/* a charge behind ten swipes; it comes round after you once, and keeps coming */
    if(!R.landedTurn&&(P.x-R.x)*R.dir<-140&&v<.75){R.dir*=-1;R.landedTurn=1}
    R.x=clamp(R.x+R.dir*720*dt,GUARD+200,RAPREACH+300);R.step+=dt*12;R.walk=1;R.open=.5;ease0('crouch',.4,8);aim(520,-470,8);stomp();
@@ -1654,7 +1654,7 @@ if(R.ph=='roar'&&R.t>.6){g.save();g.font='800 190px Rubik,sans-serif';g.textAlig
   else{const v=R.t/ATK.tail.hit,tip=R.tail&&R.tail[R.tail.length-1],tr_=R.trace||(R.trace=[]);if(tip&&v>.35&&v<.8)tr_.push([tip[0],tip[1]]);while(tr_.length>9||tr_.length&&v>=.8)tr_.shift();
    if(tr_.length>1){g.lineJoin='round';g.strokeStyle='#fff';for(const[lw,al,n]of[[34,.35,0],[15,.7,tr_.length>>1]]){g.globalAlpha=al;g.lineWidth=lw;g.beginPath();tr_.slice(n).forEach((q,i)=>g[i?'lineTo':'moveTo'](...q));g.stroke()}}}g.restore()}
  /* where the stomp will land, filling up as the foot gets ready to come down */
- if((R.atk=='stomp'||R.atk=='spin')&&(R.ph=='wind'||R.ph=='strike')){const whirl=R.atk=='spin',[cx,cy]=whirl?whirlAt():stompAt(),Q=whirl?SPINR:STOMPR,w=R.ph=='strike'?1:min(1,R.t/ATK[R.atk].wind),ring=r=>{g.beginPath();g.arc(cx,cy,r,0,T)};g.save();
+ if((R.atk=='stomp'||R.atk=='spin')&&(R.ph=='wind'||R.ph=='strike')){const whirl=R.atk=='spin',[cx,cy]=whirl?whirlAt():stompAt(),Q=whirl?SPINR:STOMPR,w=R.ph=='strike'?1:clamp(R.t/ATK[R.atk].wind,0,1),ring=r=>{g.beginPath();g.arc(cx,cy,r,0,T)};g.save();
   g.fillStyle='rgba(255,40,60,.16)';ring(Q);g.fill();g.fillStyle=`rgba(255,40,60,${w>.8&&floor(time*16)%2?.5:.28})`;ring(Q*w);g.fill();
   for(const[lw,c]of[[18,INK],[10,'#ff3b5c']]){g.lineWidth=lw;g.strokeStyle=c;g.setLineDash([46,30]);ring(Q);g.stroke()}g.setLineDash([]);
   g.font='800 76px Rubik,sans-serif';g.textAlign='center';g.lineWidth=16;g.strokeStyle=INK;g.fillStyle='#fff';g.strokeText(whirl?'SPIN':'STOMP',cx,cy+Q-60);g.fillText(whirl?'SPIN':'STOMP',cx,cy+Q-60);if(whirl&&R.ph=='strike'){g.lineWidth=26;g.strokeStyle='rgba(255,255,255,.8)';for(let i=0;i<3;i++){const q=R.t*14*R.dir+i*T/3;g.beginPath();g.ellipse(cx,cy+i*50-40,Q*.85,110,0,q,q+1.7);g.stroke()}}g.restore()}
@@ -3035,8 +3035,8 @@ function adminSwap(){const K=KEY+'-admin';try{
   Object.assign(d,{admin:1,lcUsed:0,iv:0,calm:0,size:max(d.size||0,8),mouth:{t:6,i:8,g:8,h:18},gut:{p:6,f:6,c:6},armor:{t:'shell',lv:5,wear:0},stomach:6,pskin:5,ptether:5,plan:[],carry:{p:200,f:200,c:200},carcass:null,rapHurt:1600,rapDead:0,rapN:1,rapAt:0});
   if(d.mouth2)d.mouth2={t:6,i:8,g:8,h:18};for(const n of d.nests)n.store={...big};
   for(const l of d.limbs){l.t=max(l.t||0,13);l.ah=(l.ad||[]).map((_,j)=>max(l.ah?.[j]||0,14));l.k=0;l.wr=[];delete l.hp}
-  /* built for speed: no plating to drag, and four big paddles */
-  delete d.armor;const limb=(k,o,len,x)=>({d:k,a:o,s:Array(len).fill(o),t:14,e:0,k:0,ad:[],...x});
+  /* built for speed with four big paddles, and the best shell plating */
+  d.armor={t:'shell',lv:5,wear:0};const limb=(k,o,len,x)=>({d:k,a:o,s:Array(len).fill(o),t:14,e:0,k:0,ad:[],...x});
   d.limbs=[...[-1.15,-.45,.45,1.15].map(o=>limb('paddle',Math.PI+o,8,{sm:5})),limb('tentacle',-.6,8,{ad:['shooter'],ah:[14]}),limb('tentacle',.6,8,{ad:['pincer'],ah:[14]})];
   RX=FL=null;useSave(d);S.hp=hpMax();S.cal=calMax();P.x=-7750;P.y=baseY(P.x)-120;for(const q of P.trail){q.x=P.x;q.y=P.y}rapWait=3;save();toast('Test fighter. The raptor is toward the shore.',1)}catch(e){toast('Could not switch: '+e.message)}}
 function useSave(d){try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-backup',old)}catch(e){}close();on=false;dead=false;started=false;start(d);save()}
