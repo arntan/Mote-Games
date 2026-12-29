@@ -1294,9 +1294,8 @@ let RX=null,rapWait=0,shT=0,lowBeat=0;
 const RAPBITE=850,RAPDMG={nip:650,grab:700,kick:750,claw:100,tail:900,stomp:800,pounce:500,spin:700},rapDocile=()=>rapLeft()>RAPHP*.9,RAPHP=12000,rapLeft=()=>RAPHP-(S.rapHurt||0);
 /* what of yours is touching it, and rocks that have found it */
 /* its hide turns shells and soft limbs aside: only spikes get through */
-/* hide: the head is hardness 10, the underbelly 12, everything else 15. Every level your weapon is short takes a tenth off;
-   level with it or up to five over does full damage, and each further five adds a tenth */
-const hideMult=(L,H)=>L<H?max(0,1-(H-L)*.1):1+.1*max(0,floor((L-H-1)/5));
+/* hide: the head is hardness 10, the underbelly 12, everything else 15 */
+/* short of its hardness you lose damage in proportion, and at double your own you do nothing at all */const hideMult=(L,H)=>L<H?max(0,2-H/L):1+.1*max(0,floor((L-H-1)/5));
 function rapStruck(){if(RX.ph=='thrash'){RX.hit=0;return}const R=RX,[hx,hy]=rapHead(),torso=rapAt(R.x+40,-105),legs=[[R.x-20,40,60],[R.x+70,40,60],[R.x+30,140,55]].map(([a,b,r])=>[...rapAt(a,b),r*RS]);
  const hide=(p,pad)=>{const x=p[0],y=p[1],in_=(a,b,r)=>dist(x,y,a,b)<r+pad;
   if(in_(hx+R.dir*25*RS,hy,70*RS))return 10;
@@ -1313,7 +1312,7 @@ function rapStruck(){if(RX.ph=='thrash'){RX.hit=0;return}const R=RX,[hx,hy]=rapH
  if((R.nipCd||0)<time){let used=0;const m=mouthPts().find(m=>hide(m,mouthR()));if(m){used=1;strike(m,hide(m,mouthR()),tooth('h'),biteDmg())}
   for(const l of S.limbs){if(!l.w||l.rest||l.d=='thorn'||!healthy(l))continue;const j=(l.ad||[]).indexOf('pincer');if(j<0)continue;const p=l.w.find(p=>hide(p,14));if(p){used=1;strike(p,hide(p,14),adHard(l,j),biteDmg());break}}
   if(used)R.nipCd=time+.4}
- if(weak&&(R.pinged||0)<time){R.pinged=time+2.5;float(weak.p[0],weak.p[1]-20,weak.m>0?`Hide ${weak.H}, yours ${weak.L}: ${round(weak.m*100)}%`:`Too hard! Needs more than ${weak.H-10}`,'#d8cf8e');if(!(weak.m>0))pop(weak.p[0],weak.p[1],4,'#d8cf8e',120)}
+ if(weak&&(R.pinged||0)<time){R.pinged=time+2.5;float(weak.p[0],weak.p[1]-20,weak.m>0?`Hide ${weak.H}, yours ${weak.L}: ${round(weak.m*100)}%`:`Too hard! Needs more than ${floor(weak.H/2)}`,'#d8cf8e');if(!(weak.m>0))pop(weak.p[0],weak.p[1],4,'#d8cf8e',120)}
  if(!dmg)return;S.rapHurt=(S.rapHurt||0)+dmg;R.hit=.18;shake=max(shake,.2);navigator.vibrate?.(25);if(!(R.feel>0)&&(P.x-R.x)*R.dir<-150)R.react=.5;R.feel=1.6;R.struckAt=time;pop(at[0],at[1],6,'#ff8f8f',120);note(160,.07,.07,'square',90);if(R.ph=='prowl')rapWake();if(rapLeft()<=0)rapFall()}
 function rapFall(){const R=RX;S.rapDead=1;S.carcass={x:clamp(R.x,GUARD+400,RAPREACH),p:50000,c:25000,dir:R.dir};rapRoar();shake=1.2;for(let i=0;i<40;i++)pop(R.x+random()*500-250,baseY(R.x)-random()*120,2,i%3?SAND.dust:'#fff',260);RX=null;rapWait=8;toast('You brought down the raptor! Its carcass holds 50,000 protein and 25,000 calcium. Eat from it until it is picked clean.',1);save()}
 /* what is left of it stays where it fell, in the save, until it has all been eaten */
