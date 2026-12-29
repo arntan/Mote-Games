@@ -1378,9 +1378,14 @@ function enterTube(q){if(!q||S.lay)return;for(const l of S.limbs){carry.delete(l
 function enterFrom(a,toward){const{hub,adj,pt}=network(),h=hub[a],l=adj[h];if(!l.length)return;closeWork();
  const path=toward!=null&&tubePath(a,toward),near=v=>dist(P.x,P.y,...pt[v]),v=(path&&l.find(([v])=>pt[v]==path[1])?.[0])??l.reduce((x,[y])=>near(y)<near(x)?y:x,l[0][0]),nx=adj[v].find(([w])=>!hub.includes(w));
  enterTube(nx?{u:v,v:nx[0],t:0}:{u:h,v,t:l[0][1]})}
-/* reach a tube's mouth heading in and you glide straight into the nest */
-function atMouth(sx,sy){const n=hypot(sx,sy);if(n<.3)return false;const q=P.tube;for(const r of S.routes||[]){const p=shown(r);for(const[e,i]of[[p[0],r.a],[p[p.length-1],r.b]]){const nest=S.nests[i];if(!e||!nest||nest.b<1||dist(q.bx??P.x,q.by??P.y,...e)>18||!inRooms(e,nest,8))continue;
-  const c=rooms(nest).reduce((a,b)=>abs(dist(...e,a.x,a.y)-a.R)<abs(dist(...e,b.x,b.y)-b.R)?a:b),d=dist(...e,c.x,c.y)||1;if((sx*(c.x-e[0])+sy*(c.y-e[1]))/(n*d)>.35){P.tube=null;P.noTube=time+.6;P.vx=(c.x-e[0])/d*speed();P.vy=(c.y-e[1])/d*speed();P.a=atan2(P.vy,P.vx);return true}}}return false}
+/* arrive at any nest and you are out of the tube: at a mouth, or where a tube runs on through the nest */
+function atMouth(sx,sy){const q=P.tube,x=q.bx??P.x,y=q.by??P.y,n=hypot(sx,sy);let mouth=null,md=1e9,inner=null,near=false;
+ for(const r of S.routes||[]){const p=shown(r);for(const[e,i]of[[p[0],r.a],[p[p.length-1],r.b]]){const nest=S.nests[i];if(!e||!nest||nest.b<1||!inRooms(e,nest,8))continue;const d=dist(x,y,...e);if(d<md){md=d;mouth={e,nest}}}}
+ for(const nest of S.nests){if(nest.b<1)continue;for(const c of rooms(nest)){const d=dist(x,y,c.x,c.y);if(d<c.R-12)inner=c;if(d<c.R+30)near=true}}
+ /* armed once you have got clear, so setting off does not put you straight back */
+ if(md>45)q.armed=1;if(!near)q.out=1;
+ let c=null;if(q.out&&inner)c=inner;else if(mouth&&md<22){const m=rooms(mouth.nest).reduce((a,b)=>abs(dist(...mouth.e,a.x,a.y)-a.R)<abs(dist(...mouth.e,b.x,b.y)-b.R)?a:b),d=dist(...mouth.e,m.x,m.y)||1;if(q.armed||n>.3&&(sx*(m.x-mouth.e[0])+sy*(m.y-mouth.e[1]))/(n*d)>.35)c=m}
+ if(!c)return false;const d=dist(P.x,P.y,c.x,c.y)||1;P.tube=null;P.noTube=time+.6;P.vx=(c.x-P.x)/d*speed()*1.3;P.vy=(c.y-P.y)/d*speed()*1.3;P.a=atan2(P.vy,P.vx);return true}
 /* the tube stretches round whatever you are carrying through it */
 function myBulk(){const a=[[P.x,P.y,rad()+7]];for(const l of S.limbs){if(!l.w||l.on)continue;const r=l.d=='paddle'?16+8*mult(l):l.d=='thorn'?15:l.d=='fin'?24:14;l.w.forEach((p,i)=>a.push([p[0],p[1],i==l.w.length-1?r+6:r]))}
  if(sackR()){const q=sackPos();a.push([q.x,q.y,sackR()+5])}return a}
