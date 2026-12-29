@@ -1230,7 +1230,7 @@ let RX=null,rapWait=0,shT=0,lowBeat=0;
 /* its bite is absurd: the first one in a minute is capped, the rest are not. Its hide can be worn through, slowly */
 const RAPBITE=1500,RAPHP=6000,rapLeft=()=>RAPHP-(S.rapHurt||0);
 /* what of yours is touching it, and rocks that have found it */
-function rapStruck(){const R=RX,[hx,hy]=rapHead(),zones=[[hx+25*RS,hy,70*RS],...[[R.x+40,-105,120],[R.x-20,40,60],[R.x+70,40,60],[R.x+30,140,55]].map(([a,b,r])=>[...rapAt(a,b),r*RS])],on=(x,y)=>zones.some(([a,b,r])=>dist(x,y,a,b)<r);let dmg=0,at=null;
+function rapStruck(){if(RX.ph=='thrash'){RX.hit=0;return}const R=RX,[hx,hy]=rapHead(),zones=[[hx+25*RS,hy,70*RS],...[[R.x+40,-105,120],[R.x-20,40,60],[R.x+70,40,60],[R.x+30,140,55]].map(([a,b,r])=>[...rapAt(a,b),r*RS])],on=(x,y)=>zones.some(([a,b,r])=>dist(x,y,a,b)<r);let dmg=0,at=null;
  for(const q of shots)if(q.l>0&&on(q.x,q.y)){dmg+=q.d;at=[q.x,q.y];q.l=0}
  for(const l of S.limbs){if(!l.w||l.rest||!healthy(l)||(l.rapCd||0)>time)continue;const p=l.w.find(p=>on(p[0],p[1]));if(p){l.rapCd=time+.45;dmg+=power(l)*(l.d=='thorn'?2:1);at=p}}
  if(!dmg)return;S.rapHurt=(S.rapHurt||0)+dmg;R.hit=.12;pop(at[0],at[1],6,'#ff8f8f',120);note(160,.07,.07,'square',90);if(rapLeft()<=0)rapFall()}
@@ -1290,7 +1290,7 @@ function tossStep(dt){const R=RX,u=min(1,R.t/R.dur),k=u*u*(3-2*u),x=R.from[0]+(R
  P.x=x;P.y=y;P.vx=P.vy=0;P.inv=2.5;P.a+=dt*14;P.trail.forEach(q=>{q.x=x;q.y=y});for(const l of S.limbs){for(const p of l.w||[]){p[0]+=dx;p[1]+=dy}l.pw=null}
  if(u>=1){P.a=0;pop(x,y,30,'#fff',160);shake=.5;note(120,.3,.12,'sine',50);RX=null;toast(R.first?'It flung you clear. There is a nest close by.':'It flung you back into the water.');rapWait=8;save()}}
 /* the beast itself, drawn feet in the shallows */
-function raptorDraw(){if(!RX)return;const R=RX,x=R.x,foot=floorY(x)-4,hx=x+R.hx/RS,hy=foot+(R.hy-foot)/RS,hipY=-90,sw=sin(R.step)*(R.ph=='chase'||R.ph=='leave'?1:0),skin=R.hit>0?'#fff':R.mad?'#8a4b3a':'#5f8f4e',dark=R.mad?'#6b3528':'#46703b',belly=R.mad?'#d9a48a':'#d8cf8e';
+function raptorDraw(){if(!RX)return;const R=RX,x=R.x,foot=floorY(x)-4,hx=x+R.hx/RS,hy=foot+(R.hy-foot)/RS,hipY=-90,sw=sin(R.step)*(R.ph=='chase'||R.ph=='leave'?1:0),skin=R.hit>0?(R.mad?'#b5705c':'#85b56f'):R.mad?'#8a4b3a':'#5f8f4e',dark=R.mad?'#6b3528':'#46703b',belly=R.mad?'#d9a48a':'#d8cf8e';
  g.save();g.translate(0,-(R.lift||0));g.translate(x,foot);g.scale(RS,RS);g.translate(-x,-foot);g.lineJoin=g.lineCap='round';g.globalAlpha=R.ph=='leave'?clamp(3.5-R.t,0,1):1;
  const path=(pts,fill)=>{g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.closePath();g.fillStyle=fill;g.fill();g.lineWidth=7;g.strokeStyle=INK;g.stroke()};
  const limb=(pts,w,col)=>{for(const[c,t]of[[INK,w+12],[col,w]]){g.strokeStyle=c;g.lineWidth=t;g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.stroke()}};
