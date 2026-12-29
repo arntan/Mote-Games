@@ -2318,7 +2318,7 @@ const Cap=t=>t[0].toUpperCase()+t.slice(1);
 function mouthBox(){const btn=(a,name,lv,cost,o)=>`<button data-a="${a}"${o?' disabled':''}><b>${name} ${lv}</b><span>${o?'▲ '+round(progress(o)*100)+'%':miniCost(cost)}</span></button>`;
  const four=(a,m,pend)=>btn(a+':t','Jaws',m.t,mouthUp(m),pend('t'))+[['i','Incisors'],['g','Grinders'],['h','Crushers']].map(([k,n])=>btn(a+':'+k,n,tooth(k,m),teethUp(k,m),pend(k))).join('');
  const box=(name,m,ups,extra='')=>`<div class="upart"><span class="pn">${name} <small>${biteRate(m).toFixed(1)} a second, bites ${biteDmg(m)} · ${cps(mouthCal(m))} cal/s</small></span><div class="ups">${ups}</div>${extra}</div>`;
- let h='<p id="w-say"><b>Mouths</b> Jaws swallow faster. Incisors suit protein, grinders fibre, crushers calcium and hard shells.</p>'+box(S.m2!=null?'First mouth':'Mouth',S.mouth,four('mouth:1',S.mouth,k=>k=='t'?pending('mup'):pending('tup',undefined,k)));
+ let h='<p id="w-say"><b>Mouths</b> Jaws swallow faster. Incisors suit protein, grinders fibre, crushers calcium, hard shells and harder rock and soil.</p>'+box(S.m2!=null?'First mouth':'Mouth',S.mouth,four('mouth:1',S.mouth,k=>k=='t'?pending('mup'):pending('tup',undefined,k)));
  if(S.m2!=null){const m=S.mouth2||S.mouth,was=S.m2;S.m2=null;const costs=['meat','shell'].map(d=>[d,limbCost(d,NEWSEG)]);S.m2=was;
   h+=box(`${Cap(extraMouth())} mouth`,m,four('mouth:m2',m,k=>k=='t'?pending('mup2'):pending('tup2',undefined,k)),`<p>Grow it out on a new arm. It keeps these teeth.</p><div class="ups">${costs.map(([d,c])=>`<button data-a="mouth:out:${d}"><b>${DES[d].n}</b><span>${miniCost(c)}</span></button>`).join('')}</div>`)}
  S.limbs.forEach((l,ix)=>{if(!isArm(l))return;(l.ad||[]).forEach((k,j)=>{if(k!='mouth')return;const m=l.mm?.[j]||BABY,reach=(S.plan||[]).find(q=>q.job.t=='adup'&&q.job.id===l.id&&l.id&&q.job.k===j);
@@ -2564,7 +2564,7 @@ function buyInfo(b){const[a,k,j]=buyId(b.dataset.a),p=(b.dataset.a||'').split(':
   :a=='adhd'?(ad=='pincer'?'Harder: bites hurt it less.':'More HP: survives more damage.')
   :a=='tsp'?(k=='side'?'A spike on each side of the tentacle. Stabs on contact.':'A spike on the tentacle. Stabs on contact.'):a=='tipspike'?'A spike on this arm. Stabs on contact.'
   :a=='ad'?(k=='pincer'?ADD.pincer.d:k=='mouth'?'An extra mouth that eats what the arm reaches.':k=='shooter'?'Shoots rocks from your supply.':'Lights the dark around you.')
-  :a=='mouth'?(k=='out'?'Moves this mouth out to a new arm. It keeps its teeth.':{t:'Jaws swallow faster and bite harder.',i:'Incisors eat protein faster.',g:'Grinders eat fibre faster.',h:'Crushers eat calcium faster and crack shells.'}[j]||'')
+  :a=='mouth'?(k=='out'?'Moves this mouth out to a new arm. It keeps its teeth.':{t:'Jaws swallow faster and bite harder.',i:'Incisors eat protein faster.',g:'Grinders eat fibre faster.',h:`Crushers eat calcium faster, crack shells and bite harder rock and soil. Each level adds 1 hardness (your best now: ${hardest()}). The shore soil needs 10.`}[j]||'')
   :a=='ftup'?'Jump straight from this nest to any nest joined by tube.':a=='tubespd'?`Travel through your tubes ${b.querySelector('small')?.textContent}.`:b.querySelector('em')?.textContent||'';
  const cost=[...b.querySelectorAll('s[data-n]')].map(x=>[x.dataset.q,+x.dataset.n]);return{name,d,cost}}
 function showInfo(b){const{name,d,cost}=buyInfo(b),short=cost.map(([q,n])=>[q,ceil(n-stockFor(q,b.dataset.a))]).filter(x=>x[1]>0);let t=$('#info');if(!t){t=document.createElement('div');t.id='info';t.setAttribute('role','status');document.body.append(t)}
