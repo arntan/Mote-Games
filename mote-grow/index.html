@@ -1240,7 +1240,7 @@ function shallowTick(dt){if(P.x>=SHALLOW+600)return;crit=crit.filter(c=>!(c.x<SH
  if((shT-=dt)>0)return;shT=.8;const v=view(),n=k=>crit.filter(c=>c.k==k).length;
  for(const[k,max_,group]of[['anchovy',14,6],['shrimp',4,1],['seahorse',3,1],['starfish',3,1],['snail',2,1],['hermit',2,1]]){if(n(k)>=max_)continue;const x=P.x+(random()<.5?-1:1)*(v*.6+random()*220);if(x<SHORE+40||x>SHALLOW)continue;const y=40+random()*max(10,floorY(x)-90);for(let i=0;i<group;i++)spawnCrit(k,x+(i?random()*70-35:0),y+(i?random()*40-20:0),1)}}
 const rapHead=()=>[RX.x+RX.hx,RX.hy];
-function rapStart(){const first=!S.rapN,mad=!first&&Date.now()-(S.rapAt||0)<60000;RX={ph:'roar',t:0,first,mad,x:P.x-(first?2400:1900),lift:0,hx:450,hy:-600,open:0,step:0,len:first?3:1.2};S.st=stMax();P.winded=false}
+function rapStart(){keepCopy('Before the raptor');const first=!S.rapN,mad=!first&&Date.now()-(S.rapAt||0)<60000;RX={ph:'roar',t:0,first,mad,x:P.x-(first?2400:1900),lift:0,hx:450,hy:-600,open:0,step:0,len:first?3:1.2};S.st=stMax();P.winded=false}
 function rapRoar(){shake=max(shake,.7);[95,70,55].forEach((f,i)=>setTimeout(()=>note(f,.7,.16,'sawtooth',f*.6),i*110));navigator.vibrate?.([80,40,160])}
 function rapTick(dt){shallowTick(dt);if(!RX){if((rapWait-=dt)<0&&!S.rapDead&&started&&!dead&&!ws&&!dc&&P.x<RAPTRIG&&!inside()&&!P.tube&&!P.entering&&!P.ride)rapStart();return}
  const R=RX;R.t+=dt;
@@ -1688,8 +1688,8 @@ function makeBaby(nest){const b={nest,ready:0,limb:null,gut:{p:min(1,S.gut.p),f:
  if(l){const n=max(2,ceil(healthy(l)/2));b.limb={d:l.d,a:l.a,s:l.s.slice(0,n),t:max(0,l.t-1),e:max(0,(l.e||0)-1),k:0,ad:[]}}return b}
 function die(){if(dead)return;RX=null;dead=true;delete S.lay;P.ride=null;P.tube=null;P.entering=null;S.hp=0;stick=null;pop(P.x,P.y,60,'#fff',240);spill(sackFood(),P.x,P.y);S.carry=zero();S.pouch=zero();S.res=zero();S.rk=S.haul=0;note(300,1.2,.1,'triangle',40);flash(60);
  S.limbs=[];S.size=0;S.armor=null;S.suck=0;S.resist=0;S.regen=0;S.eyes=0;S.brain=0;S.zoom=1;save();setTimeout(deathSheet,1400)}
-function deathSheet(){const bs=S.babies;if(!bs.length)return sheet(`<h2>Your line has ended</h2><p>There was no baby left to carry on. You lasted ${S.day} ${S.day>1?'days':'day'}, over ${S.life} ${S.life>1?'lives':'life'}.</p><div class="row"><button class="go" data-a="reset">Start a new line</button></div>`,true);
- sheet(`<h2>You died</h2><p>That body is gone. Your nests and stored food remain. Choose who you become.</p>`+bs.map((b,i)=>`<button class="card" data-baby="${i}"><b>${b.ready?'Hatchling':'Egg, hatching early'}</b><span>Born with one flipper${partText(b)?', '+partText(b):''}. ${esc(nestName(b.nest))}.</span></button>`).join(''),true)}
+function deathSheet(){const bs=S.babies;if(!bs.length)return sheet(`<h2>Your line has ended</h2><p>There was no baby left to carry on. You lasted ${S.day} ${S.day>1?'days':'day'}, over ${S.life} ${S.life>1?'lives':'life'}.</p><div class="row"><button class="go" data-a="reset">Start a new line</button></div><div class="row"><button data-a="bk">Load an older save</button></div>`,true);
+ sheet(`<h2>You died</h2><p>That body is gone. Your nests and stored food remain. Choose who you become.</p>`+bs.map((b,i)=>`<button class="card" data-baby="${i}"><b>${b.ready?'Hatchling':'Egg, hatching early'}</b><span>Born with one flipper${partText(b)?', '+partText(b):''}. ${esc(nestName(b.nest))}.</span></button>`).join('')+'<div class="row"><button data-a="bk">Load an older save</button></div>',true)}
 function become(i){const b=S.babies.splice(i,1)[0],n=S.nests[b.nest];S.life++;S.m2=null;delete S.mouth2;S.plan=[];S.reshape=0;setTimeout(()=>{fixSlots()},0);S.size=b.size||0;S.hp=hpMax();S.cal=calMax();S.st=stMax();S.gut={...(b.gut||{p:1,f:1,c:1})};S.gut.c=max(1,S.gut.c||0);S.home=b.nest;S.limbs=[...flipper(),...(b.limb?[{...b.limb}]:[])];S.shape={f:1,b:1,w:1};S.mouth={t:1,h:1};S.carry=zero();S.pouch=zero();S.x=n.x;S.y=n.y;enter();if(S.t>=DAY)dawn();close()}
 
 /* ---------- Nests ---------- */
@@ -2597,6 +2597,16 @@ async function gdWrite(f){S.linked=1;S.dev=DEVICE;save();const data=pack(),sig=J
  await gdPut(f.pic?.id,f.pic?{}:{name:'mote-latest.jpg',parents:[mote]},'image/jpeg',pic);
  GD.file=j.id;GD.seen=i.at;GD.sig=sig;GD.play=data.play||0;GD.at=Date.now();
  if(Date.now()-GD.snap>GD.every*1000){await gdSnap(data,pic);GD.snap=Date.now()}gdKeep()}finally{spin(false)}}
+/* older copies kept on this device: every few minutes of play, and just before the raptor */
+const BK=KEY+'-old',oldList=()=>{try{return JSON.parse(localStorage.getItem(BK))||[]}catch(e){return[]}};
+function keepCopy(why){if(!on||!started||!S||!P||dead)return;save();const L=[{at:Date.now(),why,s:pack()},...oldList()];
+ /* two raptor copies and six ordinary ones, so visits cannot push the rest out */
+ let r=0,o=0;const keep=L.filter(c=>c.why?++r<=2:++o<=6);while(keep.length){try{localStorage.setItem(BK,JSON.stringify(keep));return}catch(e){keep.pop()}}}
+setInterval(()=>{if(!document.hidden&&!paused)keepCopy()},180000);
+const backBtn='<div class="row"><button data-a="bkback">Back</button></div>';
+function olderSheet(){const L=oldList(),cards=L.map((c,i)=>verCard('loc'+i,`${c.why||'This device'}, size ${(c.s.size||0)+1}`,info(c.s),'')).join('');
+ sheet(`<h2>Load an older save</h2><p>${L.length?'Tap one to go back to it.':'No older copy on this device yet. One is kept every 3 minutes of play.'}</p>${cards}${HOSTED&&GD.on?'<button class="go" data-a="hist">Google Drive history</button>':''}${backBtn}`,dead)}
+function loadOld(i){const c=oldList()[i];if(!c)return;keepCopy();const d=c.s;d.at=Date.now();useSave(d);rapWait=8;toast('Went back to that save.',1);if(HOSTED&&GD.on){GD.sig='';gdSync()}}
 /* swap the running game for another save, keeping the old one as a backup */
 function useSave(d){try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-backup',old)}catch(e){}close();on=false;dead=false;started=false;start(d);save()}
 function took(d,at){d.linked=1;GD.seen=at;GD.sig=JSON.stringify({...d,at:0});GD.play=d.play||0;GD.at=Date.now();gdKeep();useSave(d)}
@@ -2627,11 +2637,11 @@ async function gdSync(say){if(clash&&!document.querySelector('[data-a=keepmine]'
   GD.err=''}catch(e){GD.err=e.message||'could not reach Drive';GD.dirs=null;if(say)toast('Drive: '+GD.err)}GD.busy=false;gdChip()}
 /* history list */
 let past=[];
-async function showHistory(){if(!gdLive())return gdConnect();sheet('<h2>History</h2><p>Loading…</p>');
+async function showHistory(){if(!gdLive())return gdConnect();sheet('<h2>History</h2><p>Loading…</p>',dead);
  try{const{hist}=await gdDirs();past=(await gdList(`'${hist}' in parents and mimeType='application/json'`)).sort((a,b)=>b.name.localeCompare(a.name));
   const pics=await Promise.all(past.map(f=>imgURL(f.appProperties?.pic).catch(()=>'')));
-  sheet(`<h2>History</h2><p>${past.length?'Tap one to go back to it. Your current game is added here first.':'Nothing yet. A version is kept about every 10 minutes of play.'}</p>${past.map((f,i)=>verCard('old'+i,i?'Earlier':'Newest',f.appProperties,pics[i])).join('')}<div class="row"><button data-a="close">Back</button></div>`)}
- catch(e){sheet(`<h2>History</h2><p>Could not load it: ${esc(e.message)}</p><div class="row"><button data-a="close">Back</button></div>`)}}
+  sheet(`<h2>History</h2><p>${past.length?'Tap one to go back to it. Your current game is added here first.':'Nothing yet. A version is kept about every 10 minutes of play.'}</p>${past.map((f,i)=>verCard('old'+i,i?'Earlier':'Newest',f.appProperties,pics[i])).join('')}${backBtn}`,dead)}
+ catch(e){sheet(`<h2>History</h2><p>Could not load it: ${esc(e.message)}</p>${backBtn}`,dead)}}
 async function restore(f){if(GD.busy)return;GD.busy=true;
  try{const d=await(await gdBody(f.id)).json();if(d?.v!=7)throw Error('that version could not be read');const mine=pack();mine.dev=DEVICE;await gdSnap(mine,shot());
   d.at=Date.now();d.linked=1;useSave(d);GD.sig='';GD.play=d.play||0;await gdWrite(await gdFind());toast('Went back to that version.')}catch(e){toast('Drive: '+e.message)}GD.busy=false;gdChip()}
@@ -2645,7 +2655,7 @@ const ago=t=>{const s=Math.round((Date.now()-t)/1000);return s<90?s+'s ago':Math
 const gdText=()=>!GD.on?'Saved on this device only.':!gdLive()?'Google Drive is paused. Tap Reconnect to carry on saving.':GD.err?'Drive problem: '+GD.err:GD.at?'Saved to Google Drive '+ago(GD.at):'Google Drive connected';
 const CLOUD=()=>'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 10.2 4.4 4.4 0 0 0 7 19z"/><path d="M12 16v-5M9.6 13l2.4-2.4 2.4 2.4"/></svg>';
 const cloudBtn=()=>HOSTED?`<button class="cloudbtn" data-a="gd">${CLOUD()}<span><b>${!GD.on?'Turn on cloud save':gdLive()?'Save to cloud now':'Reconnect cloud save'}</b><small>${gdText()}</small></span></button>`:'';
-const saveRows=()=>(HOSTED?`${GD.on?'<button data-a="hist">History</button>':''}`:'')+`<button data-a="copy">Copy my save</button><button data-a="paste">Load a copied save</button>${HOSTED?'':`<p>${cloudText()}</p>`}`;
+const saveRows=()=>(HOSTED?'':'')+`<button data-a="bk">Load an older save</button><button data-a="copy">Copy my save</button><button data-a="paste">Load a copied save</button>${HOSTED?'':`<p>${cloudText()}</p>`}`;
 function moveSheet(mode){save();const out=mode=='copy';
  sheet(`<h2>${out?'Copy your save':'Load a save'}</h2><p>${out?'Copy this, then open the other copy of Mote Grow and tap Load a copied save.':'Paste the copied save here. The game on this screen is kept as a backup.'}</p><textarea id="savetext" rows="6" spellcheck="false"></textarea><div class="row"><button class="go" data-a="${out?'docopy':'doload'}">${out?'Copy':'Load it'}</button><button data-a="close">Back</button></div>`);
  if(out)$('#savetext').value=JSON.stringify(pack())}
@@ -2658,6 +2668,9 @@ async function saveNow(){clearTimeout(cloudT);cloudMark('busy','Saving…','Send
  cloudT=setTimeout(()=>{if(!$('#sheet').hidden&&document.querySelector('.cloudbtn.done'))menu()},3000)}
 function moveAct(a){const t=$('#savetext');
  if(a=='hist'){showHistory();return true}
+ if(a=='bk'){olderSheet();return true}
+ if(a=='bkback'){if(dead)deathSheet();else menu();return true}
+ if(a?.startsWith('loc')){loadOld(+a.slice(3));return true}
  if(a=='keepdrive'||a=='keepmine'){settle(a);return true}
  if(a?.startsWith('old')){restore(past[+a.slice(3)]);return true}
  if(a=='gd'){if(gdLive())saveNow();else{cloudMark('busy','Connecting…','Sign in to Google if asked');clearTimeout(cloudT);cloudT=setTimeout(()=>{if(!$('#sheet').hidden&&document.querySelector('.cloudbtn.busy'))menu()},12000);gdConnect()}return true}
