@@ -1372,7 +1372,8 @@ const tspdNow=()=>TSPD[S.tubeSpd||0];
 function snapTube(x,y){const{pt,adj,hub}=network();let best=null,bd=1e9;adj.forEach((l,u)=>{if(hub.includes(u))return;for(const[v]of l){if(v<u||hub.includes(v))continue;const[ax,ay]=pt[u],[bx,by]=pt[v],dx=bx-ax,dy=by-ay,L=hypot(dx,dy);if(L<1)continue;const t=clamp(((x-ax)*dx+(y-ay)*dy)/L,0,L),d=dist(x,y,ax+dx/L*t,ay+dy/L*t);if(d<bd){bd=d;best={u,v,t}}}});return best&&{...best,d:bd}}
 const nodePos=q=>{const{pt}=network(),[ax,ay]=pt[q.u],[bx,by]=pt[q.v],L=dist(ax,ay,bx,by)||1;return[ax+(bx-ax)*q.t/L,ay+(by-ay)*q.t/L]};
 function moveTo(x,y){const dx=x-P.x,dy=y-P.y;P.x=x;P.y=y;P.vx=P.vy=0;P.trail.forEach(q=>{q.x=x;q.y=y});for(const l of S.limbs){for(const p of l.w||[]){p[0]+=dx;p[1]+=dy}l.pw=null}}
-function enterTube(q){if(!q||S.lay)return;for(const l of S.limbs){carry.delete(l);holds.delete(l)}P.ride=null;P.tube={u:q.u,v:q.v,t:q.t,net:network()};moveTo(...nodePos(P.tube));cam.x=P.x;cam.y=P.y;P.in=-1;P.meal=false;stick=null;
+function enterTube(q){if(!q||S.lay)return;for(const l of S.limbs){carry.delete(l);holds.delete(l)}P.ride=null;P.tube={u:q.u,v:q.v,t:q.t,net:network()};{const t=P.tube,[bx,by]=nodePos(t),{pt}=network(),L=dist(...pt[t.u],...pt[t.v])||1,[sx,sy]=steer(),m=hypot(sx,sy);let hx=(pt[t.v][0]-pt[t.u][0])/L,hy=(pt[t.v][1]-pt[t.u][1])/L;
+  if(t.t>1&&(m>.15?sx*hx+sy*hy:P.vx*hx+P.vy*hy)<0){hx=-hx;hy=-hy}t.bx=bx;t.by=by;t.g=[P.x-bx,P.y-by];t.gv=[0,0];t.h=[hx,hy];t.h0=m>.15?[sx/m,sy/m]:[hx,hy];t.push=1}P.in=-1;P.meal=false;
  toast('In the tube. Steer along it. Tap Exit tube to get out.');[330,440,660].forEach((f,i)=>setTimeout(()=>note(f,.25,.05),i*70))}
 /* from a nest: its one tube, or its middle so you can pick one by steering */
 function enterFrom(a,toward){const{hub,adj,pt}=network(),h=hub[a],l=adj[h];if(!l.length)return;closeWork();
@@ -1391,11 +1392,12 @@ function myBulk(){const a=[[P.x,P.y,rad()+7]];for(const l of S.limbs){if(!l.w||l
  if(sackR()){const q=sackPos();a.push([q.x,q.y,sackR()+5])}return a}
 function tubeStep(dt,sx,sy){if(atMouth(sx,sy))return;if(P.tube.net!==network()){const q=snapTube(P.x,P.y);if(!q){P.tube=null;return}P.tube={...q,net:network()}}
  const{pt,adj,hub}=network(),q=P.tube,mag=min(1,hypot(sx,sy)),ox=P.x,oy=P.y;
- if(mag>.15){const dx=sx/hypot(sx,sy),dy=sy/hypot(sx,sy),dot_=(a,b)=>{const L=dist(...pt[a],...pt[b]);return L<1?-2:((pt[b][0]-pt[a][0])*dx+(pt[b][1]-pt[a][1])*dy)/L};
+ if(mag>.15){let dx=sx/hypot(sx,sy),dy=sy/hypot(sx,sy);if(q.push>0&&q.h){if(dx*q.h0[0]+dy*q.h0[1]>.5){const L=dist(...pt[q.u],...pt[q.v])||1;let ex=(pt[q.v][0]-pt[q.u][0])/L,ey=(pt[q.v][1]-pt[q.u][1])/L;if(ex*q.h[0]+ey*q.h[1]<0){ex=-ex;ey=-ey}q.h=[ex,ey];if(dx*ex+dy*ey<.35){dx=ex;dy=ey}}else q.push=0}const dot_=(a,b)=>{const L=dist(...pt[a],...pt[b]);return L<1?-2:((pt[b][0]-pt[a][0])*dx+(pt[b][1]-pt[a][1])*dy)/L};
    const ways=(n,seen=[n])=>adj[n].flatMap(([m,d])=>seen.includes(m)||hub.includes(m)?[]:d<1?ways(m,[...seen,m]):[[n,m]]);
   let budget=tspdNow()*mag*dt;for(let k=0;k<40&&budget>.01;k++){const L=dist(...pt[q.u],...pt[q.v]),c=dot_(q.u,q.v),end=c>0?L-q.t:q.t;
    if(L>=1&&abs(c)>=.2&&end>.01){const step=min(budget,end);q.t+=c>0?step:-step;budget-=step;continue}
    const node=q.t<=.01?q.u:q.t>=L-.01?q.v:null;if(node==null)break;let best=null,bv=.2;for(const[a,b]of ways(node)){const v=dot_(a,b);if(v>bv){bv=v;best=[a,b]}}if(!best)break;q.u=best[0];q.v=best[1];q.t=0}}
+ if(q.push>0)q.push-=dt;
  const[bx,by]=nodePos(q),vx=(bx-(q.bx??bx))/(dt||1),vy=(by-(q.by??by))/(dt||1);q.bx=bx;q.by=by;if(hypot(vx,vy)>20)P.a=atan2(vy,vx);
  {const[ax,ay]=pt[q.u],[cx,cy]=pt[q.v],L=dist(ax,ay,cx,cy)||1,ux=(cx-ax)/L,uy=(cy-ay)/L,n=mag>.15?(sx*-uy+sy*ux)/(hypot(sx,sy)||1)*mag*34:0,h=min(dt,.033);
   q.g??=[0,0];q.gv??=[0,0];[-uy*n,ux*n].forEach((t,i)=>{q.gv[i]+=((t-q.g[i])*170-q.gv[i]*11)*h;q.g[i]+=q.gv[i]*h})}
