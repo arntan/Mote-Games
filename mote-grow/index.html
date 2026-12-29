@@ -1320,8 +1320,11 @@ function rapStand(dt){const R=RX,d=[20,70,120,170,210].map(o=>{const x=R.x+R.dir
 /* how far down it can get at you: through the soil, but never into the rock */
 const rapDepth=x=>x<SOILX&&x>GUARD?480:sandDeep(x);
 /* a slow mouthful of the level 10 soil: loose sand in the way goes free, then four bits of soil */
-function biteSoil(cx){S.tun=S.tun||{};S.rtun=S.rtun||{};const soil=[];for(let i=floor((cx-54)/CELL);i<=(cx+54)/CELL;i++){const x=(i+.5)*CELL;if(x>=SOILX||x<=GUARD)continue;const top=baseY(x);for(let j=floor(top/CELL);(j+.5)*CELL<top+480;j++){const k=i+','+j,y=(j+.5)*CELL;if(S.tun[k]||y<top-CELL/2)continue;if(y-top<180){S.tun[k]=S.rtun[k]=1}else soil.push([j,abs(x-cx),k,x,y])}}
- for(const[,,k,x,y]of soil.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,12)){S.tun[k]=S.rtun[k]=1;pop(x,y,5,SOIL.dust,200)}}
+function biteSoil(cx){S.tun=S.tun||{};S.rtun=S.rtun||{};let soil=[],wide=0;
+ /* once its bite is down on the rock it swings wider, carving out a broad bowl */
+ for(let w=54;w<=270;w+=36){soil=[];wide=w>54;for(let i=floor((cx-w)/CELL);i<=(cx+w)/CELL;i++){const x=(i+.5)*CELL,u=(x-cx)/(w+20);if(x>=SOILX||x<=GUARD||abs(u)>1)continue;const top=baseY(x),deep=wide?180+300*sqrt(1-u*u*.8):480;for(let j=floor(top/CELL);(j+.5)*CELL<top+min(480,deep+CELL);j++){const k=i+','+j,y=(j+.5)*CELL;if(S.tun[k]||y<top-CELL/2)continue;if(y-top<180){S.tun[k]=S.rtun[k]=1}else soil.push([j,abs(x-cx),k,x,y])}}
+  if(soil.length>=(wide?30:12))break}
+ for(const[,,k,x,y]of soil.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,wide?30:12)){S.tun[k]=S.rtun[k]=1;pop(x,y,5,SOIL.dust,200)}}
 /* it is busy with you, as opposed to strolling about its patch */
 const rapBusy=()=>!!RX&&!rapCalm(),rapCalm=()=>RX.ph=='prowl'||RX.ph=='turn'&&RX.back=='prowl';
 /* being thrown, by anything it does */
