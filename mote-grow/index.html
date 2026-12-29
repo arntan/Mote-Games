@@ -153,11 +153,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #stat.open{width:196px}#stat.open #zone{white-space:normal;font-size:15px}#stat.open #when,#stat.open #food,#stat.open #moon{display:block;font-size:12px}
 #nestbox{width:auto;min-width:74px;padding:5px 6px;background:#07263ac9;font-size:12px;top:122px}
 #nestbox b,#nestbox em{display:none}#nestbox s{margin:2px 0;font-size:12px;line-height:17px;gap:8px}#nestbox small{display:block;font-size:11px;text-align:center;opacity:.85}
+#wallbox{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 216px);z-index:3;width:78px;padding:5px 3px;border:0;border-radius:14px;background:#07263ac9;color:#fff;font:700 11px/13px system-ui;text-align:center}#wallbox[hidden]{display:none}#wallbox svg{display:block;margin:0 auto 2px}
+#w-body .wside{display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0}#w-body .wside span{width:86px}#w-body .wside .wbar{flex:1;margin:0}#w-body .wside b{width:44px;text-align:right}
+#w-body .rgrid button.no{opacity:.45;background:#c3ccd3;color:#7a1020}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
 <div id="pill" hidden></div><div id="toast" role="status"><span></span></div>
-<button id="b-fire" hidden></button><button id="nestbox" hidden></button>
+<button id="wallbox" hidden aria-label="Nest wall health"></button><button id="b-fire" hidden></button><button id="nestbox" hidden></button>
 <div id="acts"><button id="b-eat" hidden>Eat</button><button id="b-shape" hidden>Shape new body</button><button id="b-repair" hidden></button><button id="b-sleep" hidden>Sleep till morning</button><button id="b-found" hidden>New nest here</button><button id="b-deco" hidden>Decorate</button><button id="b-work" hidden>Grow</button><button id="b-nest" hidden>Nest</button></div>
 <div id="ws"><div class="head"><h1 id="w-title">Grow</h1></div><div id="w-stats"></div><div id="w-plans"></div><div id="w-panel"><div id="w-tabs"><button data-a="tab:body">Body</button><button data-a="tab:mouth">Mouth</button><button data-a="tab:gut">Gut</button><button data-a="tab:limbs">Limbs</button></div><div id="w-body"></div><div id="w-foot"><button id="w-rush" hidden>Hold to rush</button><button id="w-done">Done</button></div></div></div>
 <div id="deco"><div class="head"><h1>Your nest</h1><div id="d-food"></div></div><div id="d-panel"><div id="d-msg" role="status"></div><div id="d-t"></div><div id="d-row"><button id="d-w"></button><button id="d-f"></button><div id="d-c"></div></div><button id="d-done">Done</button></div></div>
@@ -263,38 +266,64 @@ const moon=()=>MOONS[(S.day-1)%4];
 const dark=()=>S.t<DAY?0:S.t<DAY+DUSK?(S.t-DAY)/DUSK*.8:S.t>LEN-6?(LEN-S.t)/6:min(1,.8+(S.t-DAY-DUSK)/15);
 const isNight=()=>S.t>=DAY+DUSK;
 const GRID=1.35,SEC=12,rooms=n=>{const R=hr(n);return(n.rm||[[0,0]]).map(([gx,gy])=>({x:n.x+gx*R*GRID,y:n.y+gy*R*GRID,R}))};
-const WMAT={c:{n:'Shell',hp:110,rg:.7,cost:60,col:'#c3a8ff',d:'toughest, mends slowly'},f:{n:'Weave',hp:70,rg:1.8,cost:80,col:'#8be36a',d:'weaker, mends fast'},p:{n:'Living',hp:90,rg:1.1,cost:80,col:'#ff8f8f',d:'middling, you heal faster inside'}};
-const wmat=n=>n.mat||'f',whp=n=>WMAT[wmat(n)].hp*(1+.5*(n.thick||0)),wrg=n=>WMAT[wmat(n)].rg*(1+.6*(n.rg||0));
-const secKey=(r,a)=>r+':'+floor(((a+T*2)%T)/T*SEC)%SEC,breached=(n,r,a)=>!!n.br?.[secKey(r,a)];
+/* one wall, built up in layers */
+const LAYERS={sh:{n:'Shell layer',d:'+50% wall health',max:4,c:{c:30},col:'#c3a8ff'},wv:{n:'Weave layer',d:'mends 60% faster',max:4,c:{f:40},col:'#8be36a'},lf:{n:'Living layer',d:'you heal 25% faster',max:4,c:{p:60},col:'#ff8f8f'}};
+const whp=n=>70*(1+.5*(n.sh||0)),wrg=n=>1.8*(1+.6*(n.wv||0));
+/* nests built from a single material become layers */
+function relayer(n){if(!(n.mat||n.thick||n.rg))return;n.sh=min(4,(n.thick||0)+(n.mat=='c'?1:0));n.wv=n.rg||0;n.lf=n.mat=='p'?2:0;delete n.mat;delete n.thick;delete n.rg}
+/* The wall is six sides around the whole nest, each with its own health. */
+const SIDES=['Top','Upper right','Lower right','Bottom','Lower left','Upper left'];
+const wallSide=(n,r,a)=>{const q=rooms(n)[r],c=nestBounds(n);return floor(((atan2(q.y+sin(a)*q.R-c.cy,q.x+cos(a)*q.R-c.cx)+Math.PI*2/3+T*2)%T)/(T/6))%6};
+const breached=(n,r,a)=>{for(const k in n.br)return!!n.br[wallSide(n,r,a)];return false};
+const sideCounts=n=>{const c=[0,0,0,0,0,0];for(const[,,s]of sections(n))c[s]++;return c};
+const sideList=n=>{const m=whp(n);return sideCounts(n).map((c,s)=>({s,n:SIDES[s],max:m*c,left:c?max(0,1-(n.dmg?.[s]||0)/(m*c)):1,open:!!n.br?.[s],has:c>0})).filter(q=>q.has)};
+const wcol=v=>v>.6?'#7be36a':v>.3?'#ffb42e':'#ff3b5c',icol=v=>v>.6?'#2a7d3f':v>.3?'#9a5b00':'#c4163a';
 const open_=(rs,r,a)=>{const q=rs[r],x=q.x+cos(a)*q.R,y=q.y+sin(a)*q.R;return!rs.some((o,j)=>j!=r&&dist(x,y,o.x,o.y)<o.R-6)};
 const nestAt=(x,y,pad=0)=>S.nests.findIndex(n=>!(n.b<1)&&rooms(n).some(q=>dist(q.x,q.y,x,y)<q.R+pad));
 /* every outward section of wall */
-const sections=n=>{const rs=rooms(n),out=[];rs.forEach((q,r)=>{for(let k=0;k<SEC;k++){const a=(k+.5)/SEC*T;if(open_(rs,r,a))out.push([r,a,r+':'+k])}});return out};
+const sections=n=>{const rs=rooms(n),out=[];rs.forEach((q,r)=>{for(let k=0;k<SEC;k++){const a=(k+.5)/SEC*T;if(open_(rs,r,a))out.push([r,a,wallSide(n,r,a)])}});return out};
 const nestBounds=n=>{const rs=rooms(n),R=hr(n),x0=Math.min(...rs.map(q=>q.x))-R,x1=Math.max(...rs.map(q=>q.x))+R,y0=Math.min(...rs.map(q=>q.y))-R,y1=Math.max(...rs.map(q=>q.y))+R;return{cx:(x0+x1)/2,cy:(y0+y1)/2,w:x1-x0,h:y1-y0}};
 /* the room wall nearest a point outside */
 function wallAt(x,y){let best=null,bd=1e9;S.nests.forEach((n,i)=>{if(n.b<1)return;rooms(n).forEach((q,r)=>{const d=Math.abs(dist(x,y,q.x,q.y)-q.R);if(d<bd){bd=d;best={n,i,r,a:atan2(y-q.y,x-q.x)}}})});return best}
 /* night attacks: next to nothing by the shallows, serious far out and deep */
 const siege=n=>clamp((danger(n.x,n.y)-1)*.9+.15,.15,3);
-function hurtWall(n,r,a,d,soft){const k=secKey(r,a),m=whp(n);n.dmg??={};n.br??={};n.dmg[k]=min(soft?m*.9:m,(n.dmg[k]||0)+d);if(n.dmg[k]>=m&&!n.br[k]){n.br[k]=1;toast('Your wall broke open!');note(90,.5,.12,'sawtooth',40);shake=max(shake,.4)}}
-const raided=(x,y)=>x!=null&&P.in>=0&&Object.keys(S.nests[P.in].br||{}).length>0&&nestAt(x,y)==P.in;
-function nestTick(dt){S.nests.forEach(n=>{const near=dist(n.x,n.y,P.x,P.y)<hr(n)*4;
+function hurtWall(n,r,a,d,soft,who){const k=wallSide(n,r,a),m=whp(n)*(sideCounts(n)[k]||1),was=1-(n.dmg?.[k]||0)/m;n.dmg??={};n.br??={};n.dmg[k]=min(soft?m*.9:m,(n.dmg[k]||0)+d);const now=1-n.dmg[k]/m;
+ n.log??={};const L=n.log[k]??={d:0,by:{},low:1};L.d+=d/m;L.low=min(L.low,now);const w=who||'Something in the dark';L.by[w]=(L.by[w]||0)+d;
+ if(n.dmg[k]>=m&&!n.br[k]){n.br[k]=1;L.broke=1;if(!soft){toast(`Your wall broke open: ${SIDES[k].toLowerCase()}!`);note(90,.5,.12,'sawtooth',40);shake=max(shake,.4)}}
+ else if(!soft)for(const t of[.5,.25])if(was>t&&now<=t){toast(`Nest wall ${SIDES[k].toLowerCase()} is at ${t*100}%.`);note(t<.3?150:210,.3,.09,'square',110)}}
+/* who hit which side last night */
+const report=n=>Object.entries(n.log||{}).sort((a,b)=>b[1].d-a[1].d).map(([k,L])=>({n:SIDES[k],low:L.low,broke:L.broke,by:Object.keys(L.by).sort((a,b)=>L.by[b]-L.by[a]).slice(0,2).join(' and ')}));
+/* what can reach you through a broken wall: anything inside, or at the gap */
+const raided=(x,y)=>{if(x==null||P.in<0||!holed(S.nests[P.in]))return false;if(nestAt(x,y)==P.in)return true;const w=nestAt(x,y,50)==P.in&&wallAt(x,y);return!!w&&breached(w.n,w.r,w.a)};
+function nestTick(dt){S.nests.forEach(n=>{relayer(n);const near=dist(n.x,n.y,P.x,P.y)<hr(n)*4;
  if(n.b<1){if(near)n.b+=dt/6;if(n.b>=1){delete n.b;crit=crit.filter(c=>dist(c.x,c.y,n.x,n.y)>hr(n)+200);if(n.egg){delete n.egg;S.babies.push(makeBaby(S.nests.indexOf(n)));toast('Your new nest is ready, with an egg in it.')}else toast('Your new nest is ready.');[330,415,494,659].forEach((f,i)=>setTimeout(()=>note(f,.4,.055),i*110));save()}return}
- if(n.rb){if(near)n.rb.t+=dt/6;if(n.rb.t>=1){(n.rm??=[[0,0]]).push(n.rb.g);delete n.rb;n.dmg={};n.br={};toast('The new room is ready.');note(440,.5,.06,'triangle',660);save();if(ws&&ws.mode=='nest')wsUI()}}
- for(const k in n.dmg){n.dmg[k]-=wrg(n)*dt;if(n.br?.[k]&&n.dmg[k]<whp(n)*.6)delete n.br[k];if(n.dmg[k]<=0)delete n.dmg[k]}
+ if(n.rb){if(near)n.rb.t+=dt/6;const pc=$('#rbpct');if(pc&&near)pc.textContent=min(100,floor(n.rb.t*100));if(n.rb.t>=1){(n.rm??=[[0,0]]).push(n.rb.g);delete n.rb;n.dmg={};n.br={};toast('The new room is ready.');note(440,.5,.06,'triangle',660);save();if(ws&&ws.mode=='nest')wsUI()}}
+ let cnt;for(const k in n.dmg){if(k.includes(':')){delete n.dmg[k];continue}cnt??=sideCounts(n);const c=cnt[k]||1;n.dmg[k]-=wrg(n)*c*dt;if(n.br?.[k]&&n.dmg[k]<whp(n)*c*.6)delete n.br[k];if(n.dmg[k]<=0)delete n.dmg[k]}
+ for(const k in n.br)if(k.includes(':'))delete n.br[k];
  if(n.abs&&near){const rs=rooms(n);for(const f of food){const m=MATOF[f.k];if(f.gone||!m)continue;for(const q of rs){const d=dist(f.x,f.y,q.x,q.y);if(d<q.R+70*n.abs){if(d<q.R-24){f.gone=true;n.store[m]+=f.v||1}else{f.x+=(q.x-f.x)/d*80*dt;f.y+=(q.y-f.y)/d*80*dt;f.l=max(f.l,3)}break}}}}})}
-const NUP={thick:{n:'Thicker walls',d:'Each section takes more hits.',max:4,c:{f:20,c:20},area:1},rg:{n:'Faster mending',d:'Sections heal quicker.',max:4,c:{p:30,f:20},area:1},acid:{n:'Acid skin',d:'Burns whatever attacks the wall.',max:3,c:{p:60,c:20},area:1},abs:{n:'Absorbing walls',d:'Pulls nearby food through into the store.',max:3,c:{p:50,f:50},area:1},see:{n:'See-through walls',d:'Watch the dark outside from in here.',max:1,c:{p:40,c:40}}};
-const roomN=n=>(n.rm||[[0,0]]).length,upCost=(n,k)=>Object.fromEntries(Object.entries(NUP[k].c).map(([q,v])=>[q,v*((n[k]||0)+1)*(NUP[k].area?roomN(n):1)])),matCost=(n,k)=>({[k]:WMAT[k].cost*roomN(n)}),roomCost=n=>({p:40*roomN(n),f:80*roomN(n),c:15*roomN(n)});
-function wallPanel(n){const sec=sections(n),m=whp(n),max_=sec.length*m,cur=sec.reduce((a,[,,k])=>a+m-(n.dmg?.[k]||0),0),holes=sec.filter(([,,k])=>n.br?.[k]).length,f=siege(n);
- let h=`<div class="upart"><b class="pn">${WMAT[wmat(n)].n} wall: ${round(cur)} / ${round(max_)}</b><div class="wbar"><i style="width:${cur/max_*100}%"></i></div><small>Mends ${wrg(n).toFixed(1)} a second per section. Night attacks here: ${f<.5?'faint':f<1.3?'firm':'fierce'}.${holes?` <s class="rp">${holes} broken</s>`:''}</small><div class="ups">`
-  +Object.entries(WMAT).map(([k,w])=>`<button data-a="wmat:${k}"${wmat(n)==k?' disabled class="now"':''}><b>${w.n}</b><small>${w.d}</small>${wmat(n)==k?'<small>In use</small>':chips(matCost(n,k))}</button>`).join('')+'</div></div>';
- const rm=n.rm||[[0,0]],has=(x,y)=>rm.some(([a,b])=>a==x&&b==y),R=hr(n);let cells='';
- for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const wx=n.x+x*R*GRID,wy=n.y+y*R*GRID,ok=!has(x,y)&&rm.length<7&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>has(x+a,y+b))&&wy>R*.7&&wy<floorY(wx)-R+60;
-  cells+=has(x,y)?'<span class="room"></span>':n.rb&&n.rb.g[0]==x&&n.rb.g[1]==y?'<span class="room wip"></span>':ok?`<button data-a="room:${x}_${y}" aria-label="Add a room here">+</button>`:'<span></span>'}
- h+=`<div class="upart"><b class="pn">Rooms: ${rm.length} of 7</b><div class="rgrid">${cells}</div><small>${n.rb?`Building, ${floor(n.rb.t*100)}%. Stay close.`:`Tap + to add a room. ${chips(roomCost(n))} More wall, more to defend.`}</small></div>`;
+const NUP={acid:{n:'Acid skin',d:'Burns whatever attacks the wall.',max:3,c:{p:60,c:20},area:1},abs:{n:'Absorbing walls',d:'Pulls nearby food through into the store.',max:3,c:{p:50,f:50},area:1},see:{n:'See-through walls',d:'Watch the dark outside from in here.',max:1,c:{p:40,c:40}}};
+const roomN=n=>(n.rm||[[0,0]]).length,upCost=(n,k)=>Object.fromEntries(Object.entries(NUP[k].c).map(([q,v])=>[q,v*((n[k]||0)+1)*(NUP[k].area?roomN(n):1)])),layerCost=(n,k)=>Object.fromEntries(Object.entries(LAYERS[k].c).map(([q,v])=>[q,v*((n[k]||0)+1)*roomN(n)])),roomCost=n=>({p:100*roomN(n),f:30*roomN(n)});
+/* why a room cannot go here, or nothing if the water is clear */
+function blocked(n,wx,wy){const R=hr(n);if(wy<R*.7)return'the surface is above';
+ if(Math.min(floorY(wx-R*.6),floorY(wx),floorY(wx+R*.6))<wy+R*.6)return'the seabed is in the way';
+ if(wx<SHORE+R)return'the shore is in the way';
+ for(const q of nearHigh(wx-R,wx+R))for(const o of q.rocks)if(!cleared(o)&&inRock(o,wx,wy,R*.85))return'rock is in the way';
+ if(S.nests.some(m=>m!=n&&rooms(m).some(q=>dist(q.x,q.y,wx,wy)<R*2)))return'another nest is there';return''}
+function wallPanel(n){const sl=sideList(n),max_=sl.reduce((a,q)=>a+q.max,0),cur=sl.reduce((a,q)=>a+q.max*q.left,0),f=siege(n),rep=report(n);
+ const list=sl.map(q=>`<div class="wside"><span>${q.n}</span><div class="wbar"><i style="width:${q.left*100}%;background:${wcol(q.left)}"></i></div><b style="color:${icol(q.open?0:q.left)}">${q.open?'OPEN':ceil(q.left*100)+'%'}</b></div>`).join('');
+ let h=`<div class="upart"><b class="pn">Wall: ${round(cur)} / ${round(max_)}</b>${list}<small>Mends ${(wrg(n)/whp(n)*100).toFixed(1)}% a second on each side. An open side mends shut at 40%. Night attacks here: ${f<.5?'faint':f<1.3?'firm':'fierce'}.</small>${rep.length?`<small><b>${isNight()?'Tonight':'Last night'}</b><br>${rep.slice(0,3).map(q=>`${q.n}: ${q.broke?'broke open':'down to '+ceil(q.low*100)+'%'}, ${q.by}`).join('<br>')}</small>`:''}<div class="ups">`
+  +Object.entries(LAYERS).map(([k,w])=>{const lv=n[k]||0,full=lv>=w.max;return`<button data-a="layer:${k}"${full?' disabled':''} style="border-bottom:5px solid ${w.col}"><b>${w.n} ${lv}/${w.max}</b><small>${w.d}</small>${full?'<small>Full</small>':chips(layerCost(n,k))}</button>`}).join('')+'</div></div>';
+  const rm=n.rm||[[0,0]],has=(x,y)=>rm.some(([a,b])=>a==x&&b==y),R=hr(n),cost=roomCost(n),why={};let cells='';
+ for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const near=!has(x,y)&&rm.length<7&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>has(x+a,y+b)),no=near&&blocked(n,n.x+x*R*GRID,n.y+y*R*GRID);
+  const side_=y<0?'above':y>0?'below':x<0?'left':'right';if(no)why[side_]=no;
+  cells+=has(x,y)?'<span class="room"></span>':n.rb&&n.rb.g[0]==x&&n.rb.g[1]==y?'<span class="room wip"></span>':!near?'<span></span>':no?`<button class="no" data-a="noroom:${x}_${y}" aria-label="Blocked, ${no}">✕</button>`:`<button data-a="room:${x}_${y}" aria-label="Add a room here">+</button>`}
+ h+=`<div class="upart"><b class="pn">Rooms: ${rm.length} of 7</b><div class="rgrid">${cells}</div><small>${n.rb?`Building, <span id="rbpct">${floor(n.rb.t*100)}</span>%. Stay close.`:`Tap + to add a room. ${chips(cost)}${can(cost)?'':` <s class="rp">You need ${lack(cost)}.</s>`}`}${Object.keys(why).length?`<br>✕ ${Object.entries(why).map(([k,v])=>`${k}: ${v}`).join(', ')}.`:''}</small></div>`;
  return h}
 
 const nearNest=()=>{let b=0,d=1e9;S.nests.forEach((n,i)=>{const q=dist(n.x,n.y,P.x,P.y);if(q<d){d=q;b=i}});return[S.nests[b],d,b]};
 const inside=()=>P.in>=0;
+/* a nest only shelters you while every side holds */
+const holed=n=>{for(const k in n.br)return true;return false},sheltered=()=>inside()&&!holed(S.nests[P.in]);
 
 /* Walls are solid both ways: keep a point on the side its owner is on */
 function side(x,y,owner,pad=8,fit){for(let i=0;i<S.nests.length;i++){const n=S.nests[i];if(n.b<1)continue;const rs=rooms(n),mine=owner==i;
@@ -371,7 +400,7 @@ function shooting(dt){for(const q of shots){q.l-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if
  shots=shots.filter(q=>q.l>0);
  for(const l of S.limbs){if(!isArm(l)||l.rest||!l.w||!healthy(l))continue;const has=(l.ad||[]).indexOf('shooter');if(has<0)continue;
   const{side,mid}=arcOf(l),p=armPoint(l,l.w,has).p;let tg=null,bd=250;
-  let best=-1e9;if(S.fire!==false&&!ws&&!dc&&!dead&&!inside())for(const c of crit){if(c.gone||!(BEAST[c.k].big||c.R>=18))continue;const d=dist(p[0],p[1],c.x,c.y)-c.R,v=side*norm(atan2(c.y-P.y,c.x-P.x)-P.a);if(d<bd&&abs(v-mid)<=.79&&c.R*4-d>best){best=c.R*4-d;tg=c}}
+  let best=-1e9;if(S.fire!==false&&!ws&&!dc&&!dead&&!sheltered())for(const c of crit){if(c.gone||!(BEAST[c.k].big||c.R>=18))continue;const d=dist(p[0],p[1],c.x,c.y)-c.R,v=side*norm(atan2(c.y-P.y,c.x-P.x)-P.a);if(d<bd&&abs(v-mid)<=.79&&c.R*4-d>best){best=c.R*4-d;tg=c}}
   aimAt.set(l,tg);l.cool=max(0,(l.cool||0)-dt);
   if(tg&&l.cool<=0&&rk()>=1){(l.ad||[]).forEach((k,j)=>{if(k!='shooter'||rk()<1)return;const lv=adLv(l,j),m=armPoint(l,l.w,j).p,t=atan2(tg.y-m[1],tg.x-m[0]);S.rk=rk()-1;l.cool=1.6/(1+.25*lv);
     shots.push({x:m[0]+cos(t)*16,y:m[1]+sin(t)*16,vx:cos(t)*430,vy:sin(t)*430,l:.65,d:28*(1+.4*lv)});note(200,.09,.07,'square',60)})}}}
@@ -600,7 +629,7 @@ const WEST={sword:-2700,zapper:-2700,angler:-2700,whale:-2700,manta:-2700,wolf:-
 /* ---------- Fifty more, each with its own habit ---------- */
 const nearC=(c,r,f)=>crit.find(o=>o!=c&&!o.gone&&!o.hide&&(!f||f(o))&&dist(c.x,c.y,o.x,o.y)<r);
 const onBed=c=>{c.y=floorY(c.x)-c.R*.7},pace=c=>sin(c.t*.25+c.R*7)>0?0:Math.PI,crumbs=(c,k,v,n=1)=>{for(let i=0;i<n;i++)food.push({k,x:c.x+random()*16-8,y:c.y,vx:random()*60-30,vy:-20-random()*30,v,r:4,l:16})};
-const sting=(c,d,r)=>{if(c.cd<=0&&!inside()&&!dead&&dist(c.x,c.y,P.x,P.y)<r){c.cd=1.4;poisonHurt(d,c.x,c.y);return true}return false};
+const sting=(c,d,r)=>{if(c.cd<=0&&!sheltered()&&!dead&&dist(c.x,c.y,P.x,P.y)<r){c.cd=1.4;poisonHurt(d,c.x,c.y);return true}return false};
 const push=(c,f)=>{const a=atan2(P.y-c.y,P.x-c.x);P.vx+=cos(a)*f;P.vy+=sin(a)*f};
 const home_=c=>{if(c.hx==null){c.hx=c.x;c.hy=c.y}};
 const W_=(n,b,hp,R,v,o,look,ai)=>({n,b:b.split(' '),hp,R,v,bite:0,max:2,...o,look,ai});
@@ -749,7 +778,7 @@ tube:W_('Tube worm','vents',28,9,0,{floor:1,root:1,max:8,group:5},
  (c,K)=>{onBed(c);const scared=!K.safe&&K.dP<rad()+90;c.up=clamp((c.up??1)+(scared?-6:.5)*K.dt,.35,1);c.st=c.up<.3?'wait':'eat';if(!scared&&c.up>.9&&c.cd<=0){c.cd=8;crumbs(c,'scrap',2)}}),
 magma:W_('Magma snail','vents',140,17,14,{floor:1,shell:12,max:2},
  (c,L)=>{for(const s of c.fire||[])L.w(s[0]-c.x,s[1]-c.y+6,5+sin(time*9+s[2])*2,'rgba(255,120,30,.8)');L.b([[L.R*.8,4,L.R*.45]],'#495057');L.b([[-2,-4,L.R]],'#212529');for(let i=0;i<4;i++)L.l([[-2,-4],[cos(i*1.7)*L.R*.8-2,sin(i*1.7)*L.R*.8-4]],'#ff5400',2.5)},
- (c,K)=>{onBed(c);c.a=pace(c);c.st='wander';c.x+=cos(c.a)*c.v*K.dt;c.fire=c.fire||[];if(c.tm<=0){c.tm=.9;c.fire.push([c.x,c.y,time])}c.fire=c.fire.filter(s=>time-s[2]<6);if(c.cd<=0&&!inside()&&c.fire.some(s=>dist(P.x,P.y,s[0],s[1])<rad()+5)){c.cd=1;hurtMe(5,c.x,c.y)}}),
+ (c,K)=>{onBed(c);c.a=pace(c);c.st='wander';c.x+=cos(c.a)*c.v*K.dt;c.fire=c.fire||[];if(c.tm<=0){c.tm=.9;c.fire.push([c.x,c.y,time])}c.fire=c.fire.filter(s=>time-s[2]<6);if(c.cd<=0&&!sheltered()&&c.fire.some(s=>dist(P.x,P.y,s[0],s[1])<rad()+5)){c.cd=1;hurtMe(5,c.x,c.y)}}),
 spinner:W_('Buzz star','vents abyss',100,15,230,{bite:9,max:1},
  (c,L)=>{const q=c.spin||0,p=[];for(let i=0;i<12;i++){const a=q+i*.524,r=L.R*(i%2?.7:1.8);p.push([cos(a)*r,sin(a)*r])}L.t(p,INK);L.t(p.map(v=>[v[0]*.82,v[1]*.82]),'#f48c06');L.d(0,0,5,'#fff');L.d(0,0,2.5,INK)},
  (c,K)=>{c.spin=(c.spin||0)+(c.st=='hunt'?16:2)*K.dt;if(c.st=='hunt'){c.a+=c.turn_*K.dt;c.turn_*=.985;K.go(c.v);if(K.bite()||c.tm<=0){c.st='retreat';c.tm=2.5}}else{if(!K.safe&&K.dP<240&&c.tm<=0){c.st='hunt';c.tm=1.8;c.turn_=(random()<.5?-1:1)*4;c.a=K.to(P.x,P.y)-c.turn_*.35}else{c.st=c.tm>0?'retreat':'wander';K.wander(25)}}}),
@@ -765,7 +794,7 @@ phantom:W_('Phantom jelly','abyss',60,18,40,{max:2},
  (c,K)=>{const s=sin(c.t*.8+c.R);c.fade=clamp(s*2+.6,0,1);c.hide=c.fade<.3;c.st=c.hide?'wait':'wander';if(c.hide&&!c.moved){c.moved=1;const a=random()*T;if(!K.safe&&K.dP<300){c.x=P.x+cos(a)*90;c.y=clamp(P.y+sin(a)*90,30,floorY(c.x)-30)}}if(!c.hide){c.moved=0;sting(c,8,c.R+rad());c.y+=sin(c.t*2)*18*K.dt}}),
 reaver:W_('Reaver squid','abyss deep',210,24,120,{bite:9,max:1,big:1},
  (c,L)=>{for(let i=-2;i<=2;i++)L.l([[L.R*.5,i*8],[L.R*1.6,i*11+sin(time*5+i)*6],[L.R*(c.grip>0?2.8:2.2),i*(c.grip>0?3:14)]],'#6a040f',6);L.b([[0,0,L.R],[-L.R*.9,0,L.R*.7]],'#9d0208');L.t([[-L.R*1.4,0],[-L.R*2.4,-L.R],[-L.R*2.4,L.R]],'#6a040f');L.e(L.R*.3,-9,5)},
- (c,K)=>{c.grip=(c.grip||0)-K.dt;if(c.grip>0){c.st='hunt';c.a=K.to(P.x,P.y)+Math.PI;K.go(70);P.x+=(c.x-cos(c.a)*(c.R+rad())-P.x)*min(1,5*K.dt);P.y+=(c.y-sin(c.a)*(c.R+rad())-P.y)*min(1,5*K.dt);if(c.cd<=0){c.cd=.7;hurtMe(c.dmg*.4,c.x,c.y)}if(c.hit>0||P.dash>0||inside()){c.grip=0;c.tm=5;float(P.x,P.y-30,'Broke free','#fff')}else if(c.grip<.05)c.tm=5}else if(!K.safe&&K.dP<330&&c.tm<=0){c.st='stalk';K.turn(K.to(P.x,P.y),2.5);K.go(c.v);if(K.dP<c.R+rad()+22){c.grip=2.5;float(P.x,P.y-30,'Grabbed! Hit it or dash',RED)}}else{c.st='wander';K.wander(c.v*.4)}}),
+ (c,K)=>{c.grip=(c.grip||0)-K.dt;if(c.grip>0){c.st='hunt';c.a=K.to(P.x,P.y)+Math.PI;K.go(70);P.x+=(c.x-cos(c.a)*(c.R+rad())-P.x)*min(1,5*K.dt);P.y+=(c.y-sin(c.a)*(c.R+rad())-P.y)*min(1,5*K.dt);if(c.cd<=0){c.cd=.7;hurtMe(c.dmg*.4,c.x,c.y)}if(c.hit>0||P.dash>0||sheltered()){c.grip=0;c.tm=5;float(P.x,P.y-30,'Broke free','#fff')}else if(c.grip<.05)c.tm=5}else if(!K.safe&&K.dP<330&&c.tm<=0){c.st='stalk';K.turn(K.to(P.x,P.y),2.5);K.go(c.v);if(K.dP<c.R+rad()+22){c.grip=2.5;float(P.x,P.y-30,'Grabbed! Hit it or dash',RED)}}else{c.st='wander';K.wander(c.v*.4)}}),
 maw:W_('Lure maw','abyss vents',180,22,20,{bite:15,max:1,big:1},
  (c,L)=>{const q=c.st=='hunt';L.l([[0,-L.R*.6],[L.R*.8,-L.R*2.2],[L.R*2,-L.R*1.2]],INK,3);L.d(L.R*2,-L.R*1.2,8,'rgba(255,214,90,.45)');L.d(L.R*2,-L.R*1.2,4,'#ffd65a');L.b([[0,0,L.R]],q?'#3a2a4d':'#171226');if(q){L.t([[0,0],[L.R*1.5,-L.R*.8],[L.R*1.5,L.R*.8]],'#5c0a2e');for(let i=0;i<4;i++){L.t([[L.R*(.6+i*.25),-L.R*(.35+i*.11)],[L.R*(.7+i*.25),0],[L.R*(.85+i*.25),-L.R*(.4+i*.11)]],'#fff')}}L.d(L.R*.1,-L.R*.5,4,'#fff')},
  (c,K)=>{const f=cos(c.a)<0?-1:1,lx=c.x+f*c.R*2,ly=c.y-c.R*1.2;if(c.st=='hunt'){K.turn(K.to(P.x,P.y),6);K.go(330);if(K.bite()||c.tm<=0){c.st='retreat';c.tm=4}}else if(!K.safe&&c.tm<=0&&dist(P.x,P.y,lx,ly)<rad()+45){c.st='hunt';c.tm=.6;c.a=K.to(P.x,P.y);note(60,.3,.12,'square',200)}else{c.st='wait';c.a=P.x>c.x?0:Math.PI;K.go(c.v*(K.dP>160?1:0))}})
@@ -791,16 +820,16 @@ function plantMind(t,dt){const hy=t.y-t.h*t.left;t.cd=(t.cd||0)-dt;t.shut=max(0,
 
 function think(c,dt){const B=BEAST[c.k],ox=c.x,oy=c.y;if(c.kx||c.ky){c.x+=c.kx*dt;c.y+=c.ky*dt;const f=Math.exp(-6*dt);c.kx*=f;c.ky*=f}c.t+=dt;c.cd-=dt;c.tm-=dt;c.hit-=dt;
  if(c.dawn){c.st='wander';c.a=c.x<P.x?Math.PI:0;c.x+=cos(c.a)*max(90,c.v*1.7)*dt;if(!BEAST[c.k].floor)c.y=min(floorY(c.x)-c.R,c.y+18*dt);if(abs(c.x-P.x)>view()+160||time-c.dawn>14)c.gone=true;return}
- const dP=dist(c.x,c.y,P.x,P.y),safe=dead||inside()||under(),hurtBad=c.hp<c.m*.35;
+ const dP=dist(c.x,c.y,P.x,P.y),safe=dead||sheltered()||under(),hurtBad=c.hp<c.m*.35;
  const to=(x,y)=>atan2(y-c.y,x-c.x),turn=(a,r)=>{c.a+=clamp(norm(a-c.a),-r*dt,r*dt)},go=v=>{c.x+=cos(c.a)*v*dt;c.y+=sin(c.a)*v*dt},wander=v=>{c.a+=sin(c.t*.7+c.R)*dt*1.2;go(v)};
  if(hurtBad&&c.k!='ambush'&&!B.root&&c.st!='flee'){c.st='flee';float(c.x,c.y-c.R-10,'Fleeing')}
  /* who does it want */
  let tg=null,td=c.night?520:B.big?430:c.k=='wolf'?380:230;
  if(B.bite){if(!safe&&dP<td&&!(c.fed>time)){tg=P;td=dP}for(const o of crit)if(prey(o)&&!o.gone){const d=dist(c.x,c.y,o.x,o.y);if(d<td*.8){td=d;tg=o}}
-  if(c.night&&inside()&&dP<600){tg=S.nests[P.in];td=dP}}
+  if(c.night&&sheltered()&&dP<600){tg=S.nests[P.in];td=dP}}
  const bite=()=>{if(tg&&tg!==P&&tg.k){if(c.cd<=0&&dist(c.x,c.y,tg.x,tg.y)<c.R+tg.R+4){c.cd=1.2;tg.hp-=max(8,c.dmg);tg.hit=.12;if(tg.k=='inker')squirt(tg);if(tg.hp<=0)kill(tg,false);return true}return false}return tryBite(c)};
  if(c.nin>=0&&c.nin===P.in&&hunter(c.k)){c.st='hunt';turn(to(P.x,P.y),4);go(c.v*.8);tryBite(c)}
- else if(c.night&&inside()&&dP<700&&hunter(c.k)&&!B.floor&&!B.root&&!B.air&&c.st!='flee'){const q=rooms(S.nests[P.in]).reduce((m,r)=>dist(r.x,r.y,c.x,c.y)<dist(m.x,m.y,c.x,c.y)?r:m);c.st='hunt';turn(to(q.x,q.y),4);go(c.v*(sin(c.t*2.6+c.R)>-.2?1.2:-.7))}
+ else if(c.night&&sheltered()&&dP<700&&hunter(c.k)&&!B.floor&&!B.root&&!B.air&&c.st!='flee'){const q=rooms(S.nests[P.in]).reduce((m,r)=>dist(r.x,r.y,c.x,c.y)<dist(m.x,m.y,c.x,c.y)?r:m);c.st='hunt';turn(to(q.x,q.y),4);go(c.v*(sin(c.t*2.6+c.R)>-.2?1.2:-.7))}
  else if(c.st=='flee'&&!B.root){turn(to(P.x,P.y)+Math.PI,4);go(c.v*.55)}
  else if(B.ai){B.ai(c,{dt,dP,safe,to,turn,go,wander,bite,tg})}
  else if(B.bite&&snack(c,dt,turn,go,to)){}
@@ -835,7 +864,7 @@ function think(c,dt){const B=BEAST[c.k],ox=c.x,oy=c.y;if(c.kx||c.ky){c.x+=c.kx*d
  if((c.k!='ambush'&&c.k!='mantis')||c.st!='wait'){const fy=floorY(c.x)-c.R*.7;if(c.y>fy){c.y=fy;c.a=-abs(norm(c.a))||-.5}if(c.y<c.R&&!BEAST[c.k].air){c.y=c.R;c.a=abs(norm(c.a))}if(c.x<SHORE){c.x=SHORE;c.a=0}if(c.x<(WEST[c.k]??-1e9)){c.x=WEST[c.k];c.a=0;if(c.st=='hunt')c.st='wander'}}
  /* the wall holds, and shows it */
  if(!B.root&&!B.floor){const o=rockAt(c.x,c.y,c.R*.6);if(o){const u=(c.x-o.x)/(o.rx+c.R*.6),v=(c.y-o.y)/(o.ry+c.R*.6),d=hypot(u,v)||.01;c.x=o.x+u/d*(o.rx+c.R*.6);c.y=o.y+v/d*(o.ry+c.R*.6);c.a=atan2(v,u)}}
- c.nin=c.dawn?-1:nestAt(ox,oy);const[x,y]=c.dawn?[c.x,c.y]:side(c.x,c.y,c.nin,c.R,c.R);if(x!=c.x||y!=c.y){const w=c.nin<0&&hunter(c.k)&&wallAt(c.x,c.y);if(w){if((c.night||c.st=='charge')&&(c.wcd||0)<time){c.wcd=time+2.2;hurtWall(w.n,w.r,w.a,(B.bite||6)*(c.st=='charge'?2:1)*siege(w.n))}if(w.n.acid&&(c.acd||0)<time){c.acd=time+.7;c.hp-=5*w.n.acid;c.hit=.12;if(c.hp<=0)kill(c,false)}}if(c.night&&inside()||c.st=='charge')bulge(c.x,c.y,c.st=='charge'?30:BEAST[c.k].big?22:9);if(c.st=='charge'){c.st='daze';c.tm=2.6;shake=max(shake,.3)}c.x=x;c.y=y}
+ c.nin=c.dawn?-1:nestAt(ox,oy);const[x,y]=c.dawn?[c.x,c.y]:side(c.x,c.y,c.nin,c.R,c.R);if(x!=c.x||y!=c.y){const w=c.nin<0&&hunter(c.k)&&wallAt(c.x,c.y);if(w){if((c.night||c.st=='charge')&&(c.wcd||0)<time){c.wcd=time+2.2;hurtWall(w.n,w.r,w.a,(B.bite||6)*(c.st=='charge'?2:1)*siege(w.n),false,B.n)}if(w.n.acid&&(c.acd||0)<time){c.acd=time+.7;c.hp-=5*w.n.acid;c.hit=.12;if(c.hp<=0)kill(c,false)}}if(c.night&&inside()||c.st=='charge')bulge(c.x,c.y,c.st=='charge'?30:BEAST[c.k].big?22:9);if(c.st=='charge'){c.st='daze';c.tm=2.6;shake=max(shake,.3)}c.x=x;c.y=y}
  c.vx=(c.x-ox)/(dt||1);c.vy=(c.y-oy)/(dt||1);
  if(B.big&&!S.tips[c.k]&&dP<300)tip(c.k,{ram:'A Ram. Its shield blocks the front. Dodge the charge, then hit it while dazed or from behind.',crab:'A Clawback. Cut its claws off before you can hurt it.',urchin:'An Urchin. Keep off while the spines are out. Strike when they pull in.'}[c.k])}
 
@@ -1012,7 +1041,7 @@ function caveDraw(x0,x1,y0,y1){for(let i=floor((x0-400)/SEG);i<=(x1+400)/SEG;i++
   for(const[pad,col]of[[4,INK],[0,'#1c5468']]){g.fillStyle=col;g.beginPath();g.ellipse(c.x,c.y,c.rx+pad,c.ry+pad,0,0,T);g.fill();g.fillRect(c.x-100-pad,top,200+pad*2,c.y-top)}
   g.fillStyle='#4a3a2a';for(let k=-4;k<=4;k++){if(abs(k)<2)continue;const X=c.x+k*62,Y=c.y-c.ry*Math.sqrt(1-min(1,((X-c.x)/c.rx)**2))-2;g.beginPath();g.moveTo(X-12,Y);g.lineTo(X+12,Y);g.lineTo(X+(k%2)*3,Y+34+(k*k*7)%26);g.fill()}}}
 function carryTick(dt){for(const l of S.limbs){const q=carry.get(l);if(!q)continue;const o=q.o;
-  if(o.gone||!(q.food?food:crit).includes(o)||!feeds(l)||l.rest||!l.w||!healthy(l)||l.ad[q.j]!='pincer'||inside()||ws||dead||q.t>7){letGo(l);continue}
+  if(o.gone||!(q.food?food:crit).includes(o)||!feeds(l)||l.rest||!l.w||!healthy(l)||l.ad[q.j]!='pincer'||sheltered()||ws||dead||q.t>7){letGo(l);continue}
   q.t+=dt;const M=mouthAt(),C=claw(l,q.j),R=o.R||o.r||4;if(!o.feed.in&&(dist(...C,...M)<mouthR()+10||q.t>1.3))o.feed.in=true;
   const to=o.feed.in?[M[0]+cos(P.a)*R*.6,M[1]+sin(P.a)*R*.6]:C,k=min(1,dt*(o.feed.in?18:25));o.x+=(to[0]-o.x)*k;o.y+=(to[1]-o.y)*k;
   if(q.food){o.l=max(o.l,3);continue}
@@ -1031,7 +1060,7 @@ function pinch(c){if(c.feed||c.thrown||BEAST[c.k].floor&&BEAST[c.k].root)return;
   /* something near your size does not just come along: it hauls its own way and you feel it */
   const fit=clamp((c.R/rad()-.5)/.6,0,1)*(.45+.55*c.hp/c.m);if(fit>.08){const dt_=P.ldt||.016,[sx,sy]=steer(),dir=(sx||sy?atan2(-sy,-sx):atan2(c.y-P.y,c.x-P.x))+Math.sin(time*1.7+c.t)*1.3,tug=speed()*.75*fit*(.7+.3*Math.sin(time*6+c.t)),f=tug*6*dt_;P.vx+=cos(dir)*f;P.vy+=sin(dir)*f;c.x+=cos(dir)*7*fit;c.y+=sin(dir)*7*fit;c.a=dir;if((c.tug||0)<time){c.tug=time+3;float(c.x,c.y-c.R-26,'Struggling!','#ffe278')}}c.vx=c.vy=c.kx=c.ky=0;c.cd=max(c.cd||0,.5);c.slow=.3;slam(c,at);if(c.gone){H[j]=null;return}}
  if(!HARD[c.k]&&(c.pn||0)<time){c.pn=time+.7;l.snap=time+.18;hurt(c,(8+(l.e||0)*3)*(1+.5*star(l))*(1+.4*adLv(l,j)),at[0],at[1],false);pop(at[0],at[1],4,'#fff',90);note(150,.08,.07,'square',70);if(c.gone)H[j]=null}})}}
-function fight(c){if(c.gone||c.hide||dead||inside())return;const spots=c.k=='crab'?c.arms.flatMap(m=>m.p.map(p=>[p[0],p[1],8*c.sc])):[];spots.push([c.x,c.y,c.R]);
+function fight(c){if(c.gone||c.hide||dead||sheltered())return;const spots=c.k=='crab'?c.arms.flatMap(m=>m.p.map(p=>[p[0],p[1],8*c.sc])):[];spots.push([c.x,c.y,c.R]);
  S.limbs.forEach((l,n)=>{if(!l.w||l.bud||resting(l))return;if(l.d=='thorn')return spikeHit(c,l,n,spots);if((c['l'+n]||0)>time)return;for(let i=healthy(l)-1;i>=0;i--){const sw=swept(l.pw?.[i],l.w[i],spots);if(sw){const w=sw[0];c['l'+n]=time+.35;if(l.d!='paddle')resist(c);const cracking=l.d=='tentacle'&&l.lash>0&&l.lash<LASH-.4&&l.lash>LASH-.95;hurt(c,power(l)*(cracking?1.5:1),w[0],w[1]);if(cracking)pop(w[0],w[1],4,'#fff',90);const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')&&!HARD[c.k]){c.venom=4;c.vd=5*mult(l)}if(l.d=='blade'&&star(l)&&!HARD[c.k]){c.venom=3;c.vd=max(c.vd||0,4)}if(A.includes('hook'))c.slow=1.5;if(l.d=='tentacle'&&star(l))c.slow=.9;break}}});
  const d=dist(c.x,c.y,P.x,P.y);if(S.mouth){const all=mouthPts(),mi=all.findIndex(M=>dist(c.x,c.y,M[0],M[1])<c.R+mouthR()+2*(M[4]||0)),M=all[mi],mm=mouthFor(mi,all);if(M&&(c.pt||0)<time){c.pt=time+.35;const soft=tooth('h',mm)<(HARD[c.k]||1);if(soft&&(c.said||0)<time){c.said=time+1.2;float(M[0],M[1]-18,'Too hard!','#ffe278');note(900,.07,.06,'square',500);pop(M[0],M[1],4,'#ffe278',70)}if(!soft){hurt(c,biteDmg(mm)*(1+.4*(M[4]||0))*(1+.5*(shp().f-1))*(1+.15*bsize()),M[0],M[1],true);pop(M[0],M[1],3,'#fff',80)}}}
  if(P.dash>0&&d<c.R+rad()&&(c.dt||0)<time){c.dt=time+.4;hurt(c,6*(1+.15*bsize()),P.x,P.y)}
@@ -1048,7 +1077,7 @@ const up=e=>{if(ws)return wsUp(e);if(!stick||e.pointerId!=stick.id)return;if(e.t
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 addEventListener('keydown',e=>{if(busy())return;keys[e.key]=1;if(/^Arrow/.test(e.key))begin();if(e.key==' ')dash();});addEventListener('keyup',e=>delete keys[e.key]);
 const dashWait=()=>2.4-(sum('paddle',l=>star(l))?.4:0)-(sum('spring',l=>star(l))?.8:0);
-function dash(){if(P.dcd>0||busy()||inside()||S.st<15)return;const n=S.limbs.reduce((a,l)=>a+(l.d=='spring'?healthy(l)*mult(l):0),0),v=330+min(450,n*40);S.st-=15;P.dash=n?.32:.2;P.dcd=dashWait();P.vx=cos(P.a)*v;P.vy=sin(P.a)*v;note(240,.2,.06,'sine',n?700:420)}
+function dash(){if(P.dcd>0||busy()||sheltered()||S.st<15)return;const n=S.limbs.reduce((a,l)=>a+(l.d=='spring'?healthy(l)*mult(l):0),0),v=330+min(450,n*40);S.st-=15;P.dash=n?.32:.2;P.dcd=dashWait();P.vx=cos(P.a)*v;P.vy=sin(P.a)*v;note(240,.2,.06,'sine',n?700:420)}
 function steer(){let x=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),y=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
  if(stick){x=(stick.x-stick.ox)/44;y=(stick.y-stick.oy)/44}
  if(x||y){idle=0;const d=hypot(x,y);return d<.12?[0,0]:d>1?[x/d,y/d]:[x,y]}
@@ -1070,7 +1099,7 @@ const ms=mouthPts();P.chew=ms.map((_,i)=>(P.chew?.[i]||0)-dt);if(!S.mouth)return
   if(l.d=='tentacle'&&!l.rest&&(l.ext??1)>.15)grab.push({p:tip,r:(28+healthy(l)*9)*mult(l),v:150*mult(l),n:star(l)?2:1});
  }
  if(S.suck){grab.push({p:[P.x,P.y],r:rad()+18+14*S.suck,v:70+8*S.suck,n:2+S.suck})}
- const nips=[];if(!ws&&!inside())for(const l of S.limbs){if(!feeds(l)||l.rest||!l.w||!healthy(l))continue;(l.ad||[]).forEach((k,j)=>{if(k=='pincer'&&!carry.get(l)){const A=armPoint(l,l.w,j);nips.push({l,j,at:[A.p[0]+cos(A.q)*16,A.p[1]+sin(A.q)*16]})}})}
+ const nips=[];if(!ws&&!sheltered())for(const l of S.limbs){if(!feeds(l)||l.rest||!l.w||!healthy(l))continue;(l.ad||[]).forEach((k,j)=>{if(k=='pincer'&&!carry.get(l)){const A=armPoint(l,l.w,j);nips.push({l,j,at:[A.p[0]+cos(A.q)*16,A.p[1]+sin(A.q)*16]})}})}
  for(const f of food){if(f.gone||f.wait>0||!edible(f))continue;if(f.feed){if(!f.feed.in)continue}
   else if((f.no||0)<time){const n=nips.find(n=>!carry.get(n.l)&&(n.l.fcd||0)<time&&dist(f.x,f.y,...n.at)<30&&dist(f.x,f.y,...mouthAt())>mr+f.r+6);if(n){take_up(n.l,n.j,f,true);f.l=max(f.l,3);continue}}
   let mi=0;for(let i=1;i<Ms.length;i++)if(dist(f.x,f.y,...Ms[i])<dist(f.x,f.y,...Ms[mi]))mi=i;const M=Ms[mi];let d=dist(f.x,f.y,M[0],M[1]);
@@ -1096,17 +1125,16 @@ function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||s
  /* healing is slow; a body burns energy all the time */
  if(started){S.cal=max(0,S.cal-dt*upkeep()*(inside()?.6:1));
   if(S.cal<=0){S.hp-=dt*2;if((P.starve=(P.starve||0)-dt)<0){P.starve=4;flash(12);toast('You are starving. Eat something.')}if(S.hp<=0)die()}
-  else{if(S.cal<25)tip('hungry','You are low on calories and slowing down. At zero you lose life.');if(!dead)S.hp=min(hpMax(),S.hp+dt*(inside()?(1.5+.8*(S.nests[P.in].lv||0))*(wmat(S.nests[P.in])=='p'?1.5:1)*(P.nap?2:1):.15))}}
+  else{if(S.cal<25)tip('hungry','You are low on calories and slowing down. At zero you lose life.');if(!dead)S.hp=min(hpMax(),S.hp+dt*(inside()?(1.5+.8*(S.nests[P.in].lv||0))*(1+.25*(S.nests[P.in].lf||0))*(P.nap?2:1):.15))}}
  if(started)digest(dt);
  if(!inside())P.meal=false;
  digging(dt);if(under())tip('burrow','Down here nothing can find you. Burrows that join your bubble are part of your home.');
- if(inside())homeTick(dt);else{graze(dt);floraTick(dt);
-  carryTick(dt);feeding(dt)}
+ if(inside())homeTick(dt);else{graze(dt);floraTick(dt)}if(!sheltered()){carryTick(dt);feeding(dt)}
  for(const f of food){f.l-=dt;if(f.wait>0)f.wait-=dt;if(f.vx||f.vy){const[x,y]=side(f.x+f.vx*dt,f.y+f.vy*dt,-1,2);f.x=x;f.y=min(y,floorY(x)-4);f.vx*=.96;f.vy*=.96}if(f.l<0)f.gone=true}
  for(const c of crit)if(!c.gone){if(c.venom>0){c.venom-=dt;c.hp-=c.vd*dt;if(c.hp<=0){kill(c,true);continue}}
-  if(c.k=='zapper'&&!c.dawn){c.z=(c.z??3)-dt;c.zt=(c.zt||0)-dt;if(c.z<0){c.z=4;c.zt=.35;if(!inside()&&dist(c.x,c.y,P.x,P.y)<90+rad())hurtMe(c.night?c.dmg:10,c.x,c.y)}}
+  if(c.k=='zapper'&&!c.dawn){c.z=(c.z??3)-dt;c.zt=(c.zt||0)-dt;if(c.z<0){c.z=4;c.zt=.35;if(!sheltered()&&dist(c.x,c.y,P.x,P.y)<90+rad())hurtMe(c.night?c.dmg:10,c.x,c.y)}}
   let q=dt;if(c.slow>0){c.slow-=dt;q*=.4}if(c.feed)feedFly(c,dt);else if(c.thrown)fly(c,dt);else if(c.sink)sinkBack(c,q);else if(c.heldAt&&time-c.heldAt<.3&&c.k!='crab'){c.hit-=q;c.cd=max(c.cd-q,.4)}else{if(c.heldAt){c.heldAt=0;if(bedDweller(c)||c.bed){c.sink=1}else think(c,q)}else think(c,q)}
-  if((BEAST[c.k].sting||c.puff)&&!c.feed&&!c.hide&&c.cd<=0&&!inside()&&dist(c.x,c.y,P.x,P.y)<c.R+rad()){c.cd=1.2;poisonHurt(BEAST[c.k].sting||8,c.x,c.y)}if(!c.thrown&&!c.feed)fight(c);if(!c.gone&&!c.hide&&!dead&&!inside())pinch(c)}
+  if((BEAST[c.k].sting||c.puff)&&!c.feed&&!c.hide&&c.cd<=0&&!sheltered()&&dist(c.x,c.y,P.x,P.y)<c.R+rad()){c.cd=1.2;poisonHurt(BEAST[c.k].sting||8,c.x,c.y)}if(!c.thrown&&!c.feed)fight(c);if(!c.gone&&!c.hide&&!dead&&!sheltered())pinch(c)}
  crit=crit.filter(c=>!c.gone);food=food.filter(f=>!f.gone);
  sinkPieces(dt);
  for(const b of bits){b.l-=dt;b.x+=b.vx*dt;b.y=min(floorY(b.x)-5,b.y+(b.vy+=14*dt)*dt);b.vx*=.98}bits=bits.filter(b=>b.l>0);
@@ -1197,10 +1225,11 @@ function homeTick(dt){S.home=P.in;
 /* ---------- Days ---------- */
 function clock(dt){const was=S.t;S.t+=dt;const at=q=>was<q&&S.t>=q;
  if(at(DAY)){toast('The light is going. Get home.');note(220,1,.07,'triangle',110)}
- if(at(DAY+DUSK)){nightT=2;toast(`Night, ${moon()[0].toLowerCase()}. What hunts now is worth more if you can kill it.`);[147,98,65].forEach((f,i)=>setTimeout(()=>note(f,1.3,.11,'sawtooth',f*.85),i*300))}
+ if(at(DAY+DUSK)){nightT=2;for(const n of S.nests)delete n.log;toast(`Night, ${moon()[0].toLowerCase()}. What hunts now is worth more if you can kill it.`);[147,98,65].forEach((f,i)=>setTimeout(()=>note(f,1.3,.11,'sawtooth',f*.85),i*300))}
  if(S.t>=LEN)dawn()}
 function dawn(){for(const n of S.nests)if(!(n.b<1)&&dist(n.x,n.y,P.x,P.y)>1500){const d=siege(n)*90-wrg(n)*30,sec=sections(n);if(d>0)for(let k=0;k<2;k++){const[r,a]=pick(sec);hurtWall(n,r,a,d,true)}}S.t=0;S.day++;for(const c of crit)if(c.night){c.dawn=time;c.fed=0;c.snack=null}let h=0;for(const b of S.babies)if(!b.ready){b.ready=1;h++}
- toast(h?`Day ${S.day}. ${h>1?'Your eggs have':'Your egg has'} hatched.`:`Day ${S.day}`);[392,494,587,784].forEach((f,i)=>setTimeout(()=>note(f,.5,.05),i*140));save()}
+ toast(h?`Day ${S.day}. ${h>1?'Your eggs have':'Your egg has'} hatched.`:`Day ${S.day}`);[392,494,587,784].forEach((f,i)=>setTimeout(()=>note(f,.5,.05),i*140));save();nightReport()}
+function nightReport(){const i=S.nests.findIndex(n=>Object.values(n.log||{}).some(L=>L.broke));if(i<0||dead)return;const n=S.nests[i];sheet(`<h2>Your wall was broken</h2><p>${S.nests.length>1?`Nest ${i+1}. `:''}Here is what hit it last night.</p>`+report(n).map(q=>`<p><b style="color:${icol(q.broke?0:q.low)}">${q.n}: ${q.broke?'broke open':'down to '+ceil(q.low*100)+'%'}</b><br>${q.by}</p>`).join('')+`<div class="row"><button class="go" data-a="close">OK</button></div>`)}
 
 /* ---------- Death and the next life ---------- */
 const partText=b=>[b.limb?`a ${DES[b.limb.d].n.toLowerCase()} of ${b.limb.s.length} sections`:'',''].filter(Boolean).join(' and ')||'';
@@ -1420,26 +1449,37 @@ function nestDraw(n,i){const R=hr(n);const col=HUES[n.c],rs=rooms(n),built=n.b<1
  rs.forEach((q,r)=>{const at=a=>{if(!open_(rs,r,a)||breached(n,r,a)||a/T>built)return 0;const d=wallR(i,a,r);
    if(P.in==i||dist(q.x,q.y,P.x,P.y)<R+60){const near=max(0,1-abs(dist(q.x,q.y,P.x,P.y)-R)/60);if(!dead&&near*max(0,1-abs(norm(a-atan2(P.y-q.y,P.x-q.x)))*R/55)>.45)return 0}return d};
  g.save();g.translate(q.x,q.y);
- g.strokeStyle=WMAT[wmat(n)].col;g.lineWidth=6;g.beginPath();for(let k=0;k<48;k++){const a=k/48*T,d=at(a);if(d){g.moveTo(cos(a)*(d-15),sin(a)*(d-15));g.arc(0,0,d-15,a,a+T/48+.01)}}g.stroke();
+ {let in_=9;for(const[lv,col,base]of[[n.sh||0,LAYERS.sh.col,0],[n.wv||0,LAYERS.wv.col,5],[n.lf||0,LAYERS.lf.col,0]]){const w=base+(lv?2+lv*2:0);if(!w)continue;const off=in_+w/2;in_+=w;g.strokeStyle=col;g.lineWidth=w;g.beginPath();for(let k=0;k<48;k++){const a=k/48*T,d=at(a);if(d){g.moveTo(cos(a)*(d-off),sin(a)*(d-off));g.arc(0,0,d-off,a,a+T/48+.01)}}g.stroke()}}
  const count=round(R*.375);for(const w of[3.5,0]){g.fillStyle=w?INK:col;g.beginPath();for(let k=0;k<count;k++){const a=k/count*T,r=at(a);if(!r)continue;const X=cos(a)*r,Y=sin(a)*r,u=cos(a),v=sin(a);
    if(n.w==0){disc(g,X,Y,(k%3?10:13)+w);disc(g,cos(a+.05)*(r+9),sin(a+.05)*(r+9),6+w)}
    else if(n.w==1){const h=8.5+w,t=(11+(k%2)*3)+w;g.moveTo(X+v*h+u*t,Y-u*h+v*t);g.lineTo(X-v*h+u*t,Y+u*h+v*t);g.lineTo(X-v*h-u*t,Y+u*h-v*t);g.lineTo(X+v*h-u*t,Y-u*h-v*t);g.closePath()}
    else if(n.w==2){disc(g,X,Y,9+w);if(k%2==0)for(let j=1;j<4;j++)disc(g,cos(a+sin(time+k+j)*.012*j)*(r+j*8),sin(a+sin(time+k+j)*.012*j)*(r+j*8),7-j*1.4+w)}
    else{disc(g,X,Y,9+w);if(k%2==0){g.moveTo(X+u*(28+w*2),Y+v*(28+w*2));g.lineTo(X-v*(6+w),Y+u*(6+w));g.lineTo(X+v*(6+w),Y-u*(6+w));g.closePath()}}}g.fill()}
  /* cracks where the sections are hurt, rubble where they gave way */
- for(let k=0;k<SEC;k++){const key=r+':'+k,a=(k+.5)/SEC*T;if(!open_(rs,r,a))continue;const hurt_=(n.dmg?.[key]||0)/whp(n);if(n.br?.[key]){for(let j=0;j<5;j++){const b=a+(j-2)*.11;dot(cos(b)*(R+4+(j*7)%13),sin(b)*(R+4+(j*7)%13),4,'rgba(7,38,58,.45)')}continue}
+ const cnt=sideCounts(n);
+ for(let k=0;k<SEC;k++){const a=(k+.5)/SEC*T;if(!open_(rs,r,a))continue;const key=wallSide(n,r,a),hurt_=(n.dmg?.[key]||0)/(whp(n)*cnt[key]);
+  if(n.br?.[key]){for(let j=0;j<5;j++){const b=a+(j-2)*.11;dot(cos(b)*(R+4+(j*7)%13),sin(b)*(R+4+(j*7)%13),4,'rgba(7,38,58,.45)')}continue}
   if(hurt_>.12){g.strokeStyle=INK;g.lineWidth=2.5;for(let c=0;c<(hurt_>.6?3:hurt_>.35?2:1);c++){const b=a+(c-1)*.13;g.beginPath();g.moveTo(cos(b)*(R+12),sin(b)*(R+12));g.lineTo(cos(b+.06)*(R+1),sin(b+.06)*(R+1));g.lineTo(cos(b-.02)*(R-12),sin(b-.02)*(R-12));g.stroke()}}}
  for(const b of bulges)if(b.i==i&&(b.r||0)==r&&b.amp>15){g.strokeStyle=INK;g.lineWidth=2.5;g.globalAlpha=b.t;const d=at(b.a)||R;g.beginPath();g.moveTo(cos(b.a)*(d+12),sin(b.a)*(d+12));g.lineTo(cos(b.a+.06)*(d+1),sin(b.a+.06)*(d+1));g.lineTo(cos(b.a-.02)*(d-12),sin(b.a-.02)*(d-12));g.stroke();g.globalAlpha=1}
  if(n.acid)for(let k=0;k<20;k++){const a=k/20*T+.1,d=at(a);if(d){const u=(time*.6+k*.37)%1;dot(cos(a)*(d+14+u*12),sin(a)*(d+14+u*12),(2+n.acid)*(1-u),'rgba(150,240,70,.85)')}}
  if(n.abs)for(let k=0;k<12;k++){const a=k/12*T+.25,d=at(a);if(d){const u=(time*.5+k*.29)%1;dot(cos(a)*(d+52-u*44),sin(a)*(d+52-u*44),2.5,'rgba(255,255,255,.8)')}}
  g.restore()});
  if(built<1){g.fillStyle=INK;g.font='700 22px system-ui';g.textAlign='center';g.fillText(`Building ${floor(built*100)}%`,n.x,n.y+8);return}
- if(n.rb){const x=n.x+n.rb.g[0]*R*GRID,y=n.y+n.rb.g[1]*R*GRID;g.strokeStyle=INK;g.lineWidth=5;g.setLineDash([14,12]);g.beginPath();g.arc(x,y,R,0,T);g.stroke();g.setLineDash([]);g.beginPath();g.lineWidth=10;g.strokeStyle=WMAT[wmat(n)].col;g.arc(x,y,R,-1.57,-1.57+T*n.rb.t);g.stroke()}
+ if(n.rb){const x=n.x+n.rb.g[0]*R*GRID,y=n.y+n.rb.g[1]*R*GRID;g.strokeStyle=INK;g.lineWidth=5;g.setLineDash([14,12]);g.beginPath();g.arc(x,y,R,0,T);g.stroke();g.setLineDash([]);g.beginPath();g.lineWidth=10;g.strokeStyle=LAYERS.wv.col;g.arc(x,y,R,-1.57,-1.57+T*n.rb.t);g.stroke()}
  g.save();g.translate(n.x,n.y);
  {const m=min(70,sqrt(total(n.store))*2.4);g.fillStyle=FOOD;g.beginPath();for(let k=0;k<m;k++){const a=k*2.4,q=5*sqrt(k);disc(g,cos(a)*q,R*.6+sin(a)*q*.6,3.4)}g.fill()}
  for(const[k,x,y]of n.it)thing(k,x*R,y*R,col);
  S.babies.filter(b=>b.nest==i).forEach((b,k)=>{const X=-R*.55+k*38,Y=R*.32+(b.ready?sin(time*3+k*2)*7:0);if(b.ready){const a=sin(time+k)*.6;if(b.limb)for(let j=1;j<4;j++)dot(X+cos(a+2.2)*(7+j*5),Y+sin(a+2.2)*(7+j*5)+sin(time*6-j)*2,4-j*.6,'#fff');{g.save();g.translate(X,Y);g.rotate(a+Math.PI+sin(time*6+k)*.25);g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.ellipse(15,0,7,4.5,0,0,7);g.fill();g.stroke();g.restore()}dot(X,Y,10,INK);dot(X,Y,8,'#fff');for(const s of[-1,1])dot(X+cos(a+s*.6)*5,Y+sin(a+s*.6)*5,1.8,INK)}else{const p=1+sin(time*4+k)*.08;dot(X,Y,11*p,INK);dot(X,Y,9*p,'#fff3c4');dot(X+2,Y+1,4,'#f0b429')}});
  g.restore()}
+
+/* each side's health, drawn over the dark so it can always be read */
+function wallMarks(){S.nests.forEach(n=>{const hurt_=Object.keys(n.dmg||{}).length;if(n.b<1||!(hurt_||isNight())||dist(n.x,n.y,P.x,P.y)>1500)return;
+ const rs=rooms(n),R=hr(n),sec=sections(n),sl=sideList(n),c=nestBounds(n);
+ g.save();g.translate(W/2,H/2);g.scale(Z,Z);g.translate(-cam.x,-cam.y);g.lineCap='butt';
+ for(const[r,a,s]of sec){const q=sl.find(q=>q.s==s),o=rs[r],h=T/SEC/2;for(const[w,col,t]of[[11,INK,0],[7,q.open?'rgba(255,59,92,.45)':wcol(q.left),.015]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(o.x,o.y,R+22,a-h+t,a+h-t);g.stroke()}}
+ if(hurt_){g.font=`800 ${15/Z}px system-ui`;g.textAlign='center';g.textBaseline='middle';for(const q of sl){if(q.left>.995&&!q.open)continue;const t=-Math.PI/2+q.s*T/6;let far=0;for(const[r,a,s]of sec)if(s==q.s){const o=rs[r];far=max(far,(o.x+cos(a)*o.R-c.cx)*cos(t)+(o.y+sin(a)*o.R-c.cy)*sin(t))}
+   const txt=q.open?'OPEN':ceil(q.left*100)+'%',w=g.measureText(txt).width+14/Z,hw=W/2/Z-w/2-4,x=clamp(c.cx+cos(t)*(far+48),cam.x-hw,cam.x+hw),y=c.cy+sin(t)*(far+48);g.fillStyle=INK;g.beginPath();g.roundRect(x-w/2,y-11/Z,w,22/Z,11/Z);g.fill();g.fillStyle=wcol(q.open?0:q.left);g.fillText(txt,x,y+1/Z)}}
+ g.restore()})}
 
 /* ---------- Night: only a little light ---------- */
 const dk=document.createElement('canvas'),dg=dk.getContext('2d');
@@ -1485,6 +1525,7 @@ function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.ne
  if(!ws&&!dc){for(const q of ink)dot(q.x,q.y,q.r,`rgba(12,6,26,${min(.55,q.l/2)})`);for(const p of parts)dot(p.x,p.y,p.r*min(1,p.l*3),p.c)}
  g.setTransform(DPR,0,0,DPR,0,0);
  if(nd>.02)night(nd);
+ if(!dc)wallMarks();
  g.font='700 14px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const f of floats){f.l-=dt;f.y-=dt*22;g.globalAlpha=clamp(f.l*2,0,1);const x=W/2+(f.x-cam.x)*Z,y=H/2+(f.y-cam.y)*Z;g.lineWidth=4;g.strokeStyle=INK;g.strokeText(f.s,x,y);g.fillStyle=f.c;g.fillText(f.s,x,y)}g.globalAlpha=1;floats=floats.filter(f=>f.l>0);
  /* the way to your nearest nest, however far */
  if(!ws&&!dc&&!dead&&!inside()){const[q,d]=nearNest(),dx=(q.x-cam.x)*Z,dy=(q.y-cam.y)*Z,a=atan2(dy,dx),mx=W/2-32,my=H/2-130;
@@ -1833,8 +1874,9 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='resist'){if(order('poison resistance',resCost(S.resist||0),{t:'resist'}))done()}
  else if(a=='body'){if(order('bigger body',bodyCost(),{t:'body'}))done()}
  else if(a=='nest'){const n=S.nests[P.in];if(spend(nestCost(n))){n.lv=(n.lv||0)+1;n.y=min(n.y,floorY(n.x)-hr(n)+28);done()}}
- else if(a=='wmat'){const n=S.nests[P.in];if(wmat(n)!=k&&spend(matCost(n,k))){n.mat=k;n.dmg={};n.br={};done()}}
- else if(a=='room'){const n=S.nests[P.in];if(n.rb)return wsSay('<b>A room is already going up.</b>');if(spend(roomCost(n))){n.rb={g:k.split('_').map(Number),t:0};done()}}
+ else if(a=='layer'){const n=S.nests[P.in],w=LAYERS[k];if((n[k]||0)<w.max&&spend(layerCost(n,k))){n[k]=(n[k]||0)+1;done()}}
+ else if(a=='noroom'){const n=S.nests[P.in],[x,y]=k.split('_').map(Number);return wsSay(`<b>Can't build there: ${blocked(n,n.x+x*hr(n)*GRID,n.y+y*hr(n)*GRID)}.</b>`)}
+  else if(a=='room'){const n=S.nests[P.in];if(n.rb)return wsSay('<b>A room is already going up.</b>');if(spend(roomCost(n))){n.rb={g:k.split('_').map(Number),t:0};done()}}
  else if(/^w(thick|rg|acid|abs|see)$/.test(a)){const n=S.nests[P.in],u=a.slice(1);if((n[u]||0)<NUP[u].max&&spend(upCost(n,u))){n[u]=(n[u]||0)+1;done()}}
  else if(a=='m2'){if(!slotOpen().length)return wsSay('<b>No free slot.</b>');wsMode('m2')}else if(a=='m2drop'){if(sure!=id){ws.sure=id;return wsUI()}S.m2=null;delete S.mouth2;S.plan=(S.plan||[]).filter(o=>!/^(mup2|tup2)$/.test(o.job.t));done()}else if(a=='tab')wsMode({body:'body',mouth:'mouth',gut:'gutlist',limbs:'list'}[k]);else if(a=='mouth')wsMode('mouth');else if(a=='gutm')wsMode('gut',{q:k});
  else if(a=='gut'){if(order(GUT[k].toLowerCase(),gutCost(k),{t:'gut',k}))done()}
@@ -1879,7 +1921,14 @@ $('#d-done').onclick=closeDc;$('#d-w').onclick=()=>{const n=S.nests[P.in];n.w=(n
 $('#d-c').onclick=e=>{const b=e.target.closest('button');if(b){S.nests[P.in].c=+b.dataset.c;dcUI()}};$('#d-t').onclick=e=>{const b=e.target.closest('button');if(b){dc.k=b.dataset.k;const x=$('#d-t').scrollLeft;dcUI('Now tap inside your wall.');$('#d-t').scrollLeft=x}};
 
 /* ---------- Screen ---------- */
-function hud(){if(!P)return;const set=(q,t)=>{const e=$(q);if(e.textContent!=t)e.textContent=t};
+let wallSig='';
+/* a six-sided gauge: each wedge is that side of your wall */
+function wallHud(){const e=$('#wallbox');let n=null;if(!ws&&!dc&&!dead){const[m,d]=nearNest();if(!(m.b<1)&&(inside()?isNight()||Object.keys(S.nests[P.in].dmg||{}).length:Object.keys(m.dmg||{}).length&&d<1500))n=inside()?S.nests[P.in]:m}
+ e.hidden=!n;if(!n)return;const sl=sideList(n),low=sl.reduce((a,q)=>(q.open?-1:q.left)<(a.open?-1:a.left)?q:a,sl[0]),fine=low.left>.995&&!low.open;
+ const sig=sl.map(q=>q.open?'x':ceil(q.left*50)).join()+inside();if(sig==wallSig)return;wallSig=sig;
+ const pt=(a,r)=>`${(40+cos(a)*r).toFixed(1)},${(40+sin(a)*r).toFixed(1)}`;
+ e.innerHTML=`<svg viewBox="0 0 80 80" width="64" height="64">${sl.map(q=>{const t=-Math.PI/2+q.s*T/6,a=t-T/12+.05,b=t+T/12-.05;return`<polygon points="${pt(a,38)} ${pt(b,38)} ${pt(b,17)} ${pt(a,17)}" fill="${q.open?'#07263a':wcol(q.left)}" stroke="${q.open?'#ff3b5c':'none'}" stroke-width="3"/>`}).join('')}</svg><small style="color:${wcol(low.open?0:low.left)}">${fine?'Wall full':low.n+'<br>'+(low.open?'OPEN':ceil(low.left*100)+'%')}</small>`}
+function hud(){if(!P)return;wallHud();const set=(q,t)=>{const e=$(q);if(e.textContent!=t)e.textContent=t};
  set('#zone',zone(P.x));set('#when',`Day ${S.day}\n${depthM(P.y)} m deep, ${landM(P.x)} m from land`);set('#moon',moon()[0]);const hp=max(0,ceil(S.hp)),en=ceil(S.cal);$('#hp i').style.width=hp/hpMax()*100+'%';$('#hp').className=hp<hpMax()*.35?'low':'';set('#hp b',`Life ${hp}`);$('#en i').style.width=S.cal/calMax()*100+'%';$('#en').className=S.cal<25?'low':'';set('#en b',$('#stat').classList.contains('open')?`Calories ${en}  (-${cps(upkeep())}/s)`:`Cal ${en} · -${cps(upkeep())}/s`);$('#st i').style.width=S.st/stMax()*100+'%';set('#st b','Stamina');
  const raw=total(S.carry)+rk(),cap=max(belly(),raw);document.querySelectorAll('#bl i').forEach((e,i)=>e.style.width=S.carry['pfc'[i]]/cap*100+'%');set('#bl b',`Belly ${round(min(raw,belly()))} of ${belly()}`+(sackFood()>=1?`, pouch ${round(sackFood())}`:'')+(rk()>=1||S.haul?`, rocks ${floor(rk())}${S.haul?` +${floor(S.haul)}`:''}`:''));
  const fd=$('#food'),leg='<s style="color:#ff8fa0">protein</s> <s style="color:#8be36a">fibre</s> <s style="color:#c3a8ff">calcium</s>';if(fd.innerHTML!=leg)fd.innerHTML=leg;
@@ -1905,7 +1954,7 @@ $('#b-fire').onclick=()=>{wake();begin();S.fire=S.fire===false;save();hud()};
 $('#b-eat').onclick=()=>{wake();begin();if(inside())P.meal=!P.meal};
 
 $('#nestbox').onclick=()=>openWork('nest');$('#stat').onclick=e=>{if(!e.target.closest('button'))$('#stat').classList.toggle('open')};
-$('#b-sleep').onclick=()=>{wake();if(!inside())return;if(!isNight())return;P.nap=false;const left=LEN-S.t;bankIt();let need=upkeep()*left*.6,used=0;const from=min(need,S.cal);S.cal-=from;used=feed(calMax()-S.cal);if(S.cal>0)S.hp=min(hpMax(),S.hp+left*3);growTick(left*2);mendTick(left*2);dawn();toast(used>=1?`You slept. It cost ${round(used)} stored food.`:'You slept on an empty store.');hud()};
+$('#b-sleep').onclick=()=>{wake();if(!inside())return;if(!isNight())return;if(!sheltered())return toast('The wall is open. Fight them off until it mends.');P.nap=false;const left=LEN-S.t;bankIt();let need=upkeep()*left*.6,used=0;const from=min(need,S.cal);S.cal-=from;used=feed(calMax()-S.cal);if(S.cal>0)S.hp=min(hpMax(),S.hp+left*3);growTick(left*2);mendTick(left*2);dawn();toast(used>=1?`You slept. It cost ${round(used)} stored food.`:'You slept on an empty store.');hud()};
 
 /* ---------- Run ---------- */
 function size(){W=innerWidth;H=innerHeight;DPR=min(2,devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;if(ws){ws.ph=round(min(H*.55,430));$('#ws').style.setProperty('--ph',ws.ph+'px')}}
