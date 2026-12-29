@@ -641,6 +641,7 @@ function armPts(l,x,y,a,owner,sway){const n=l.s.length,r=rAt(l.a)*.8,sd=sin(l.a)
  return out}
 /* drawn as solid pieces: smooth for meat, plated for shell, with a knuckle at the elbow */
 /* a new meaty arm is a plain white one. Muscle shows as you upgrade it: it swells more in the middle, pinches harder at the joints and picks up fibres */
+const joints=()=>!!ws&&ws.mode!='nest';
 function meatArm(q,l,pts,col,th){const buff=min(1,((l.t||0)+(l.e||0))/6),n=pts.length,a0=n>1?atan2(pts[1][1]-pts[0][1],pts[1][0]-pts[0][0]):P.a+l.a,all=[[pts[0][0]-cos(a0)*SP,pts[0][1]-sin(a0)*SP],...pts],G=segsOf(l),parts=[];
  for(let s=0,k=0;s<n;s+=G[k++]){const e=min(n,s+G[k]),m=e-s,big=13.5*th*(1-.08*k),bits=[];
   for(let j=0;j<=m*7;j++){const u=j/(m*7),at=s+u*m,i=min(n-1,floor(at)),f=at-i,A=all[i],B=all[i+1];
@@ -650,14 +651,15 @@ function meatArm(q,l,pts,col,th){const buff=min(1,((l.t||0)+(l.e||0))/6),n=pts.l
  for(const bits of parts){for(const p of bits){q.fillStyle=col(p.i);q.beginPath();disc(q,p.x,p.y,p.r);q.fill()}
   /* fibres running tendon to tendon, once there is muscle to show */
   q.lineCap='round';q.lineWidth=1.5;q.strokeStyle=`rgba(214,92,104,${.25+.55*buff})`;for(const side_ of buff<=0?[]:buff<.4?[-.3]:[-.42,.3]){q.beginPath();bits.slice(3,-3).forEach((p,j)=>{const X=p.x-sin(p.a)*p.r*side_,Y=p.y+cos(p.a)*p.r*side_;j?q.lineTo(X,Y):q.moveTo(X,Y)});q.stroke()}}
- for(let k=1;k<parts.length;k++){const p=parts[k][0];dot(p.x,p.y,4.6*th+1.8,INK,q);dot(p.x,p.y,4.6*th,'#fff',q)}}
+ for(let k=1;joints()&&k<parts.length;k++){const p=parts[k][0];dot(p.x,p.y,4.6*th+1.8,INK,q);dot(p.x,p.y,4.6*th,'#fff',q)}}
 function armShape(q,l,pts,col,th){if(l.d=='meat'){meatArm(q,l,pts,col,th);if(l.t)for(let i=0;i<pts.length;i++)dot(...pts[i],min(3,1+l.t*.4),l.t>1?'#b388ff':'#7ad7ff',q);return}const bare=p=>l.d=='shell'&&!shelled(l,p);const n=pts.length,shell=l.d=='shell',w=(shell?15:13.5)*th,a0=n>1?atan2(pts[1][1]-pts[0][1],pts[1][0]-pts[0][0]):P.a+l.a,all=[[pts[0][0]-cos(a0)*SP,pts[0][1]-sin(a0)*SP],...pts];
  q.lineCap='round';q.lineJoin='round';
  const run=(i0,i1,W2,c)=>{q.strokeStyle=c;q.lineWidth=W2;q.beginPath();q.moveTo(...all[i0]);for(let i=i0+1;i<=i1;i++)q.lineTo(...all[i]);q.stroke()};
- const G=segsOf(l);for(let s=0,p_=0;s<n;s+=G[p_++]){const e=min(n,s+G[p_]),W2=w*(1-.11*p_)*(bare(p_)?.7:1);run(s,e,W2+5,INK);for(let i=s;i<e;i++)run(i,i+1,W2,col(i));
+ const G=segsOf(l);if(!joints())for(let s=0,p_=0;s<n;s+=G[p_++])run(s,min(n,s+G[p_]),w*(1-.11*p_)*(bare(p_)?.7:1)+5,INK);
+ for(let s=0,p_=0;s<n;s+=G[p_++]){const e=min(n,s+G[p_]),W2=w*(1-.11*p_)*(bare(p_)?.7:1);if(joints())run(s,e,W2+5,INK);for(let i=s;i<e;i++)run(i,i+1,W2,col(i));
   if(shell&&!bare(p_)){const crk=min(4,ceil((l.am?.[p_]||0)/shellMax(l,p_)*4));if(crk){const[ax,ay]=all[s],[bx,by]=all[e];q.strokeStyle=INK;q.lineWidth=1.6;for(let c=0;c<crk;c++){const u=.14+c*.23,X=ax+(bx-ax)*u,Y=ay+(by-ay)*u;q.beginPath();q.moveTo(X-4,Y-4);q.lineTo(X+1,Y);q.lineTo(X-2,Y+2);q.lineTo(X+4,Y+5);q.stroke()}}}
   if(shell&&!bare(p_)){const[x0,y0]=all[s],[x1,y1]=all[e],c=atan2(y1-y0,x1-x0),dx=-sin(c)*W2*.5,dy=cos(c)*W2*.5;q.strokeStyle=INK;q.lineWidth=2.4;for(const u of[.34,.67]){const X=x0+(x1-x0)*u,Y=y0+(y1-y0)*u;q.beginPath();q.moveTo(X+dx,Y+dy);q.lineTo(X-dx,Y-dy);q.stroke()}}}
- for(let k=1,at=G[0];at<n;at+=G[k++]){dot(...all[at],w*.62+2,INK,q);dot(...all[at],w*.62-1,col(at-1),q)}
+ for(let k=1,at=G[0];joints()&&at<n;at+=G[k++]){dot(...all[at],w*.62+2,INK,q);dot(...all[at],w*.62-1,col(at-1),q)}
  if(l.t)for(let i=0;i<n;i++)dot(...pts[i],min(3,1+l.t*.4),l.t>1?'#b388ff':'#7ad7ff',q)}
 /* a carried thing comes to the mouth with the elbow doing the bending */
 function armToMouth(l,w){const n=w.length,sd=sin(l.a)<0?-1:1,r=rAt(l.a)*.8,p0=[P.x+cos(P.a+l.a)*r,P.y+sin(P.a+l.a)*r],M=mouthAt(),end=[M[0]+cos(P.a+sd*1.25)*12,M[1]+sin(P.a+sd*1.25)*12];
