@@ -1376,14 +1376,18 @@ function enterTube(q){if(!q||S.lay)return;for(const l of S.limbs){carry.delete(l
  toast('In the tube. Steer along it. Tap Exit tube to get out.');[330,440,660].forEach((f,i)=>setTimeout(()=>note(f,.25,.05),i*70))}
 /* from a nest: its one tube, or its middle so you can pick one by steering */
 function enterFrom(a,toward){const{hub,adj,pt}=network(),h=hub[a],l=adj[h];if(!l.length)return;closeWork();
- if(toward!=null){const path=tubePath(a,toward);if(path&&path.length>1){const v=l.find(([v])=>pt[v]==path[1])?.[0];if(v!=null)return enterTube({u:h,v,t:dist(...pt[h],...pt[v])})}}
- if(l.length==1){const v=l[0][0],nx=adj[v].find(([w])=>w!=h);return enterTube(nx?{u:v,v:nx[0],t:1}:{u:h,v,t:l[0][1]})}
- enterTube({u:h,v:l[0][0],t:0})}
-function tubeStep(dt,sx,sy){if(P.tube.net!==network()){const q=snapTube(P.x,P.y);if(!q){P.tube=null;return}P.tube={...q,net:network()}}
+ const path=toward!=null&&tubePath(a,toward),near=v=>dist(P.x,P.y,...pt[v]),v=(path&&l.find(([v])=>pt[v]==path[1])?.[0])??l.reduce((x,[y])=>near(y)<near(x)?y:x,l[0][0]),nx=adj[v].find(([w])=>!hub.includes(w));
+ enterTube(nx?{u:v,v:nx[0],t:0}:{u:h,v,t:l[0][1]})}
+/* reach a tube's mouth heading in and you glide straight into the nest */
+function atMouth(sx,sy){const n=hypot(sx,sy);if(n<.3)return false;const q=P.tube;for(const r of S.routes||[]){const p=shown(r);for(const[e,i]of[[p[0],r.a],[p[p.length-1],r.b]]){const nest=S.nests[i];if(!e||!nest||nest.b<1||dist(q.bx??P.x,q.by??P.y,...e)>18||!inRooms(e,nest,8))continue;
+  const c=rooms(nest).reduce((a,b)=>abs(dist(...e,a.x,a.y)-a.R)<abs(dist(...e,b.x,b.y)-b.R)?a:b),d=dist(...e,c.x,c.y)||1;if((sx*(c.x-e[0])+sy*(c.y-e[1]))/(n*d)>.35){P.tube=null;P.noTube=time+.6;P.vx=(c.x-e[0])/d*speed();P.vy=(c.y-e[1])/d*speed();P.a=atan2(P.vy,P.vx);return true}}}return false}
+/* the tube stretches round whatever you are carrying through it */
+function myBulk(){const a=[[P.x,P.y,rad()+7]];for(const l of S.limbs){if(!l.w||l.on)continue;const r=l.d=='paddle'?16+8*mult(l):l.d=='thorn'?15:l.d=='fin'?24:14;l.w.forEach((p,i)=>a.push([p[0],p[1],i==l.w.length-1?r+6:r]))}
+ if(sackR()){const q=sackPos();a.push([q.x,q.y,sackR()+5])}return a}
+function tubeStep(dt,sx,sy){if(atMouth(sx,sy))return;if(P.tube.net!==network()){const q=snapTube(P.x,P.y);if(!q){P.tube=null;return}P.tube={...q,net:network()}}
  const{pt,adj,hub}=network(),q=P.tube,mag=min(1,hypot(sx,sy)),ox=P.x,oy=P.y;
  if(mag>.15){const dx=sx/hypot(sx,sy),dy=sy/hypot(sx,sy),dot_=(a,b)=>{const L=dist(...pt[a],...pt[b]);return L<1?-2:((pt[b][0]-pt[a][0])*dx+(pt[b][1]-pt[a][1])*dy)/L};
-  /* a nest only carries you through its middle when there is another tube to reach */
-  const ways=(n,seen=[n])=>adj[n].flatMap(([m,d])=>seen.includes(m)||hub.includes(m)&&adj[m].length<2?[]:d<1?ways(m,[...seen,m]):[[n,m]]);
+   const ways=(n,seen=[n])=>adj[n].flatMap(([m,d])=>seen.includes(m)||hub.includes(m)?[]:d<1?ways(m,[...seen,m]):[[n,m]]);
   let budget=tspdNow()*mag*dt;for(let k=0;k<40&&budget>.01;k++){const L=dist(...pt[q.u],...pt[q.v]),c=dot_(q.u,q.v),end=c>0?L-q.t:q.t;
    if(L>=1&&abs(c)>=.2&&end>.01){const step=min(budget,end);q.t+=c>0?step:-step;budget-=step;continue}
    const node=q.t<=.01?q.u:q.t>=L-.01?q.v:null;if(node==null)break;let best=null,bv=.2;for(const[a,b]of ways(node)){const v=dot_(a,b);if(v>bv){bv=v;best=[a,b]}}if(!best)break;q.u=best[0];q.v=best[1];q.t=0}}
@@ -1394,7 +1398,6 @@ function tubeStep(dt,sx,sy){if(P.tube.net!==network()){const q=snapTube(P.x,P.y)
 /* swim out of a nest beside a tube's mouth and you slip straight in (not while a wall is open: you're off to fight) */
 function autoTube(was){if(was<0||P.in>=0||P.tube||P.entering||P.ride||S.lay||ws||dc||dead||!S.routes?.length||(P.noTube||0)>time||holed(S.nests[was]))return;const q=snapTube(P.x,P.y);if(q&&q.d<rad()+75)enterTube(q)}
 /* ---------- in the tube ---------- */
-const TUBE_SC=.68,inTubeSc=()=>P.tube?TUBE_SC:P.entering?1-(1-TUBE_SC)*min(1,P.entering.t):1;
 /* where you were, d back along the way you came, so what trails you takes the same bends */
 function wake_(d){const tr=P.tube?.tr;if(!tr?.length)return null;let ax=P.x,ay=P.y;for(let i=tr.length-1;i>=0;i--){const[bx,by]=tr[i],l=dist(ax,ay,bx,by);if(l>=d&&l>0){const k=d/l;return[ax+(bx-ax)*k,ay+(by-ay)*k,atan2(ay-by,ax-bx)]}d-=l;ax=bx;ay=by}return null}
 /* climbing in from open water takes a second, and you can be bitten while you do it */
@@ -1406,17 +1409,20 @@ function exitTube(){const q=P.tube;if(!q)return;P.noTube=time+1.5;const{pt}=netw
  const L=dist(...pt[q.u],...pt[q.v])||1,nx=-(pt[q.v][1]-pt[q.u][1])/L,ny=(pt[q.v][0]-pt[q.u][0])/L,off=rad()+40;
  const side=[1,-1].find(s=>!stuckIn(P.x+nx*off*s,P.y+ny*off*s)&&P.y+ny*off*s>20)||1;moveTo(P.x+nx*off*side,P.y+ny*off*side);save()}
 /* limbs stream out behind you in the narrow tube */
-function trailing(l){const r=rAt(l.a)*.8,cs=cos(P.a),sn=sin(P.a),sc=inTubeSc()||1,most=rad()*.55;let px=P.x+cos(P.a+l.a)*r,py=P.y+sin(P.a+l.a)*r,along=cos(l.a)*r,lat=sin(l.a)*r;
- return l.w.map((p,i)=>{const len=hypot(p[0]-px,p[1]-py);px=p[0];py=p[1];along-=len;lat*=.6;const y=clamp(lat,-most,most)+sin(time*9-i*.8)*min(3,1+i*.5),w=along<0&&wake_(-along*sc);
-  /* drawn smaller about your middle, so aim wide of it to land on the wake */
-  return w?[P.x+(w[0]-sin(w[2])*y*sc-P.x)/sc,P.y+(w[1]+cos(w[2])*y*sc-P.y)/sc]:[P.x+cs*along-sn*y,P.y+sn*along+cs*y]})}
+function trailing(l){const r=rAt(l.a)*.8,cs=cos(P.a),sn=sin(P.a),most=rad()*.55;let px=P.x+cos(P.a+l.a)*r,py=P.y+sin(P.a+l.a)*r,along=cos(l.a)*r,lat=sin(l.a)*r;
+ return l.w.map((p,i)=>{const len=hypot(p[0]-px,p[1]-py);px=p[0];py=p[1];along-=len;lat*=.6;const y=clamp(lat,-most,most)+sin(time*9-i*.8)*min(3,1+i*.5),w=along<0&&wake_(-along);
+  return w?[w[0]-sin(w[2])*y,w[1]+cos(w[2])*y]:[P.x+cs*along-sn*y,P.y+sn*along+cs*y]})}
 /* the tube itself: a soft membrane that ripples and swells around you */
 function tubeSkin(pts,x0,x1,y0,y1){const p=[];for(let i=1;i<pts.length;i++){const[ax,ay]=pts[i-1],[bx,by]=pts[i],n=max(1,round(dist(ax,ay,bx,by)/18));for(let k=i==1?0:1;k<=n;k++)p.push([ax+(bx-ax)*k/n,ay+(by-ay)*k/n])}
  for(let pass=0;pass<3;pass++)for(let i=2;i<p.length-2;i++)p[i]=[(p[i-1][0]+p[i][0]*2+p[i+1][0])/4,(p[i-1][1]+p[i][1]*2+p[i+1][1])/4];
  const t_=P.tube;if(t_?.g)for(const q of p){const d=dist(q[0],q[1],t_.bx,t_.by);if(d<300){const f=Math.exp(-d*d/13000);q[0]+=t_.g[0]*f;q[1]+=t_.g[1]*f}}
- const swell=P.tube?max(11,rad()+15-23):0,L=[],R=[],N=[];let s=0;
+ const bulk=P.tube?myBulk():null,need=p.map(([x,y],i)=>{if(!bulk||dist(x,y,P.x,P.y)>420)return 0;const a=p[max(0,i-1)],b=p[min(p.length-1,i+1)],d=dist(...a,...b)||1,tx=(b[0]-a[0])/d,ty=(b[1]-a[1])/d;let w=0;
+   for(const[u,v,r]of bulk){const al=abs((u-x)*tx+(v-y)*ty),lat=abs((v-y)*tx-(u-x)*ty);if(al<r+8&&lat<100)w=max(w,lat+r)}return min(110,w)});
+ /* spread each bulge along the skin so it swells rather than steps */
+ let fat=need.map((w,i)=>max(w,need[i-1]||0,need[i+1]||0));for(let k=0;k<5;k++)fat=fat.map((w,i)=>max(need[i],((fat[i-1]??w)+w*2+(fat[i+1]??w))/4));
+ const L=[],R=[],N=[];let s=0;
  p.forEach(([x,y],i)=>{const a=p[max(0,i-1)],b=p[min(p.length-1,i+1)],d=dist(...a,...b)||1,nx=-(b[1]-a[1])/d,ny=(b[0]-a[0])/d;if(i)s+=dist(x,y,...p[i-1]);
-  let w=23+2.5*sin(s*.05-time*2.6);if(swell){const q=dist(x,y,P.x,P.y);if(q<240)w+=swell*Math.exp(-q*q/8000)}
+  let w=max(23+2.5*sin(s*.05-time*2.6),fat[i]);
   L.push([x+nx*w,y+ny*w]);R.push([x-nx*w,y-ny*w]);N.push([x,y,nx,ny,w,s])});
  for(const e of[L,R])for(let pass=0;pass<4;pass++)for(let i=1;i<e.length-1;i++)e[i]=[(e[i-1][0]+e[i][0]*2+e[i+1][0])/4,(e[i-1][1]+e[i][1]*2+e[i+1][1])/4];
  const see=([x,y])=>x>x0-90&&x<x1+90&&y>y0-90&&y<y1+90;
@@ -1754,7 +1760,7 @@ function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.ne
    /* rooted things sit square to the slope, in a rocky burrow */
    const fx=c.x,fy=floorY(c.x),ang=clamp(atan2(floorY(fx+10)-floorY(fx-10),20),-1,1);g.save();g.translate(fx,fy);g.rotate(ang);g.translate(-fx,-fy);crittur(c,nd);
    if(c.k=='geel'||c.k=='tube'){const w=c.R+7;for(const[u,v,r,col]of[[-w*.75,1,6,'#8d8173'],[w*.75,1,5.5,'#a2968a'],[-w*.2,4,5.5,'#b0a597'],[w*.3,4,4.5,'#8d8173']]){dot(fx+u,fy+v,r+2,INK);dot(fx+u,fy+v,r,col)}}g.restore()}g.restore();for(const c of crit)if(c.nin>=0)crittur(c,nd)}
- if(!dead&&!dc){const tsc=inTubeSc();g.save();g.translate(P.x,P.y);g.scale(tsc,tsc);g.translate(-P.x,-P.y);sackDraw();for(const l of S.limbs)limbDraw(g,l,l.w,ws&&ws.sel==l);const gu=P.gulp>0&&!calm?sin(P.gulp/.28*Math.PI)*.16:0;g.save();g.translate(P.x,P.y);g.scale(1+gu,1+gu);g.translate(-P.x,-P.y);body(P.x,P.y,P.a);g.restore();mouthDraw(P.x,P.y,P.a,S.mouth);if(S.lamp)lampDraw();mealDraw(dt);if(S.m2!=null)mouthDraw(P.x,P.y,P.a+S.m2,mouthFor(1),rAt(S.m2));for(const m of armMouths()){dot(...m[3],9,INK);dot(...m[3],6.5,'#fff');mouthDraw(m[3][0],m[3][1],m[2],m[5],0)}g.restore();if(P.tube||P.entering?.t>.6)tubesDraw(P.x-170,P.x+170,P.y-170,P.y+170,1);
+ if(!dead&&!dc){sackDraw();for(const l of S.limbs)limbDraw(g,l,l.w,ws&&ws.sel==l);const gu=P.gulp>0&&!calm?sin(P.gulp/.28*Math.PI)*.16:0;g.save();g.translate(P.x,P.y);g.scale(1+gu,1+gu);g.translate(-P.x,-P.y);body(P.x,P.y,P.a);g.restore();mouthDraw(P.x,P.y,P.a,S.mouth);if(S.lamp)lampDraw();mealDraw(dt);if(S.m2!=null)mouthDraw(P.x,P.y,P.a+S.m2,mouthFor(1),rAt(S.m2));for(const m of armMouths()){dot(...m[3],9,INK);dot(...m[3],6.5,'#fff');mouthDraw(m[3][0],m[3][1],m[2],m[5],0)}if(P.tube||P.entering?.t>.6)tubesDraw(P.x-170,P.x+170,P.y-170,P.y+170,1);
   if(P.dcd>0&&!ws){g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(P.x,P.y,rad()+8,-1.57,-1.57+T*(1-P.dcd/dashWait()));g.stroke()}
   if(ws)wsOverlay()}
  if(!ws&&!dc){for(const q of ink)dot(q.x,q.y,q.r,`rgba(12,6,26,${min(.55,q.l/2)})`);for(const p of parts)dot(p.x,p.y,p.r*min(1,p.l*3),p.c)}
