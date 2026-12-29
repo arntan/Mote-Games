@@ -1503,8 +1503,8 @@ function tossStep(dt){const F=FL;F.t+=dt;const u=min(1,F.t/F.dur),k=u*u*(3-2*u),
 function tailSwing(R,a,aim){const L=70,N=7,dt=min(.04,max(0,time-(R.tlT??time)));R.tlT=time;let p=R.rope;
  if(!p||dist(p[0].x,p[0].y,a.x,a.y)>500){p=R.rope=[];for(let i=0;i<=N;i++){const x=a.x+cos(aim)*L*i,y=a.y+sin(aim)*L*i;p.push({x,y,ox:x,oy:y})}}
  p[0].x=a.x;p[0].y=a.y;let ang=aim;const firm=R.flip?2.5:1;
- for(let i=1;i<=N;i++){const q=p[i],o=p[i-1],keep=Math.pow(.9,dt*60),vx=(q.x-q.ox)*keep,vy=(q.y-q.oy)*keep;q.ox=q.x;q.oy=q.y;if(!dt)continue;q.x+=vx;q.y+=vy+1700*dt*dt;
-  const k=min(.6,([.2,.07,.025,.01][i-1]||.003)*firm*dt*60);q.x+=(o.x+cos(ang)*L-q.x)*k;q.y+=(o.y+sin(ang)*L-q.y)*k;
+ for(let i=1;i<=N;i++){const q=p[i],o=p[i-1],keep=Math.pow(.9,dt*60),vx=(q.x-q.ox)*keep,vy=(q.y-q.oy)*keep;q.ox=q.x;q.oy=q.y;if(!dt)continue;q.x+=vx;q.y+=vy+1200*dt*dt;
+  const k=min(.6,([.28,.13,.06,.025][i-1]||.008)*firm*dt*60);q.x+=(o.x+cos(ang)*L-q.x)*k;q.y+=(o.y+sin(ang)*L-q.y)*k;
   const lim=72-i*9,hold=()=>{const d=Math.hypot(q.x-o.x,q.y-o.y)||1;q.x=o.x+(q.x-o.x)*L/d;q.y=o.y+(q.y-o.y)*L/d};hold();
   const fl=floorY(q.x)-lim;if(q.y>fl){q.y=fl;q.ox+=(q.x-q.ox)*.5;q.oy=q.y}
   ang=atan2(q.y-o.y,q.x-o.x)}
