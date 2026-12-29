@@ -517,7 +517,7 @@ function digging(dt){if(S.dig){S.tun=S.tun||{};for(const k in S.dig){const x=k*1
   bitAt[k]=time;crumb[k]=(crumb[k]||0)+dt*crush*B.rate*clamp(1.7-dist(x,y,bx,by)/br,.6,1.6);if(crumb[k]>=1){delete crumb[k];(S.tun=S.tun||{})[k]=1;n++;homesAt=0}}
  if(!did){if(hard&&(P.spent||0)<time){P.spent=time+1.4;float(P.x,P.y-R-16,`Too hard! Needs hardness ${hard.h}`,'#ffe278');tip('rock','Each darker layer is harder. Grow your crushing teeth to break through.');note(900,.07,.06,'square',500);pop(bx,by,5,hard.dust,110)}return}
  if((P.rg=(P.rg||0)+dt*did.ry)>=1){P.rg-=1;if(rk()<rockRoom()&&belly()-total(S.carry)-rk()>=1)S.rk=rk()+1;else S.haul=min(150,(S.haul||0)+1);float(bx,by-34,'+1 rock','#dfe6ea')}
- const rate=did.h>=8?1.5:.35*chewUp('c');
+ const rate=({1:.35,2:.45,3:.55,5:.7,8:.9}[did.h]||.35)*chewUp('c');/* harder ground is richer */
  take('c',dt*rate);P.got=(P.got||0)+dt*rate;if(P.got>=1){P.got-=1;float(bx,by-20,'+1 calcium','#c3a8ff');nom()}
  if((P.grit=(P.grit||0)-dt)<0){P.grit=.16;P.gulp=.14;pop(bx,by,5,random()<.3?'#c3a8ff':did.dust,110);note(70+random()*40,.07,.05,'square',50)}}
 /* burrows joined to a bubble are part of that home */
@@ -1623,7 +1623,7 @@ for(const[bx,by]of armBulbs()){const[X,Y]=at(bx,by),G=g.createRadialGradient(X,Y
 let topAt=0,topCol='';
 function topTint(){if(time<topAt)return;topAt=time+.4;const c=mix(sea()[0],'#01020a',(dc?0:dark())*(S.nvis?.2:.98));if(c==topCol)return;topCol=c;document.documentElement.style.background=document.body.style.background=c;document.querySelector('meta[name=theme-color]')?.setAttribute('content',c)}
 function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.nests[P.in]||S.nests[0];
- let tx=P.x,ty=P.y,tz=v/(1+.1*bsize())*(slow>0?1.3:1),oy=0;if(dc){tx=n.x;ty=n.y;tz=min(W/(hr(n)*2.3),(H-390)/(hr(n)*2.25));oy=(300-80)/2}if(ws){/* keep every tip on screen, above the panel */let R=ws.mode=='place'?10*SP:40;for(const l of S.limbs)for(const w of l.w||[])R=max(R,dist(w[0],w[1],P.x,P.y));if(ws.mode=='grow')R+=8*SP;tz=ws.mode=='nest'?min(W/(hr(n)*2.2),(H-ws.ph-60)/(hr(n)*2.1)):ws.mode=='shape'?min(1.4,(W-170)/170)*min(1,30/rad()):ws.drag?Z:clamp(min((W-170)/2/(R+10),(H-ws.ph-70)/2/(R+18)),.35,1.5);oy=(ws.ph-50)/2;if(ws.mode=='m2'||ws.mode=='place'&&ws.d!='thorn'&&!ws.draft)tz=clamp(min((W-170)/2,(H-ws.ph-70)/2)/(rad()+20),1,3);if(ws.mode=='nest'){const bb=nestBounds(n);tz=min((W-175)/(bb.w*1.05),(H-ws.ph-60)/(bb.h*1.05));tx=nestBounds(n).cx+85/tz;ty=nestBounds(n).cy}else tx=P.x+85/tz}
+ let tx=P.x,ty=P.y,tz=v/(1+.1*bsize())*(slow>0?1.3:1),oy=0;if(dc){const bb=nestBounds(n);tx=bb.cx;ty=bb.cy;tz=min(W/(bb.w*1.15),(H-390)/(bb.h*1.125));oy=(300-80)/2}if(ws){/* keep every tip on screen, above the panel */let R=ws.mode=='place'?10*SP:40;for(const l of S.limbs)for(const w of l.w||[])R=max(R,dist(w[0],w[1],P.x,P.y));if(ws.mode=='grow')R+=8*SP;tz=ws.mode=='nest'?min(W/(hr(n)*2.2),(H-ws.ph-60)/(hr(n)*2.1)):ws.mode=='shape'?min(1.4,(W-170)/170)*min(1,30/rad()):ws.drag?Z:clamp(min((W-170)/2/(R+10),(H-ws.ph-70)/2/(R+18)),.35,1.5);oy=(ws.ph-50)/2;if(ws.mode=='m2'||ws.mode=='place'&&ws.d!='thorn'&&!ws.draft)tz=clamp(min((W-170)/2,(H-ws.ph-70)/2)/(rad()+20),1,3);if(ws.mode=='nest'){const bb=nestBounds(n);tz=min((W-175)/(bb.w*1.05),(H-ws.ph-60)/(bb.h*1.05));tx=nestBounds(n).cx+85/tz;ty=nestBounds(n).cy}else tx=P.x+85/tz}
  if(ws?.man){Z=ws.man.z;cam.x=ws.man.x;cam.y=ws.man.y}else{Z+=(tz-Z)*min(1,dt*4);const k=min(1,dt*(ws||dc?6:12));cam.x+=(tx-cam.x)*k;cam.y+=(ty+oy/Z-cam.y)*k}
  const[c1,c2]=sea();g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle=c1;g.fillRect(0,0,W,H);
  const sh=calm?0:shake*16;g.setTransform(DPR*Z,0,0,DPR*Z,DPR*(W/2-(cam.x+(random()-.5)*sh)*Z),DPR*(H/2-(cam.y+(random()-.5)*sh)*Z));
@@ -2039,7 +2039,7 @@ function dcUI(msg){const n=S.nests[P.in];$('#d-food').textContent=`${floor(bank(
  $('#d-t').querySelectorAll('canvas').forEach((c,i)=>{const q=c.getContext('2d');q.translate(44,i==1?58:44);q.scale(1.5,1.5);thing(Object.keys(DECO)[i],0,0,HUES[n.c],q)})}
 function dcTap(e){const n=S.nests[P.in],[wx,wy]=local(e),x=wx-n.x,y=wy-n.y,hit=n.it.findIndex(q=>dist(q[1]*hr(n),q[2]*hr(n),x,y)<max(18,24/Z));
  if(hit>=0){const[k]=n.it.splice(hit,1)[0];bank()[DECO[k][2]||'f']+=DECO[k][1];note(300,.15,.05,'sine',180);return dcUI(`${DECO[k][0]} taken back.`)}
- if(hypot(x,y)>hr(n)-18)return;const[name,c,m='f']=DECO[dc.k];if(bank()[m]<c)return dcUI(`You need ${ceil(c-bank()[m])} more ${MAT[m]} for a ${name.toLowerCase()}.`);if(n.it.length>=40)return dcUI('This nest is full.');
+ if(!rooms(n).some(q=>dist(wx,wy,q.x,q.y)<=q.R-18))return;const[name,c,m='f']=DECO[dc.k];if(bank()[m]<c)return dcUI(`You need ${ceil(c-bank()[m])} more ${MAT[m]} for a ${name.toLowerCase()}.`);if(n.it.length>=40)return dcUI('This nest is full.');
  bank()[m]-=c;n.it.push([dc.k,+(x/hr(n)).toFixed(3),+(y/hr(n)).toFixed(3)]);note(523,.2,.05,'sine',784);dcUI(dc.k=='lamp'?'A lamp lights your nest at night.':`${name} placed.`)}
 $('#d-done').onclick=closeDc;$('#d-w').onclick=()=>{const n=S.nests[P.in];n.w=(n.w+1)%4;dcUI()};$('#d-f').onclick=()=>{const n=S.nests[P.in];n.f=(n.f+1)%4;dcUI()};
 $('#d-c').onclick=e=>{const b=e.target.closest('button');if(b){S.nests[P.in].c=+b.dataset.c;dcUI()}};$('#d-t').onclick=e=>{const b=e.target.closest('button');if(b){dc.k=b.dataset.k;const x=$('#d-t').scrollLeft;dcUI('Now tap inside your wall.');$('#d-t').scrollLeft=x}};
