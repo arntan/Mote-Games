@@ -440,11 +440,11 @@ function musTick(){const want=started&&!paused&&!dead&&!document.hidden&&!S?.mut
   musStep++;musNext+=len}}
 setInterval(musTick,100);
 function nom(){if(time-lastNom<.07)return;if(time-lastNom>.9)step=0;lastNom=time;note(330*2**([0,2,4,7,9][step%5]/12+floor(step/5)),.12,.04);step=min(step+1,9)}
-let tt;function toast(s,force){if(rapBusy()&&!force)return;const e=$('#toast');e.firstElementChild.textContent=s;e.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>e.style.opacity=0,3800)}
-const tip=(k,s)=>{if(!S.noTips&&!rapBusy()&&!S.tips[k]){S.tips[k]=1;toast(s)}};
-const float=(x,y,s,c='#fff')=>{const m=/^\+(\d+)( ?)(.*)$/.exec(s),u=m?m[2]+m[3]:s,o=floats.find(f=>f.u===u&&f.c===c&&f.l>0);if(o){if(m){o.n+=+m[1];o.s='+'+o.n+u}o.x=x;o.y=y;o.l=1.3;return}floats.push({x,y,s,c,l:1.3,u,n:m?+m[1]:0})};
+let tt;function toast(s,force){if(dead)return;if(rapBusy()&&!force)return;const e=$('#toast');e.firstElementChild.textContent=s;e.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>e.style.opacity=0,3800)}
+const tip=(k,s)=>{if(!dead&&!S.noTips&&!rapBusy()&&!S.tips[k]){S.tips[k]=1;toast(s)}};
+const float=(x,y,s,c='#fff')=>{if(dead)return;const m=/^\+(\d+)( ?)(.*)$/.exec(s),u=m?m[2]+m[3]:s,o=floats.find(f=>f.u===u&&f.c===c&&f.l>0);if(o){if(m){o.n+=+m[1];o.s='+'+o.n+u}o.x=x;o.y=y;o.l=1.3;return}floats.push({x,y,s,c,l:1.3,u,n:m?+m[1]:0})};
 /* a running total: it rides just above you while it keeps counting, then stays where you left it */
-const tally=(k,dx,dy,n,unit,c)=>{let o=floats.find(f=>f.k===k&&f.hold>0);if(!o)floats.push(o={k,n:0,unit,c,dx,dy,l:1,x:P.x+dx,y:P.y-rad()-dy});o.n+=n;o.hold=1.6};
+const tally=(k,dx,dy,n,unit,c)=>{if(dead)return;let o=floats.find(f=>f.k===k&&f.hold>0);if(!o)floats.push(o={k,n:0,unit,c,dx,dy,l:1,x:P.x+dx,y:P.y-rad()-dy});o.n+=n;o.hold=1.6};
 const GAINC={p:'#ff9db0',f:'#a5ee84',c:'#c9b2ff'},gained=(q,v)=>{P.acc=P.acc||{};P.acc[q]=(P.acc[q]||0)+v;const n=floor(P.acc[q]+1e-6);if(n<1)return;P.acc[q]-=n;tally(q,({p:-30,f:16,c:62})[q],14,n,q.toUpperCase(),GAINC[q])};
 function pop(x,y,n,c,f=120){for(let i=0;i<n&&parts.length<200;i++){const a=random()*T,v=f*(.3+random());parts.push({x,y,vx:cos(a)*v,vy:sin(a)*v,r:2+random()*3,l:.4+random()*.4,c})}}
 
@@ -573,7 +573,7 @@ let slow=0;
    It only comes back after 30 seconds of play without being hurt and once life is back to 21%, is kept in the save, and never tops you up */
 function hitHp(d){S.calm=30;if(S.hp-d<=hpMax()*.2)flare=time;if(S.iv>0){const one=hpMax()*.01;S.hp=max(min(S.hp,max(1,one)),S.hp-one);return}if(d>=S.hp&&!S.lcUsed&&S.hp>0){S.hp=min(S.hp,max(1,hpMax()*.05));S.lcUsed=1;S.iv=1;save()}else S.hp-=d}
 function chanceTick(dt){if(S.admin){S.cal=calMax();S.noBurnWarn=1}if(S.iv>0)S.iv=max(0,S.iv-dt);if(S.lcUsed){S.calm=max(0,(S.calm??30)-dt);if(S.calm<=0&&S.hp>=hpMax()*.21)S.lcUsed=0}}
-function flash(d){hurtFx=min(1,max(hurtFx,.12+d/45+(1-S.hp/hpMax())*.25*min(1,d/10)))}
+function flash(d){if(dead)return;hurtFx=min(1,max(hurtFx,.12+d/45+(1-S.hp/hpMax())*.25*min(1,d/10)))}
 const ARM={shell:{n:'Shell plating',red:v=>min(.6,.1+.1*v),q:'c',per:6,cost:v=>({c:round(30*1.6**v)})},skin:{n:'Tough skin',red:v=>min(.4,.08+.07*v),q:'p',per:4,cost:v=>({p:round(50*1.6**v)})}},ARMMAX=5,LAMP={p:80,f:60,c:30},NVIS={p:600,f:600,c:300},armHp=()=>60+40*(S.armor?.lv||0),regenCost=v=>({p:round(80*1.7**v),f:round(20*1.7**v)}),resCost=v=>({p:round(40*1.6**v),f:round(40*1.6**v)}),suckCost=v=>({p:round(30*1.6**v),f:round(30*1.6**v)});
 function armour(d,wear=1){const A=S.armor;if(!A||(A.wear||0)>=armHp())return d;const took=d*ARM[A.t].red(A.lv);A.wear=min(armHp(),(A.wear||0)+took*wear);if(A.wear>=armHp())toast(`Your ${ARM[A.t].n.toLowerCase()} is broken. Repair it at home.`);return d-took}
 const poisonHurt=(d,x,y)=>hurtMe(d*(1-.18*(S.resist||0)),x,y,true);
@@ -749,7 +749,7 @@ function squirt(c){c.inkT=time+15;for(let i=0;i<5;i++)ink.push({x:c.x+random()*4
 function bulge(x,y,amp){const i=nestAt(x,y,70);if(i<0)return;const w=wallAt(x,y),rm=w.r,a=w.a,b=bulges.find(b=>b.i==i&&(b.r||0)==rm&&abs(norm(b.a-a))<.3);if(b){b.amp=max(b.amp,amp);b.t=1}else{bulges.push({i,r:rm,a,amp,t:1});note(60,.3,.1,'triangle',40)}}
 
 /* What can it bite: your sack, then your limbs, then you */
-function tryBite(c){if(P.ride||P.tube||c.dawn||c.fed>time||c.cd>0||dead||inside()&&!raided(c.x,c.y))return false;const big=BEAST[c.k].big,reach=c.R*.75+4,R=sackR();
+function tryBite(c){if(dead){if(!corpse||c.cd>0||dist(c.x,c.y,corpse.x,corpse.y)>c.R*.75+4+asBody(rad))return false;c.cd=1.1;corpseKick(Math.sign(corpse.x-c.x)*90,(corpse.y-c.y)*1.5);return true}if(P.ride||P.tube||c.dawn||c.fed>time||c.cd>0||dead||inside()&&!raided(c.x,c.y))return false;const big=BEAST[c.k].big,reach=c.R*.75+4,R=sackR();
  if(R){const q=sackPos();if(dist(c.x,c.y,q.x,q.y)<R+reach){c.cd=1.4;hitPouch(c,q);return true}
   const p=P.trail.slice(1,-1).find(p=>dist(c.x,c.y,p.x,p.y)<reach*.7);if(p){c.cd=1.4;hitPouch(c,p,1);return true}}
  for(const l of S.limbs){if(!l.w||(resting(l)&&random()<.85))continue;for(let i=l.w.length-1;i>=0;i--)if(dist(c.x,c.y,l.w[i][0],l.w[i][1])<reach){c.cd=1.5;biteLimb(l,i,c.dmg*.9,BEAST[c.k].n,big&&c.night&&l.d!='plate');return true}}
@@ -965,7 +965,7 @@ function plantMind(t,dt){const hy=t.y-t.h*t.left;t.cd=(t.cd||0)-dt;t.shut=max(0,
 
 function think(c,dt){const B=BEAST[c.k],ox=c.x,oy=c.y;if(c.kx||c.ky){c.x+=c.kx*dt;c.y+=c.ky*dt;const f=Math.exp(-6*dt);c.kx*=f;c.ky*=f}c.t+=dt;c.cd-=dt;c.tm-=dt;c.hit-=dt;
  if(c.dawn){c.st='wander';c.a=c.x<P.x?Math.PI:0;c.x+=cos(c.a)*max(90,c.v*1.7)*dt;if(!BEAST[c.k].floor)c.y=min(floorY(c.x)-c.R,c.y+18*dt);if(abs(c.x-P.x)>view()+160||time-c.dawn>14)c.gone=true;return}
- const dP=dist(c.x,c.y,P.x,P.y),safe=dead||sheltered()||under(),hurtBad=c.hp<c.m*.35;
+ const dP=dist(c.x,c.y,P.x,P.y),safe=sheltered()||under(),hurtBad=c.hp<c.m*.35;
  const to=(x,y)=>atan2(y-c.y,x-c.x),turn=(a,r)=>{c.a+=clamp(norm(a-c.a),-r*dt,r*dt)},go=v=>{c.x+=cos(c.a)*v*dt;c.y+=sin(c.a)*v*dt},wander=v=>{c.a+=sin(c.t*.7+c.R)*dt*1.2;go(v)};
  if(hurtBad&&c.k!='ambush'&&!B.root&&c.st!='flee'){c.st='flee';float(c.x,c.y-c.R-10,'Fleeing')}
  /* who does it want */
@@ -1354,7 +1354,7 @@ function biteSoil(cx){S.tun=S.tun||{};S.rtun=S.rtun||{};let soil=[],wide=0;
 const rapBusy=()=>!!RX&&!rapCalm(),rapCalm=()=>RX.ph=='prowl'||RX.ph=='turn'&&RX.back=='prowl';
 /* being thrown, by anything it does */
 let FL=null;
-function fling(tx,dur,h,msg){tx=clamp(tx,SHORE+400,-200);let ty=clamp(baseY(tx)*.5,70,260);while(ty>40&&earth(tx,ty))ty-=20;FL={t:0,dur,h,from:[P.x,P.y],to:[tx,ty],msg};note(200,.5,.1,'sine',600)}
+function fling(tx,dur,h,msg){if(dead){corpseKick(Math.sign(tx-P.x)*650,-260);return}tx=clamp(tx,SHORE+400,-200);let ty=clamp(baseY(tx)*.5,70,260);while(ty>40&&earth(tx,ty))ty-=20;FL={t:0,dur,h,from:[P.x,P.y],to:[tx,ty],msg};note(200,.5,.1,'sine',600)}
 /* it takes a mouthful out of the top of the sea bed: a bowl as deep as it reached. Only the loose sand comes away */
 function biteJaws(){const[hx,hy]=rapHead(),d=RX.dir,ax=hx-d*20,ay=baseY(hx)-20,bx=hx+d*130,by=min(hy+190,baseY(hx)+rapDepth(hx)-10),vx=bx-ax,vy=by-ay,L2=vx*vx+vy*vy||1,r=85;S.tun=S.tun||{};
  for(let i=floor((min(ax,bx)-r)/CELL);i<=(max(ax,bx)+r)/CELL;i++){const x=(i+.5)*CELL;if(x<SHORE+40||x>RAPOUT)continue;const top=baseY(x);for(let j=floor(top/CELL);(j+.5)*CELL<=min(max(ay,by)+r,top+rapDepth(x));j++){const y=(j+.5)*CELL,k=i+','+j;if(S.tun[k]||y<top-CELL/2)continue;const t=clamp(((x-ax)*vx+(y-ay)*vy)/L2,0,1);if(dist(x,y,ax+vx*t,ay+vy*t)>r)continue;
@@ -1391,7 +1391,7 @@ function rapTurn(back){rapGoto('turn');RX.back=back;RX.flipped=0}
 /* a blow that lands. The first one in a minute never takes you below half */
 /* flat damage. Only while it is still docile (barely hurt) does a hit hold back: down to half your life at most,
    or half of what is left if you were already below that. The later swipes of one flurry add nothing then */
-function rapHurtMe(raw,more){const M=hpMax();let dmg=armour(raw,.1);if(rapDocile()){dmg=S.hp>M*.5+.5?min(dmg,S.hp-M*.5):more?0:S.hp*.5;if(RX)RX.mercy=3}hitHp(dmg);S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){die();return false}return true}
+function rapHurtMe(raw,more){if(dead){shake=max(shake,.3);return true}const M=hpMax();let dmg=armour(raw,.1);if(rapDocile()){dmg=S.hp>M*.5+.5?min(dmg,S.hp-M*.5):more?0:S.hp*.5;if(RX)RX.mercy=3}hitHp(dmg);S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){die();return false}return true}
 /* the three things it does, each with its own tell */
 const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7},jump:{wind:.45,hit:.6,rest:.25},flurry:{wind:.42,hit:1.9,rest:.9},stomp:{wind:1.8,hit:.16,rest:1.5},pounce:{wind:1.8,hit:1.1,rest:1.5},tail:{wind:.9,hit:1.15,rest:1.2},spin:{wind:1.4,hit:.9,rest:1.2}};
 function rapAttack(k){const R=RX;rapGoto('wind');R.swipes=R.landed=R.landedTurn=0;R.atk=k;if(k=='pounce'){R.farAt=time;rapRoar();note(1900,.3,.14,'sine',2600);R.px=P.x;R.py=min(P.y,baseY(P.x)-40)}R.ground=0;R.done=R.best=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
@@ -2146,6 +2146,9 @@ function makeCorpse(){const was={};for(const k of BODYKEYS)was[k]=k=='limbs'?S.l
   const r=rAt(l.a)*.8,root=[P.x+cos(P.a+l.a)*r,P.y+sin(P.a+l.a)*r];let q=root;const len=w.map(p=>{const d=hypot(p[0]-q[0],p[1]-q[1]);q=p;return d});
   chains.push({l,root:loc(...root),len,pts:w.map(p=>({x:p[0],y:p[1],px:p[0],py:p[1]}))})}
  return{was,x:P.x,y:P.y,a:P.a,vx:P.vx*.4,vy:P.vy*.4,vr:(random()<.5?-1:1)*(.8+random()*.6),t:0,chains,riders}}
+function corpseKick(x,y){const C=corpse;if(!C)return;C.vx+=x;C.vy+=y;C.vr+=(random()-.5)*7;pop(C.x,C.y,8,'#fff',160)}
+/* creatures still hunt and tug at it, though nothing more can happen to you */
+function deadTick(dt){corpseTick(dt);for(const c of crit)if(!c.gone&&!c.thrown&&!c.feed)think(c,dt);crit=crit.filter(c=>!c.gone);sinkPieces(dt);if(RX){RX.t+=dt;rapStand(dt);rapMind(dt)}}
 function corpseTick(dt){const C=corpse;if(!C)return;C.t+=dt;const under=C.y>0;
  C.vx*=Math.exp(-dt*1.2);C.vy+=((under?-75:260)-C.vy)*min(1,dt*(under?.9:2));C.x+=C.vx*dt;C.y+=C.vy*dt;
  if(C.y<6&&C.t>.4&&C.vy<0){C.y=6+sin(C.t*2)*4;C.vy=0}
@@ -2159,7 +2162,7 @@ function corpseDraw(){const C=corpse;if(!dead||!C)return;asBody(()=>{const at={}
  for(const h of C.chains){const w=h.pts.map(p=>[p.x,p.y]);at[h.l.id]=w;limbDraw(g,h.l,w)}
  for(const r of C.riders){const p=at[r.host]?.[r.i];if(p)limbDraw(g,r.l,r.off.map(o=>[p[0]+o[0],p[1]+o[1]]))}
  body(C.x,C.y,C.a);mouthDraw(C.x,C.y,C.a,S.mouth)})}
-function die(){if(dead)return;corpse=makeCorpse();if(RX)rapOff();FL=null;dead=true;delete S.lay;P.ride=null;P.tube=null;P.entering=null;S.hp=0;stick=null;spill(sackFood(),P.x,P.y);S.carry=zero();S.pouch=zero();S.res=zero();S.rk=S.haul=0;delete S.lost;delete S.pk;S.stomach=S.pskin=S.ptether=0;note(300,1.2,.1,'triangle',40);flash(60);
+function die(){if(dead)return;corpse=makeCorpse();if(RX&&!['stalk','wind','strike','rest','look','notice','turn','prowl'].includes(RX.ph))rapOff();FL=null;floats=[];$('#toast').style.opacity=0;dead=true;delete S.lay;P.ride=null;P.tube=null;P.entering=null;S.hp=0;stick=null;spill(sackFood(),P.x,P.y);S.carry=zero();S.pouch=zero();S.res=zero();S.rk=S.haul=0;delete S.lost;delete S.pk;S.stomach=S.pskin=S.ptether=0;note(300,1.2,.1,'triangle',40);flash(60);
  S.limbs=[];S.size=0;S.armor=null;S.suck=0;S.resist=0;S.regen=0;S.eyes=0;S.brain=0;S.zoom=1;save();setTimeout(deathSheet,3600)}
 function deathSheet(){const bs=S.babies;if(!bs.length)return sheet(`<h2>Your line has ended</h2><p>There was no baby left to carry on. You lasted ${S.day} ${S.day>1?'days':'day'}, over ${S.life} ${S.life>1?'lives':'life'}.</p><div class="row"><button class="go" data-a="reset">Start a new line</button></div><div class="row"><button data-a="bk">Load an older save</button></div>`,true);
  sheet(`<h2>You died</h2><p>That body is gone. Your nests and stored food remain. Choose who you become.</p>`+bs.map((b,i)=>`<button class="card" data-baby="${i}"><b>${b.ready?'Hatchling':'Egg, hatching early'}</b><span>Born with one flipper${partText(b)?', '+partText(b):''}. ${esc(nestName(b.nest))}.</span></button>`).join('')+'<div class="row"><button data-a="bk">Load an older save</button></div>',true)}
@@ -3029,7 +3032,7 @@ $('#b-sleep').onclick=()=>{wake();if(!inside())return;if(!isNight())return;if(!s
 function size(){W=innerWidth;H=innerHeight;DPR=min(2,devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;if(ws){ws.ph=round(min(H*.55,430));$('#ws').style.setProperty('--ph',ws.ph+'px')}}
 addEventListener('resize',size);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){save();stick=null}});
 let last=0,sv=0,hu=0;function frame(t){requestAnimationFrame(frame);const dt=min(.034,(t-last)/1000||0);last=t;
- if(ws){tick(dt);if(dead&&ws)closeWork()}else if(dc){time+=dt;moveLimbs(dt);moveSack(dt)}else if(dead){time+=dt;corpseTick(dt);if(RX){RX.t+=dt;rapStand(dt);rapMind(dt)}for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}parts=parts.filter(p=>p.l>0)}else if(!paused){const w=slow>0?.25:1;slow=max(0,slow-dt);tick(dt*w)}
+ if(ws){tick(dt);if(dead&&ws)closeWork()}else if(dc){time+=dt;moveLimbs(dt);moveSack(dt)}else if(dead){time+=dt;deadTick(dt);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}parts=parts.filter(p=>p.l>0)}else if(!paused){const w=slow>0?.25:1;slow=max(0,slow-dt);tick(dt*w)}
  shake=max(0,shake-dt);hurtFx=max(0,hurtFx-dt*1.5);draw(dt);if((hu+=dt)>.15){hu=0;hud()}if((sv+=dt)>5){sv=0;if(!paused){if(started)S.play=(S.play||0)+5;save()}}}
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let looping=false;
