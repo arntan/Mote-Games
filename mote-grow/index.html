@@ -345,7 +345,9 @@ function nestTick(dt){S.nests.forEach(n=>{relayer(n);const near=dist(n.x,n.y,P.x
  let cnt;for(const k in n.dmg){if(k.includes(':')){delete n.dmg[k];continue}cnt??=sideCounts(n);const c=cnt[k]||1;n.dmg[k]-=wrg(n)*c*dt;if(n.br?.[k]&&n.dmg[k]<whp(n)*c*.6)delete n.br[k];if(n.dmg[k]<=0)delete n.dmg[k]}
  for(const k in n.br)if(k.includes(':'))delete n.br[k];
  if(n.abs&&near){const rs=rooms(n);for(const f of food){const m=MATOF[f.k];if(f.gone||!m)continue;for(const q of rs){const d=dist(f.x,f.y,q.x,q.y);if(d<q.R+70*n.abs){if(d<q.R-24){f.gone=true;n.store[m]+=f.v||1}else{f.x+=(q.x-f.x)/d*80*dt;f.y+=(q.y-f.y)/d*80*dt;f.l=max(f.l,3)}break}}}}})}
-const NUP={acid:{n:'Acid skin',d:'Burns whatever attacks the wall.',max:3,c:{p:60,c:20},area:1},abs:{n:'Absorbing walls',d:'Pulls nearby food through into the store.',max:3,c:{p:50,f:50},area:1},see:{n:'See-through walls',d:'Watch the dark outside from in here.',max:1,c:{p:40,c:40}}};
+const NUP={acid:{n:'Acid skin',d:'Burns whatever attacks the wall.',max:3,c:{p:60,c:20},area:1},abs:{n:'Absorbing walls',d:'Pulls nearby food through into the store.',max:3,c:{p:50,f:50},area:1},see:{n:'See-through walls',d:'Look further into the dark outside. Bulbs or night vision light it up.',max:3,c:{p:40,c:40}}};
+/* how far past the wall each strength of see-through reaches at night */
+const SEE=[0,90,220,450];
 const roomN=n=>(n.rm||[[0,0]]).length,upCost=(n,k)=>Object.fromEntries(Object.entries(NUP[k].c).map(([q,v])=>[q,v*((n[k]||0)+1)*(NUP[k].area?roomN(n):1)])),layerCost=(n,k)=>Object.fromEntries(Object.entries(LAYERS[k].c).map(([q,v])=>[q,v*((n[k]||0)+1)*roomN(n)])),roomCost=n=>({p:100*roomN(n),f:30*roomN(n)});
 /* why a room cannot go here, or nothing if the water is clear */
 function blocked(n,wx,wy){const R=hr(n);if(wy<R*.7)return'the surface is above';
@@ -386,7 +388,9 @@ let lastNom=0,step=0;function nom(){if(time-lastNom<.07)return;if(time-lastNom>.
 let tt;function toast(s){const e=$('#toast');e.firstElementChild.textContent=s;e.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>e.style.opacity=0,3800)}
 const tip=(k,s)=>{if(!S.tips[k]){S.tips[k]=1;toast(s)}};
 const float=(x,y,s,c='#fff')=>{const m=/^\+(\d+)( ?)(.*)$/.exec(s),u=m?m[2]+m[3]:s,o=floats.find(f=>f.u===u&&f.c===c&&f.l>0);if(o){if(m){o.n+=+m[1];o.s='+'+o.n+u}o.x=x;o.y=y;o.l=1.3;return}floats.push({x,y,s,c,l:1.3,u,n:m?+m[1]:0})};
-const GAINC={p:'#ff9db0',f:'#a5ee84',c:'#c9b2ff'},gained=(q,v)=>{P.acc=P.acc||{};P.acc[q]=(P.acc[q]||0)+v;const n=floor(P.acc[q]+1e-6);if(n<1)return;P.acc[q]-=n;float(P.x+({p:-36,f:0,c:36})[q],P.y-rad()-14,`+${n}${q.toUpperCase()}`,GAINC[q])};
+/* a running total: it rides just above you while it keeps counting, then stays where you left it */
+const tally=(k,dx,dy,n,unit,c)=>{let o=floats.find(f=>f.k===k&&f.hold>0);if(!o)floats.push(o={k,n:0,unit,c,dx,dy,l:1,x:P.x+dx,y:P.y-rad()-dy});o.n+=n;o.hold=1.6};
+const GAINC={p:'#ff9db0',f:'#a5ee84',c:'#c9b2ff'},gained=(q,v)=>{P.acc=P.acc||{};P.acc[q]=(P.acc[q]||0)+v;const n=floor(P.acc[q]+1e-6);if(n<1)return;P.acc[q]-=n;tally(q,({p:-30,f:16,c:62})[q],14,n,q.toUpperCase(),GAINC[q])};
 function pop(x,y,n,c,f=120){for(let i=0;i<n&&parts.length<200;i++){const a=random()*T,v=f*(.3+random());parts.push({x,y,vx:cos(a)*v,vy:sin(a)*v,r:2+random()*3,l:.4+random()*.4,c})}}
 
 /* ---------- Your body ---------- */
@@ -1296,7 +1300,7 @@ function mendTick(secs){P.mend=(P.mend||0)+secs;while(P.mend>=5){P.mend-=5;P.slo
   else if(bruised(l)&&B.p>=BRUISE){const full=segHp(l);B.p-=BRUISE;l.hp=min(full,l.hp+full*.25)}}
  if(A?.wear>0&&S.gut[ARM[A.t].q]&&B[ARM[A.t].q]>=1){B[ARM[A.t].q]-=1;A.wear=max(0,A.wear-ARM[A.t].per)}}}
 /* a green number now and then, so you can see yourself healing out there */
-function regenShow(dt){if(!S.regen||dead||inside()||S.hp>=hpMax()){P.rgn=0;return}P.rgn=(P.rgn||0)+dt*(.15+.2*S.regen);if(P.rgn>=3){P.rgn-=3;float(P.x,P.y-rad()-22,'+3 life','#7be36a')}}
+function regenShow(dt){if(!S.regen||dead||inside()||S.hp>=hpMax()){P.rgn=0;return}P.rgn=(P.rgn||0)+dt*(.15+.2*S.regen);if(P.rgn>=3){P.rgn-=3;tally('hp',0,34,3,' life','#7be36a')}}
 function homeTick(dt){S.home=P.in;gatherRocks(P.in);
  loadRocks(dt);if(total(S.pouch)+(S.haul||0)>.5){bankIt();float(P.x,P.y-30,'Stored',FOOD);note(620,.12,.04);save()}
  if(!P.meal&&(S.cal<calMax()-3&&['p','f'].some(q=>S.gut[q]&&!skipped(q)&&bank()[q]>=1)||total(hungerFor())>=1))P.meal=true;
@@ -1821,13 +1825,20 @@ function lampDraw(){const R=rad(),[x,y]=lampPos(),sx=P.x+cos(P.a-.9)*R*.8,sy=P.y
 function night(nd){const w=ceil(W/3),h=ceil(H/3);if(dk.width!=w||dk.height!=h){dk.width=w;dk.height=h}
  const at=(x,y)=>[W/2+(x-cam.x)*Z,H/2+(y-cam.y)*Z];dg.globalCompositeOperation='source-over';dg.clearRect(0,0,w,h);dg.fillStyle=S.nvis?`rgba(0,26,16,${.2*nd})`:`rgba(1,2,10,${.985*nd})`;dg.fillRect(0,0,w,h);dg.globalCompositeOperation='destination-out';
  const hole=(x,y,r,a)=>{const[X,Y]=at(x,y),q=r*Z/3;const G=dg.createRadialGradient(X/3,Y/3,q*.2,X/3,Y/3,q);G.addColorStop(0,`rgba(0,0,0,${a})`);G.addColorStop(1,'rgba(0,0,0,0)');dg.fillStyle=G;dg.fillRect(X/3-q,Y/3-q,q*2,q*2)};
- if(inside()){const n=S.nests[P.in],rs=rooms(n);dg.save();if(!n.see){dg.beginPath();for(const q of rs){const[X,Y]=at(q.x,q.y);dg.moveTo(X/3+(q.R+20)*Z/3,Y/3);dg.arc(X/3,Y/3,(q.R+20)*Z/3,0,T)}dg.clip()}else hole(n.x,n.y,hr(n)*4.5,.8);for(const q of rs)hole(q.x,q.y,q.R*1.5,.6);hole(P.x,P.y,90,.8);for(const[k,x,y]of n.it)if(k=='lamp')hole(n.x+x*hr(n),n.y+y*hr(n),150,.95);dg.restore()}
- else{hole(P.x,P.y,108+45*addons('eye')+sin(time*7)*3+sin(time*2.3)*5,.82);if(S.lamp){hole(...lampPos(),290+sin(time*3)*4,.97)}for(const[x,y,lv]of armBulbs())hole(x,y,230+55*lv+sin(time*3+x)*4,.95);for(const c of crit)if(c.k=='angler'&&!c.gone)hole(c.x+cos(c.a)*c.R*1.7+sin(c.a)*c.R*.9,c.y+sin(c.a)*c.R*1.7-cos(c.a)*c.R*.9,45,.9);for(const n of S.nests)if(dist(n.x,n.y,P.x,P.y)<FAR){hole(n.x,n.y,hr(n)*.8,n.it.some(q=>q[0]=='lamp')?.6:.22)}}
+ const lights=()=>{if(S.lamp){hole(...lampPos(),290+sin(time*3)*4,.97)}for(const[x,y,lv]of armBulbs())hole(x,y,230+55*lv+sin(time*3+x)*4,.95)};
+ const circles=(rs,pad)=>{dg.beginPath();for(const q of rs){const[X,Y]=at(q.x,q.y),r=(q.R+pad)*Z/3;dg.moveTo(X/3+r,Y/3);dg.arc(X/3,Y/3,r,0,T)}};
+ if(inside()){const n=S.nests[P.in],rs=rooms(n),far=SEE[n.see||0];
+  /* walls block the night, whatever your eyes; see-through opens a ring outside that your own lights fill */
+  dg.globalCompositeOperation='source-over';dg.clearRect(0,0,w,h);dg.fillStyle=S.nvis?`rgba(0,26,16,${.985*nd})`:`rgba(1,2,10,${.985*nd})`;dg.fillRect(0,0,w,h);dg.globalCompositeOperation='destination-out';
+  if(far){dg.save();circles(rs,far);dg.clip();circles(rs,far);dg.fillStyle=`rgba(0,0,0,${S.nvis?.8:.16})`;dg.fill();lights();for(const[k,x,y]of n.it)if(k=='lamp')hole(n.x+x*hr(n),n.y+y*hr(n),hr(n)+far,.8);dg.restore()}
+  /* inside is lit */
+  dg.fillStyle='rgba(0,0,0,.5)';circles(rs,22);dg.fill();dg.fillStyle='rgba(0,0,0,.82)';circles(rs,0);dg.fill()}
+ else{hole(P.x,P.y,108+45*addons('eye')+sin(time*7)*3+sin(time*2.3)*5,.82);lights();for(const c of crit)if(c.k=='angler'&&!c.gone)hole(c.x+cos(c.a)*c.R*1.7+sin(c.a)*c.R*.9,c.y+sin(c.a)*c.R*1.7-cos(c.a)*c.R*.9,45,.9);for(const n of S.nests)if(dist(n.x,n.y,P.x,P.y)<FAR){hole(n.x,n.y,hr(n)*.8,n.it.some(q=>q[0]=='lamp')?.6:.22)}}
  g.drawImage(dk,0,0,w*3,h*3);
  if(S.lamp){const[X,Y]=at(...lampPos()),G=g.createRadialGradient(X,Y,2,X,Y,34*Z);G.addColorStop(0,`rgba(255,244,180,${.85*nd})`);G.addColorStop(1,'rgba(255,233,150,0)');g.fillStyle=G;g.fillRect(X-34*Z,Y-34*Z,68*Z,68*Z)}
 for(const[bx,by]of armBulbs()){const[X,Y]=at(bx,by),G=g.createRadialGradient(X,Y,2,X,Y,30*Z);G.addColorStop(0,`rgba(255,244,180,${.8*nd})`);G.addColorStop(1,'rgba(255,233,150,0)');g.fillStyle=G;g.fillRect(X-30*Z,Y-30*Z,60*Z,60*Z)}
  /* and eyes in the black: only the night hunters', right where their eyes are */
- g.shadowColor=RED;g.shadowBlur=12;g.fillStyle=RED;g.globalAlpha=nd;g.beginPath();for(const c of crit)if(c.night&&!c.gone&&hunter(c.k)&&sin(c.t*1.3)>-.9&&dist(c.x,c.y,P.x,P.y)<(inside()&&!S.nests[P.in].see?330:620))for(const[ex,ey,r]of c.eyep||[]){const[X,Y]=at(ex,ey);disc(g,X,Y,max(2,r*.75*Z))}g.fill();g.shadowBlur=0;g.globalAlpha=1}
+ g.shadowColor=RED;g.shadowBlur=12;g.fillStyle=RED;g.globalAlpha=nd;g.beginPath();for(const c of crit)if(c.night&&!c.gone&&hunter(c.k)&&sin(c.t*1.3)>-.9&&dist(c.x,c.y,P.x,P.y)<(inside()?[330,420,520,700][S.nests[P.in].see||0]:620))for(const[ex,ey,r]of c.eyep||[]){const[X,Y]=at(ex,ey);disc(g,X,Y,max(2,r*.75*Z))}g.fill();g.shadowBlur=0;g.globalAlpha=1}
 
 let topAt=0,topCol='';
 function topTint(){if(time<topAt)return;topAt=time+.4;const c=mix(sea()[0],'#01020a',(dc?0:dark())*(S.nvis?.2:.98));if(c==topCol)return;topCol=c;document.documentElement.style.background=document.body.style.background=c;document.querySelector('meta[name=theme-color]')?.setAttribute('content',c)}
@@ -1855,7 +1866,9 @@ function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.ne
  if(nd>.02)night(nd);
  if(!dc)wallMarks();
  if(!dc)travelMarks();
- g.font='700 14px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const f of floats){f.l-=dt;f.y-=dt*22;g.globalAlpha=clamp(f.l*2,0,1);const x=W/2+(f.x-cam.x)*Z,y=H/2+(f.y-cam.y)*Z;g.lineWidth=4;g.strokeStyle=INK;g.strokeText(f.s,x,y);g.fillStyle=f.c;g.fillText(f.s,x,y)}g.globalAlpha=1;floats=floats.filter(f=>f.l>0);
+ g.font='700 14px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const f of floats){if(f.hold>0){f.hold-=dt;f.x=P.x+f.dx;f.y=P.y-rad()-f.dy}else{f.l-=dt;if(!f.k)f.y-=dt*22}g.globalAlpha=clamp(f.l*2,0,1);const x=W/2+(f.x-cam.x)*Z,y=H/2+(f.y-cam.y)*Z;g.lineWidth=4;g.strokeStyle=INK;g.fillStyle=f.c;
+  /* the letter keeps its place and the number grows to the left of it */
+  const put=(t,at,al)=>{g.textAlign=al;g.strokeText(t,at,y);g.fillText(t,at,y)};if(f.k){put(`+${f.n}`,x,'right');put(f.unit,x+1,'left')}else put(f.s,x,'center')}g.textAlign='center';g.globalAlpha=1;floats=floats.filter(f=>f.l>0);
  /* the way to your nearest nest, however far */
  if(!ws&&!dc&&!dead&&!inside()&&!P.ride&&true){const[q,d]=nearNest(),dx=(q.x-cam.x)*Z,dy=(q.y-cam.y)*Z,a=atan2(dy,dx),mx=W/2-32,my=H/2-130;
   if(abs(dx)>mx+20||abs(dy)>my+20){const r=min(mx/abs(cos(a)||1e-6),my/abs(sin(a)||1e-6)),x=W/2+cos(a)*r,y=H/2+sin(a)*r,col=nd>.3?'#8a93b8':'#fff';dot(x,y,19,col);for(let i=1;i<4;i++)dot(x+cos(a)*(16+i*4),y+sin(a)*(16+i*4),5-i,col);g.fillStyle=INK;g.beginPath();g.moveTo(x,y-11);g.lineTo(x+11,y-1);g.lineTo(x+7,y-1);g.lineTo(x+7,y+9);g.lineTo(x-7,y+9);g.lineTo(x-7,y-1);g.lineTo(x-11,y-1);g.fill();g.fillStyle=col;g.font='700 13px Rubik,sans-serif';g.strokeStyle=INK;g.lineWidth=3.5;g.textAlign='center';const nm=(q.name||'Nest')+' '+spanM(d),hw=g.measureText(nm).width/2+6,nx=clamp(x,hw,W-hw);g.strokeText(nm,nx,y+33);g.fillText(nm,nx,y+33)}}
