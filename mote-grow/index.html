@@ -2912,7 +2912,7 @@ function loadOld(i){const c=oldList()[i];if(!c)return;try{keepCopy();const d=c.s
 function adminSwap(){const K=KEY+'-admin';try{
   if(S.admin){const d=JSON.parse(localStorage.getItem(K));if(d?.v!=7)return toast('No creature was put aside.');RX=FL=null;useSave(d);localStorage.removeItem(K);rapWait=8;return toast('Your own creature is back.',1)}
   save();const real=JSON.stringify(pack());localStorage.setItem(K,real);const d=JSON.parse(real),big={p:100000,f:100000,c:100000};
-  Object.assign(d,{admin:1,size:max(d.size||0,8),mouth:{t:6,i:8,g:8,h:18},gut:{p:6,f:6,c:6},armor:{t:'shell',lv:5,wear:0},stomach:6,pskin:5,ptether:5,plan:[],carry:{p:200,f:200,c:200},rapHurt:0,rapDead:0,rapN:1,rapAt:0});
+  Object.assign(d,{admin:1,size:max(d.size||0,8),mouth:{t:6,i:8,g:8,h:18},gut:{p:6,f:6,c:6},armor:{t:'shell',lv:5,wear:0},stomach:6,pskin:5,ptether:5,plan:[],carry:{p:200,f:200,c:200},rapHurt:900,rapDead:0,rapN:1,rapAt:0});
   if(d.mouth2)d.mouth2={t:6,i:8,g:8,h:18};for(const n of d.nests)n.store={...big};
   for(const l of d.limbs){l.t=max(l.t||0,13);l.ah=(l.ad||[]).map((_,j)=>max(l.ah?.[j]||0,14));l.k=0;l.wr=[];delete l.hp}
   RX=FL=null;useSave(d);S.hp=hpMax();S.cal=calMax();P.x=-7750;P.y=baseY(P.x)-120;for(const q of P.trail){q.x=P.x;q.y=P.y}rapWait=3;save();toast('Test fighter. The raptor is toward the shore.',1)}catch(e){toast('Could not switch: '+e.message)}}
