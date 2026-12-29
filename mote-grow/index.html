@@ -382,7 +382,8 @@ function mealDraw(dt){const[mx,my]=mouthAt();bitesFx=bitesFx.filter(m=>{if((m.w-
 let lastNom=0,step=0;function nom(){if(time-lastNom<.07)return;if(time-lastNom>.9)step=0;lastNom=time;note(330*2**([0,2,4,7,9][step%5]/12+floor(step/5)),.12,.04);step=min(step+1,9)}
 let tt;function toast(s){const e=$('#toast');e.firstElementChild.textContent=s;e.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>e.style.opacity=0,3800)}
 const tip=(k,s)=>{if(!S.tips[k]){S.tips[k]=1;toast(s)}};
-const float=(x,y,s,c='#fff')=>floats.push({x,y,s,c,l:1.3});
+const float=(x,y,s,c='#fff')=>{const m=/^\+(\d+)( ?)(.*)$/.exec(s),u=m?m[2]+m[3]:s,o=floats.find(f=>f.u===u&&f.c===c&&f.l>0);if(o){if(m){o.n+=+m[1];o.s='+'+o.n+u}o.x=x;o.y=y;o.l=1.3;return}floats.push({x,y,s,c,l:1.3,u,n:m?+m[1]:0})};
+const GAINC={p:'#ff9db0',f:'#a5ee84',c:'#c9b2ff'},gained=(q,v)=>{P.acc=P.acc||{};P.acc[q]=(P.acc[q]||0)+v;const n=floor(P.acc[q]+1e-6);if(n<1)return;P.acc[q]-=n;float(P.x+({p:-36,f:0,c:36})[q],P.y-rad()-14,`+${n}${q.toUpperCase()}`,GAINC[q])};
 function pop(x,y,n,c,f=120){for(let i=0;i<n&&parts.length<200;i++){const a=random()*T,v=f*(.3+random());parts.push({x,y,vx:cos(a)*v,vy:sin(a)*v,r:2+random()*3,l:.4+random()*.4,c})}}
 
 /* ---------- Your body ---------- */
@@ -513,7 +514,7 @@ function hurtMe(d,x,y,poison){if(dead||P.ride||P.tube||P.inv>0||P.dash>0||inside
  const a=atan2(P.y-y,P.x-x);P.vx+=cos(a)*200;P.vy+=sin(a)*200;pop(P.x,P.y,6,RED);if(S.hp<=0)die()}
 
 /* ---------- Food: your belly is safe, the rest trails in a sack ---------- */
-const sackFood=()=>total(S.pouch),take=(q,v)=>{if(S.gut[q]){const need=targets();if(need[q]>S.carry[q])makeRoom(q,min(v,need[q]-S.carry[q]),need,S.pouch)}const m=S.gut[q]?min(v,max(0,belly()-total(S.carry)-rk())):0;S.carry[q]+=m;S.pouch[q]+=v-m};
+const sackFood=()=>total(S.pouch),take=(q,v)=>{gained(q,v);if(S.gut[q]){const need=targets();if(need[q]>S.carry[q])makeRoom(q,min(v,need[q]-S.carry[q]),need,S.pouch)}const m=S.gut[q]?min(v,max(0,belly()-total(S.carry)-rk())):0;S.carry[q]+=m;S.pouch[q]+=v-m};
 function sackPos(){const n=P.trail.length,q=P.trail[n-1]||P;return q}
 const sackR=()=>sackFood()>0?min(34,9+sqrt(sackFood())*1.5):0;
 /* every food gives energy; what you carry home are the building materials */
@@ -550,7 +551,7 @@ function digging(dt){seeing();if(S.dig){S.tun=S.tun||{};for(const k in S.dig){co
  if(!did){if(hard&&(P.spent||0)<time){P.spent=time+1.4;float(P.x,P.y-R-16,`Too hard! Needs hardness ${hard.h}`,'#ffe278');tip('rock','Darker layers and harder rocks need harder crushing teeth, and give more calcium.');note(900,.07,.06,'square',500);pop(bx,by,5,hard.dust,110)}return}
  if((P.rg=(P.rg||0)+dt*did.ry)>=1){P.rg-=1;if(rk()<rockRoom()&&belly()-total(S.carry)-rk()>=1)S.rk=rk()+1;else S.haul=min(150,(S.haul||0)+1);float(bx,by-34,'+1 rock','#dfe6ea')}
  const rate=({1:.35,2:.45,3:.55,5:.7,8:.9}[did.h]||.35)*chewUp('c');/* harder ground is richer */
- take('c',dt*rate);P.got=(P.got||0)+dt*rate;if(P.got>=1){P.got-=1;float(bx,by-20,'+1 calcium','#c3a8ff');nom()}
+ take('c',dt*rate);P.got=(P.got||0)+dt*rate;if(P.got>=1){P.got-=1;nom()}
  if((P.grit=(P.grit||0)-dt)<0){P.grit=.16;P.gulp=.14;pop(bx,by,5,random()<.3?'#c3a8ff':did.dust,110);note(70+random()*40,.07,.05,'square',50)}}
 /* does a body this size at this spot overlap the ground? counts the points that do */
 const stuckIn=(x,y)=>{const r=rad()*.8,hit=(u,v)=>earth(u,v)||!!rockAt(u,v);let n=hit(x,y)?1:0;for(let k=0;k<8;k++)if(hit(x+cos(k*.785)*r,y+sin(k*.785)*r))n++;return n};
@@ -1297,7 +1298,7 @@ function homeTick(dt){S.home=P.in;gatherRocks(P.in);
  loadRocks(dt);if(total(S.pouch)+(S.haul||0)>.5){bankIt();float(P.x,P.y-30,'Stored',FOOD);note(620,.12,.04);save()}
  if(!P.meal&&(S.cal<calMax()-3&&['p','f'].some(q=>S.gut[q]&&!skipped(q)&&bank()[q]>=1)||total(hungerFor())>=1))P.meal=true;
  if(P.meal&&(P.pt=(P.pt||0)-dt)<0){P.pt=.24;const before=S.cal,q=EAT().order.find(q=>q!='c'&&S.gut[q]&&!skipped(q)&&bank()[q]>.05)||'p',n=calMax()-S.cal>.5?feed(biteRate()*2.4):0,got=S.cal-before;
-  if(n>0){morsels(q,6);chomp(q);float(P.x+((P.side=-(P.side||1))*30),P.y-rad()-10,`+${max(1,round(got))} cal`,'#ffb45c')}
+  if(n>0){morsels(q,6);chomp(q);float(P.x,P.y-rad()-30,`+${max(1,round(got))} cal`,'#ffb45c')}
   let took=0;if(!n){const want=hungerFor();for(const k of EAT().order){if(want[k]>.5)makeRoom(k,min(want[k],belly()*.12),targets(),bank());const room=max(0,belly()-total(S.carry)-rk()),m=min(want[k],room,belly()*.12);if(m>0){bank()[k]-=m;S.carry[k]+=m;if(m>.01){took+=m;if((P.said||0)<time){P.said=time+1.4;morsels(k,5);chomp(k);float(P.x,P.y-rad()-14,`Eating ${MAT[k]}`,'#ffe278')}}}}}
   if(!n&&!took&&!waiting())P.meal=false}}
 /* ---------- Days ---------- */
