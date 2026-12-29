@@ -209,7 +209,7 @@ button[data-a^="swap"]{-webkit-user-select:none;user-select:none;-webkit-touch-c
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Drag further to go fast. Tap Grow at home to change your body.</p></div>
 <div id="pill" hidden></div><div id="toast" role="status"><span></span></div>
 <div id="tube" hidden><button id="tube-back">Hold to take back</button><button id="tube-stop">✕ Stop building</button><button id="tube-io"></button></div><button id="b-travel" hidden>Fast travel</button><button id="wallbox" hidden aria-label="Nest wall health"></button><button id="b-fire" hidden></button><button id="nestbox" hidden></button>
-<div id="acts"><button id="b-eat" hidden>Eat</button><button id="b-shape" hidden>Shape new body</button><button id="b-repair" hidden></button><button id="b-sleep" hidden>Sleep till morning</button><button id="b-found" hidden>New nest here</button><button id="b-seed-kelp" class="seed" hidden></button><button id="b-seed-berry" class="seed" hidden></button><button id="b-seed-coral" class="seed" hidden></button><button id="b-diet" hidden>Diet</button><button id="b-deco" hidden>Decorate</button><button id="b-work" hidden>Grow</button><button id="b-nest" hidden>Nest</button></div>
+<div id="acts"><button id="b-eat" hidden>Eat</button><button id="b-shape" hidden>Shape new body</button><button id="b-repair" hidden></button><button id="b-sleep" hidden>Sleep till morning</button><button id="b-found" hidden>New nest here</button><button id="b-seed-kelp" class="seed" hidden></button><button id="b-seed-berry" class="seed" hidden></button><button id="b-seed-coral" class="seed" hidden></button><button id="b-seed-trap" class="seed" hidden></button><button id="b-diet" hidden>Diet</button><button id="b-deco" hidden>Decorate</button><button id="b-work" hidden>Grow</button><button id="b-nest" hidden>Nest</button></div>
 <div id="ws"><div class="head"><h1 id="w-title">Grow</h1></div><div id="w-stats"></div><div id="w-plans"></div><div id="w-panel"><div id="w-tabs"><button data-a="tab:body">Body</button><button data-a="tab:mouth">Mouth</button><button data-a="tab:gut">Gut</button><button data-a="tab:limbs">Limbs</button></div><div id="w-body"></div><div id="w-foot"><button id="w-rush" hidden>Hold to rush</button><button id="w-done">Done</button></div></div></div>
 <div id="deco"><div class="head"><h1>Your nest</h1><div id="d-food"></div></div><div id="d-panel"><div id="d-msg" role="status"></div><div id="d-t"></div><div id="d-row"><button id="d-w"></button><button id="d-f"></button><div id="d-c"></div></div><button id="d-done">Done</button></div></div>
 <div id="sheet" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
@@ -725,11 +725,11 @@ function spawn(dt){const v=view(),put=(k,x,y,D)=>{if(livesAt(k,x))spawnCrit(k,x,
 
 const HARD={snail:3,hermit:3,urchin:3,turtle:4,crab:4,lobster:4};
 /* every creature has a hide: soft ones 1, big beasts 5, small shells 6, hard shells 8 */
-/* the snails you start among: level 1 cannot mark them, level 2 can */const mobH=c=>['snail','hermit','bubbler','urchin'].includes(c.k)?3:HARD[c.k]?HARD[c.k]>=4?8:6:BEAST[c.k].big?5:1;
+/* the snails you start among: level 1 cannot mark them, level 2 can */const mobH=c=>c.k=='mhead'?(c.stuck?2:3):c.k=='mheart'?1:['snail','hermit','bubbler','urchin'].includes(c.k)?3:HARD[c.k]?HARD[c.k]>=4?8:6:BEAST[c.k].big?5:1;
 /* a hit you can see: a flash of a star and the number coming off */
 function impact(x,y,d,c='#fff'){if(!(d>0))return;const o=floats.find(f=>f.dmg&&f.c===c&&f.l>.7&&dist(f.x,f.y,x,y)<150);if(o){o.n+=d;o.s='-'+max(1,round(o.n));o.l=1.1}else floats.push({x,y:y-14,s:'-'+max(1,round(d)),c,l:1.1,u:'dmg',n:d,dmg:1});floats.push({star:1,x,y,c,l:.18})}
 function hurt(c,d,x,y,breaks,L){if(c.gone)return;const say=s=>{if((c.said||0)<time){c.said=time+.9;float(c.x,c.y-c.R-14,s)}},at=x!=null;
- if(c.hide)return;if(c.clamp&&breaks!='slam'){if(!breaks||hardest()<3)return say('Clamped: needs crushers 3');d*=.5}if(c.cloak>0)return say('Cloaked');
+ if(c.hide)return;if(c.k=='mheart'&&c.shut)return say('Shut tight: break its heads');if(c.clamp&&breaks!='slam'){if(!breaks||hardest()<3)return say('Clamped: needs crushers 3');d*=.5}if(c.cloak>0)return say('Cloaked');
  /* L is the hardness of what hit it; a slam against something needs none */
  if(L==null){if(HARD[c.k]&&!breaks)return say('Too hard')}else{const H=mobH(c),m=hideMult(L,H);if(!(m>0))return say(`Too hard: hide ${H}, yours ${L}`);if(m<1&&(c.said||0)<time){c.said=time+3;float(c.x,c.y-c.R-44,`Hide ${H}, yours ${L}: ${round(m*100)}%`,'#d8cf8e')}d*=m}
  if(c.k=='ram'&&at){if(c.st=='daze')d*=2.5;else if(abs(norm(atan2(y-c.y,x-c.x)-c.a))<1.35)return say('Blocked')}
@@ -1019,6 +1019,60 @@ function swept(o,w,spots){const far=o?dist(o[0],o[1],w[0],w[1]):0,n=far>6&&far<3
 /* every hit takes some of your momentum */
 function resist(c){const m=c.R>22?.35:HARD[c.k]?.22:.12;P.drag=min(1,(P.drag||0)+m);P.dragDir=P.spin||1;if(P.drag>.75&&(P.dsay||0)<time){P.dsay=time+2;float(P.x,P.y-34,'Swing slowed','#ffe278')}}
 const barbs=l=>(l.ad||[]).slice(0,addSlots(l)).filter(k=>k=='hook').length*(3+floor(l.s.length/3));
+/* ---------- The Mother Trap: the first boss. Its snapping heads and its heart are creatures, so anything you fight with works on them.
+   Beating a boss is where intelligence comes from, and intelligence is what lets you plant. ---------- */
+const MTX=6400,MTHEAD=350,MTHEART=450,REST=[[-270,-240],[0,-390],[270,-240]];let MT=null;
+const bossBrain=()=>(S.mtDead?1:0)+(S.rapDead?1:0);
+BEAST.mhead={n:'Snapping head',hp:MTHEAD,R:46,v:0,bite:0,floor:1,root:1,ai(){}};BEAST.mheart={n:'Trap heart',hp:MTHEART,R:50,v:0,bite:0,floor:1,root:1,ai(){}};
+const mtPart=(k,hp,x,y)=>({k,x,y,R:BEAST[k].R,hp,m:BEAST[k].hp,a:0,v:0,t:0,cd:9,tm:9,hit:0,st:'wait',night:0,D:1,size:1,sc:1,kx:0,ky:0});
+const mtBase=()=>floorY(MTX),mtRest=i=>[MTX+REST[i][0]+sin(time*1.1+i*2)*14,mtBase()+REST[i][1]+sin(time*1.7+i)*10];
+const mtLeft=()=>S.mt.h.reduce((a,b)=>a+b,S.mt.heart);
+function mtStart(){S.mt??={h:[MTHEAD,MTHEAD,MTHEAD],heart:MTHEART};const b=mtBase();
+ MT={cd:1.6,rootCd:4,baitCd:2,root:null,bait:null,heart:mtPart('mheart',S.mt.heart,MTX,b-46),heads:REST.map((r,i)=>{const[x,y]=mtRest(i);return S.mt.h[i]>0?{c:mtPart('mhead',S.mt.h[i],x,y),st:'idle',t:0}:null})}}
+function mtWin(){S.mtDead=1;S.brain=min(BRAIN.length,(S.brain||0)+1);const q=S.seeds=S.seeds||{};q.kelp=(q.kelp||0)+3;q.berry=(q.berry||0)+3;q.trap=(q.trap||0)+1;shake=1;note(70,1.2,.2,'sawtooth',30);
+ for(let i=0;i<60;i++)pop(MTX+random()*300-150,mtBase()-random()*220,2,i%2?'#8be36a':'#ff6b8f',240);MT=null;
+ toast('The Mother Trap is dead. You can think now: swim over deep, open sea bed away from a nest and tap Plant. The flytrap seed grows into a guard.',1);save()}
+function mtTick(dt){if(S.mtDead){MT=null;return}
+ if(!S.tips.mtrap&&P.x>3000&&P.x<MTX-900)tip('mtrap','Something huge snaps in the Kelp Forest, further right.');
+ const base=mtBase(),far=dist(P.x,P.y,MTX,base-150);
+ if(far>view()+1300){MT=null;if(S.mt){/* left alone it mends, half an hour from nothing */S.mt.h=S.mt.h.map(h=>h>0?min(MTHEAD,h+dt*MTHEAD/1800):0);S.mt.heart=min(MTHEART,S.mt.heart+dt*MTHEART/1800)}return}
+ if(!MT)mtStart();const M=MT,H=M.heart,here=!inside()&&!P.tube&&!P.ride&&far<650;
+ const keep=c=>{if(!crit.includes(c)){c.gone=false;crit.push(c)}};
+ if(H.hp<=0)return mtWin();S.mt.heart=H.hp;H.x=MTX;H.y=base-46;keep(H);
+ let down=0;M.heads.forEach((h,i)=>{if(h&&h.c.hp<=0){S.mt.h[i]=0;M.heads[i]=null;h=null;float(MTX+REST[i][0],base+REST[i][1],'Head off!','#ffe278')}if(!h){S.mt.h[i]=0;down++}});H.shut=down<3;
+ const quick=1-.14*down;
+ M.heads.forEach((h,i)=>{if(!h)return;const c=h.c,[rx,ry]=mtRest(i);S.mt.h[i]=c.hp;keep(c);h.t+=dt;c.stuck=h.st=='stuck';let x=rx,y=ry;
+  if(h.st=='wind'){const w=.95*quick,u=min(1,h.t/w);if(h.t<w*.6||!h.to){const dx=P.x-MTX,dy=P.y-(base-60),d=hypot(dx,dy)||1,k=min(1,540/d);h.to=[MTX+dx*k,min(base-60+dy*k,floorY(MTX+dx*k)-c.R-4)]}
+   const dx=rx-h.to[0],dy=ry-h.to[1],d=hypot(dx,dy)||1;x=rx+dx/d*70*u;y=ry+dy/d*70*u;if(h.t>=w){h.st='lunge';h.t=0;h.from=[x,y];note(160,.12,.14,'square',60)}}
+  else if(h.st=='lunge'){const u=min(1,h.t/.18);x=h.from[0]+(h.to[0]-h.from[0])*u;y=h.from[1]+(h.to[1]-h.from[1])*u;
+   if(u>=1){h.st='stuck';h.t=0;shake=max(shake,.3);pop(x,y,10,'#fff',160);if(dist(x,y,P.x,P.y)<c.R+rad()+10){hurtMe(80,x,y);const d=dist(x,y,P.x,P.y)||1;P.vx+=(P.x-x)/d*520;P.vy+=(P.y-y)/d*520}}}
+  else if(h.st=='stuck'){[x,y]=h.to;x+=sin(time*30)*2;if(h.t>2*quick){h.st='back';h.t=0}}
+  else if(h.st=='back'){const u=min(1,h.t/.8);x=h.to[0]+(rx-h.to[0])*u;y=h.to[1]+(ry-h.to[1])*u;if(u>=1){h.st='idle';h.to=null}}
+  c.x=x;c.y=y;c.kx=c.ky=0;c.st=h.st});
+ M.cd-=dt;if(here&&M.cd<=0){const free=M.heads.filter(h=>h&&h.st=='idle').sort((a,b)=>dist(a.c.x,a.c.y,P.x,P.y)-dist(b.c.x,b.c.y,P.x,P.y))[0];if(free){free.st='wind';free.t=0;free.to=null;M.cd=2.3*quick;note(90,.4,.1,'sawtooth',200)}else M.cd=.3}
+ /* a root comes up through the sand under you */
+ M.rootCd-=dt;if(here&&!M.root&&M.rootCd<=0&&P.y>floorY(P.x)-230){M.root={x:P.x,t:0};M.rootCd=7}
+ if(M.root){const q=M.root;q.t+=dt;if(q.t>1.1&&q.t<1.5&&!q.got&&abs(P.x-q.x)<48&&P.y>floorY(q.x)-240&&!P.held){q.got=1;hurtMe(30,q.x,floorY(q.x));P.inv=0;P.held=1.5;P.holder={x:P.x,y:P.y,h:0};float(P.x,P.y-40,'Root has you!',RED)}if(q.t>(q.got?2.6:1.8))M.root=null}
+ /* sweet fruit, with teeth under it */
+ M.baitCd-=dt;if(here&&!M.bait&&M.baitCd<=0){const x=MTX+(P.x<MTX?-1:1)*(320+random()*180);M.bait={x,t:0}}
+ if(M.bait){const q=M.bait,y=floorY(q.x)-18;if(!q.t&&dist(P.x,P.y,q.x,y)<rad()+46){q.t=.001;note(200,.3,.1,'square',90)}else if(q.t){q.t+=dt;if(q.t>.6&&!q.shut){q.shut=1;food.push({k:'pod',x:q.x,y:y-30,vx:0,vy:-60,v:5,r:6,l:18});if(dist(P.x,P.y,q.x,y)<rad()+52)hurtMe(80,q.x,y)}if(q.t>1.4){M.bait=null;M.baitCd=8}}}}
+/* planted flytraps snap at whatever comes hunting */
+function trapTick(dt){for(const q of S.traps||[]){q.cd=max(0,(q.cd||0)-dt);if(q.cd>0||abs(q.x-P.x)>view()+600)continue;const c=crit.find(c=>!c.gone&&BEAST[c.k].bite&&dist(c.x,c.y,q.x,q.y-40)<c.R+75);if(c){q.cd=1.8;hurt(c,35,null,null,'slam');pop(c.x,c.y,8,'#fff',120);note(150,.1,.08,'square',60)}}}
+function jaws(x,y,r,open,aim,flash){g.save();g.translate(x,y);g.rotate(aim);for(const s of[-1,1]){g.save();g.rotate(s*open*.75);const path=()=>{g.beginPath();g.moveTo(-r*.7,0);g.quadraticCurveTo(-r*.1,s*r*1.25,r*1.15,s*r*.2);g.lineTo(r*1.1,0);g.closePath()};
+  path();g.fillStyle=flash?'#fff':'#5fb83a';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();g.beginPath();g.moveTo(-r*.5,0);g.quadraticCurveTo(0,s*r*.75,r,s*r*.12);g.lineTo(r,0);g.closePath();g.fillStyle=flash?'#fff':'#e8436a';g.fill();
+  g.fillStyle='#fff';g.lineWidth=2;for(let i=0;i<5;i++){const u=-r*.3+i*r*.3;g.beginPath();g.moveTo(u,0);g.lineTo(u+r*.09,-s*r*.34);g.lineTo(u+r*.2,0);g.closePath();g.fill();g.stroke()}g.restore()}g.restore()}
+function mtDraw(){for(const q of S.traps||[]){const y=q.y;g.lineCap='round';for(const[w,c]of[[14,INK],[8,'#4f9a35']]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(q.x,y);g.quadraticCurveTo(q.x-14,y-22,q.x,y-42);g.stroke()}jaws(q.x,y-46,22,q.cd>1.4?0:.6+.1*sin(time*3),-1.57,false)}
+ const M=MT;if(!M)return;const base=mtBase(),vine=(x0,y0,x1,y1,w,sag)=>{for(const[W2,c]of[[w+7,INK],[w,'#4f9a35']]){g.strokeStyle=c;g.lineWidth=W2;g.lineCap='round';g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo((x0+x1)/2+sag,(y0+y1)/2-60,x1,y1);g.stroke()}};
+ for(const s of[-1,-.5,.5,1])vine(MTX,base-6,MTX+s*230,floorY(MTX+s*230)-10,22,s*20);
+ M.heads.forEach((h,i)=>{if(!h){vine(MTX,base-20,MTX+REST[i][0]*.4,base+REST[i][1]*.35,18,0);dot(MTX+REST[i][0]*.4,base+REST[i][1]*.35,9,'#e8436a');return}const c=h.c;vine(MTX,base-46,c.x,c.y,32,REST[i][0]*.3);
+  const aim=h.st=='wind'||h.st=='lunge'||h.st=='stuck'?atan2((h.to?.[1]??P.y)-mtRest(i)[1],(h.to?.[0]??P.x)-mtRest(i)[0]):atan2(P.y-c.y,P.x-c.x),open=h.st=='stuck'?0:h.st=='wind'?.6+.5*min(1,h.t):h.st=='lunge'?1-h.t/.18:.45+.1*sin(time*2+i);jaws(c.x,c.y,c.R*1.6,open,aim,c.hit>0);
+  if(h.st=='wind'){g.font='900 70px Rubik,sans-serif';g.textAlign='center';g.lineWidth=12;g.strokeStyle=INK;g.fillStyle='#ff5d5d';g.strokeText('!',c.x,c.y-60);g.fillText('!',c.x,c.y-60)}});
+ /* the heart: folded shut while any head is left */
+ const H=M.heart,p=1+.05*sin(time*4);dot(H.x,H.y,H.R*p+5,INK);dot(H.x,H.y,H.R*p,H.hit>0?'#fff':H.shut?'#3f7d2c':'#e8436a');if(H.shut)for(const s of[-1,0,1]){g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.moveTo(H.x+s*18,H.y+26);g.quadraticCurveTo(H.x+s*30,H.y-6,H.x+s*4,H.y-32);g.stroke()}else dot(H.x-9,H.y-10,8,'#ffb3c7');
+ if(M.root){const q=M.root,y=floorY(q.x);if(q.t<1.1){g.strokeStyle='#8a5a33';g.lineWidth=6;for(let i=0;i<3;i++){const r=14+((q.t*90+i*22)%66);g.beginPath();g.ellipse(q.x,y-4,r,r*.28,0,0,T);g.stroke()}}else{const u=min(1,(q.t-1.1)/.2)*(q.got?1:clamp((1.8-q.t)/.2,0,1)),top=q.got&&P.held>0?P.y+10:y-200*u;for(const[w,c]of[[24,INK],[15,'#8a5a33']]){g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(q.x,y+10);g.quadraticCurveTo(q.x+26,(y+top)/2,q.x,top);g.stroke()}}}
+ if(M.bait){const q=M.bait,y=floorY(q.x)-18;if(!q.shut){dot(q.x,y,26+sin(time*5)*3,'rgba(255,130,200,.3)');dot(q.x,y,15,INK);dot(q.x,y,11,'#ff7ac8');dot(q.x-4,y-4,3,'#fff')}jaws(q.x,y+6,34,q.shut?0:q.t?1:.95,-1.57,false)}}
+function mtBar(){if(!MT||ws||dc||dead||rapBusy()||dist(P.x,P.y,MTX,mtBase()-150)>900)return;const w=W-48,x=24,y=176,k=mtLeft()/(3*MTHEAD+MTHEART);g.save();g.textAlign='center';g.textBaseline='middle';g.font='800 22px Rubik,sans-serif';g.lineWidth=6;g.strokeStyle=INK;g.fillStyle='#fff';g.strokeText('THE MOTHER TRAP',W/2,y-18);g.fillText('THE MOTHER TRAP',W/2,y-18);
+ g.fillStyle=INK;g.fillRect(x-4,y-4,w+8,22);g.fillStyle='#4b5560';g.fillRect(x,y,w,14);g.fillStyle='#e63950';g.fillRect(x,y,w*k,14);g.fillStyle='#ffffff55';g.fillRect(x,y,w*k,5);g.restore()}
 function spikeHit(c,l,n,spots){const last=healthy(l)-1;for(let i=last;i>=0;i--){const sw=swept(l.pw?.[i],l.w[i],spots);if(!sw)continue;const[w,hit]=sw;
   const d=dist(w[0],w[1],hit[0],hit[1])||1,nx=(hit[0]-w[0])/d,ny=(hit[1]-w[1])/d,over=hit[2]+5-d,dt=P.ldt||.016,o=l.pw?.[i];
   let vx=o?(l.w[i][0]-o[0])/dt:P.vx,vy=o?(l.w[i][1]-o[1])/dt:P.vy;const sp=hypot(vx,vy);if(sp>420){vx*=420/sp;vy*=420/sp}
@@ -1161,7 +1215,7 @@ function makeFlora(j,at){const r=rng(S.seed,j,123);let x=j*240+r()*150;if(at)x=a
  return o}
 /* a brain lets you keep seeds and plant them on the sea bed */
 const BRAIN=[{p:500,c:150},{p:2000,c:600},{p:6000,c:1500}],BRAINSIZE=2,plantMax=()=>4*(S.brain||0),GROWFULL=260;
-const SEED={kelp:{n:'kelp',type:'giant',gives:'fibre'},berry:{n:'berry bush',type:'bush',gives:'protein'},coral:{n:'coral',type:'coral',gives:'calcium'}},SEEDOF={giant:'kelp',vine:'kelp',bush:'berry',coral:'coral'};
+const SEED={kelp:{n:'kelp',type:'giant',gives:'fibre'},berry:{n:'berry bush',type:'bush',gives:'protein'},coral:{n:'coral',type:'coral',gives:'calcium'},trap:{n:'flytrap',type:'trap',gives:'guarding'}},SEEDOF={giant:'kelp',vine:'kelp',bush:'berry',coral:'coral'};
 const seedCount=()=>Object.values(S.seeds||{}).reduce((a,b)=>a+b,0),planted=new WeakMap;
 function findSeed(o,p,X,Y){const k=SEEDOF[o.type];if(!S.brain||!k)return;const odds=p.t=='fruit'?.35:p.t=='coral'?.25:p.t=='leaf'?.08:0;if(!odds)return;const first=!seedCount()&&!(S.plants||[]).length;
  if(!first&&random()>odds)return;S.seeds=S.seeds||{};if((S.seeds[k]||0)>=9)return;S.seeds[k]=(S.seeds[k]||0)+1;float(X,Y-18,`+1 ${SEED[k].n} seed`,'#d7ff9a');note(660,.1,.06);tip('seed','A seed. Swim down to open sea bed, away from a nest, and tap Plant.')}
@@ -1174,8 +1228,8 @@ function gardenTick(dt){for(const q of S.plants||[]){q.age+=dt;ripen(q,plantObj(
 /* where a seed would go from here, or why it cannot */
 function plantSpot(){const x=P.x,y=floorY(x);if(P.tube||P.ride||P.entering||inside()||under()||y-P.y>rad()+90||P.y>y+20)return null;return{x,y}}
 function plantSeed(k){const s=plantSpot();if(!s||!(S.seeds?.[k]>0))return;const L=S.plants=S.plants||[];
- const why=L.length>=plantMax()?`Your brain can tend ${plantMax()} plants.`:s.y<380?'Too shallow to grow here.':nestAt(s.x,s.y-30,60)>=0?'Too close to the nest.':rockAt(s.x,s.y-20)?'That is rock.':L.some(q=>dist(q.x,q.y,s.x,s.y)<90)||nearFlora(s.x-90,s.x+90).some(o=>o.type!='cave'&&dist(o.x,o.y,s.x,s.y)<80)?'Too close to another plant.':'';
- if(why)return toast(why);S.seeds[k]--;L.push({id:S.seedId=(S.seedId||0)+1,k,x:round(s.x),y:round(s.y),age:0});pop(s.x,s.y-6,14,'#d7ff9a',90);note(330,.2,.08);toast(`Planted. ${SEED[k].n[0].toUpperCase()+SEED[k].n.slice(1)} grows for ${SEED[k].gives}.`);save()}
+ const why=L.length+(S.traps?.length||0)>=plantMax()?`Your brain can tend ${plantMax()} plants.`:s.y<380?'Too shallow to grow here.':nestAt(s.x,s.y-30,60)>=0?'Too close to the nest.':rockAt(s.x,s.y-20)?'That is rock.':L.some(q=>dist(q.x,q.y,s.x,s.y)<90)||nearFlora(s.x-90,s.x+90).some(o=>o.type!='cave'&&dist(o.x,o.y,s.x,s.y)<80)?'Too close to another plant.':'';
+ if(why)return toast(why);S.seeds[k]--;if(k=='trap'){(S.traps??=[]).push({x:round(s.x),y:round(s.y)});toast('Planted. It will snap at whatever comes hunting near it.');return save()}L.push({id:S.seedId=(S.seedId||0)+1,k,x:round(s.x),y:round(s.y),age:0});pop(s.x,s.y-6,14,'#d7ff9a',90);note(330,.2,.08);toast(`Planted. ${SEED[k].n[0].toUpperCase()+SEED[k].n.slice(1)} grows for ${SEED[k].gives}.`);save()}
 function gardenBar(){const can=!ws&&!dc&&!dead&&!paused&&S.brain&&plantSpot();for(const k in SEED){const b=$('#b-seed-'+k),n=S.seeds?.[k]||0;b.hidden=!(can&&n);if(!b.hidden){const t=`Plant ${SEED[k].n} ×${n}`;if(b.textContent!=t)b.textContent=t}}}
 function floraAt(j){let o=flora.get(j);if(o===undefined)flora.set(j,o=makeFlora(j));return o}
 /* plants that grow in the dark of a cavern */
@@ -1318,7 +1372,7 @@ function rapStruck(){if(RX.ph=='thrash'){RX.hit=0;return}const R=RX,[hx,hy]=rapH
   if(used)R.nipCd=time+.4}
  if(weak&&(R.pinged||0)<time){R.pinged=time+2.5;float(weak.p[0],weak.p[1]-20,weak.m>0?`Hide ${weak.H}, yours ${weak.L}: ${round(weak.m*100)}%`:`Too hard! Needs more than ${floor(weak.H/2)}`,'#d8cf8e');if(!(weak.m>0))pop(weak.p[0],weak.p[1],4,'#d8cf8e',120)}
  if(!dmg)return;S.rapHurt=(S.rapHurt||0)+dmg;R.hit=.18;shake=max(shake,.2);navigator.vibrate?.(25);if(!(R.feel>0)&&(P.x-R.x)*R.dir<-150)R.react=.5;R.feel=1.6;R.struckAt=time;pop(at[0],at[1],6,'#ff8f8f',120);note(160,.07,.07,'square',90);if(R.ph=='prowl')rapWake();if(rapLeft()<=0)rapFall()}
-function rapFall(){const R=RX;S.rapDead=1;S.carcass={x:clamp(R.x,GUARD+400,RAPREACH),p:50000,c:25000,dir:R.dir};rapRoar();shake=1.2;for(let i=0;i<40;i++)pop(R.x+random()*500-250,baseY(R.x)-random()*120,2,i%3?SAND.dust:'#fff',260);RX=null;rapWait=8;toast('You brought down the raptor! Its carcass holds 50,000 protein and 25,000 calcium. Eat from it until it is picked clean.',1);save()}
+function rapFall(){const R=RX;S.rapDead=1;S.brain=min(BRAIN.length,(S.brain||0)+1);S.carcass={x:clamp(R.x,GUARD+400,RAPREACH),p:50000,c:25000,dir:R.dir};rapRoar();shake=1.2;for(let i=0;i<40;i++)pop(R.x+random()*500-250,baseY(R.x)-random()*120,2,i%3?SAND.dust:'#fff',260);RX=null;rapWait=8;toast('You brought down the raptor! Its carcass holds 50,000 protein and 25,000 calcium. Eat from it until it is picked clean.',1);save()}
 /* what is left of it stays where it fell, in the save, until it has all been eaten */
 function carcassTick(dt){const C=S.carcass;if(!C||dead||FL||P.ride||P.tube)return;const[mx,my]=mouthAt(),fl=floorY(C.x);if(abs(mx-C.x)>320||my<fl-190||my>fl+90)return;
  if((P.carve=(P.carve||0)-dt)>0)return;P.carve=.28;let got=0;
@@ -1750,7 +1804,7 @@ function shoreLand(x0,x1,y0,y1){if(x0>SHORE+60)return;const top=x=>{const t=clam
  g.beginPath();g.moveTo(x0-20,y1+60);for(let x=x0-20;x<SHORE+60;x+=24)g.lineTo(x,top(x));g.lineTo(SHORE+60,top(SHORE+60));g.lineTo(SHORE+60,y1+60);g.closePath();g.fillStyle='#e9c987';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();
  for(let i=floor((x0-SHORE)/260);i<0;i++){const x=SHORE+i*260-300;if(x<x0-200||x>x1)continue;const y=top(x),s=1+rng(S.seed,i,77)()*.5;g.lineCap='round';for(const[c,w]of[[INK,22],['#8a5a33',14]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-14*s,y-90*s,x+12*s,y-170*s);g.stroke()}for(const a of[-2.9,-2.3,-1.5,-.7,-.15]){const X=x+12*s,Y=y-170*s;g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(X+cos(a)*60*s,Y+sin(a)*60*s-22,X+cos(a)*105*s,Y+sin(a)*105*s+22);g.quadraticCurveTo(X+cos(a)*55*s,Y+sin(a)*55*s+6,X,Y);g.fillStyle='#4fa35a';g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}}}
 
-function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||stick||keys.ArrowUp))P.nap=false;if(P.rush!=null){if(ws&&ws.mode!='nest'&&inside()&&!dead)rushTick(dt);else rushStop()}if(started&&!dead){chanceTick(dt);carcassTick(dt);growTick(dt*(P.nap?2:1));mendTick(dt*(P.nap?2:1))}nestTick(dt);if(started)pouchTick(dt);if(!inside())P.coughed=0;spawn(dt);rapTick(dt);
+function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||stick||keys.ArrowUp))P.nap=false;if(P.rush!=null){if(ws&&ws.mode!='nest'&&inside()&&!dead)rushTick(dt);else rushStop()}if(started&&!dead){chanceTick(dt);carcassTick(dt);growTick(dt*(P.nap?2:1));mendTick(dt*(P.nap?2:1))}nestTick(dt);if(started)pouchTick(dt);if(!inside())P.coughed=0;spawn(dt);rapTick(dt);mtTick(dt);trapTick(dt);
  if((foodT-=dt)<0){foodT=.25;if(food.filter(f=>dist(f.x,f.y,P.x,P.y)<view()+100).length<round(22*rich(P.x)))addFood()}
  P.drag=max(0,(P.drag||0)-dt*.3);if(started)gardenTick(dt);
  for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=P[k]||0;for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=max(0,P[k]-dt);
@@ -2174,7 +2228,7 @@ function corpseDraw(){const C=corpse;if(!dead||!C)return;const now=time;time=C.s
  body(C.x,C.y,C.a);mouthDraw(C.x,C.y,C.a,S.mouth);
  for(const h of C.chains){const q=C.a+h.l.a,k=rad()*.95,X=C.x+cos(q)*k,Y=C.y+sin(q)*k;dot(X,Y,7,INK);dot(X,Y,5,RED)}});time=now}
 function die(){if(dead)return;corpse=makeCorpse();if(RX&&!['stalk','wind','strike','rest','look','notice','turn','prowl'].includes(RX.ph))rapOff();FL=null;floats=[];$('#toast').style.opacity=0;dead=true;delete S.lay;P.ride=null;P.tube=null;P.entering=null;S.hp=0;stick=null;spill(sackFood(),P.x,P.y);S.carry=zero();S.pouch=zero();S.res=zero();S.rk=S.haul=0;delete S.lost;delete S.pk;S.stomach=S.pskin=S.ptether=0;note(300,1.2,.1,'triangle',40);flash(60);
- S.limbs=[];S.size=0;S.armor=null;S.suck=0;S.resist=0;S.regen=0;S.eyes=0;S.brain=0;S.zoom=1;save();setTimeout(deathSheet,5200)}
+ S.limbs=[];S.size=0;S.armor=null;S.suck=0;S.resist=0;S.regen=0;S.eyes=0;S.brain=bossBrain();S.zoom=1;save();setTimeout(deathSheet,5200)}
 function deathSheet(){const bs=S.babies;if(!bs.length)return sheet(`<h2>Your line has ended</h2>${corpse?`<p><i>${corpse.words.join(' ')}</i></p>`:''}<p>There was no baby left to carry on. You lasted ${S.day} ${S.day>1?'days':'day'}, over ${S.life} ${S.life>1?'lives':'life'}.</p><div class="row"><button class="go" data-a="reset">Start a new line</button></div><div class="row"><button data-a="bk">Load an older save</button></div>`,true);
  sheet(`<h2>You died</h2>${corpse?`<p><i>${corpse.words.join(' ')}</i></p>`:''}<p>That body is gone. Your nests and stored food remain. Choose who you become.</p>`+bs.map((b,i)=>`<button class="card" data-baby="${i}"><b>${b.ready?'Hatchling':'Egg, hatching early'}</b><span>Born with one flipper${partText(b)?', '+partText(b):''}. ${esc(nestName(b.nest))}.</span></button>`).join('')+'<div class="row"><button data-a="bk">Load an older save</button></div>',true)}
 function become(i){const b=S.babies.splice(i,1)[0],n=S.nests[b.nest];S.life++;S.iv=S.calm=S.lcUsed=0;S.m2=null;delete S.mouth2;S.plan=[];S.reshape=0;setTimeout(()=>{fixSlots()},0);S.size=b.size||0;S.hp=hpMax();S.cal=calMax();S.st=stMax();S.gut={...(b.gut||{p:1,f:1,c:1})};S.gut.c=max(1,S.gut.c||0);S.home=b.nest;S.limbs=[...flipper(),...(b.limb?[{...b.limb}]:[])];S.shape={f:1,b:1,w:1};S.mouth={t:1,h:1};S.carry=zero();S.pouch=zero();S.x=n.x;S.y=n.y;const still=RX;enter();RX=still;if(S.t>=DAY)dawn();close()}
@@ -2203,7 +2257,7 @@ function askNest(){const why=nestWhy();sheet(`<h2>Build a nest here?</h2><p>It c
  $('#nest-no').onclick=close;if(!why)$('#nest-yes').onclick=()=>{close();foundNest()}}
 const holdTip=()=>{if(holdOk()&&!S.lay&&!S.tips.hold&&!nestWhy())tip('hold','Stay still, then press and hold your creature to build a nest here.')};
 function foundNest(){if(P.tube)P.tube=null;const cost=foundCost(),t=onTube(),L=t?null:layEnd(),feed=feedsFrom();const why=nestWhy();if(why)return toast(why+'.');const n=newNest(P.x);n.y=min(n.y,max(HR*.8,P.y));if(t){n.x=t.x;n.y=max(HR*.8,t.y)}n.b=0;n.egg=1;for(const q in cost){let need=cost[q];for(const src of[feed,S.pouch,S.carry]){if(!src)continue;const m=min(src[q],need);src[q]-=m;need-=m}}S.nests.push(n);if(t)plugIn(S.nests.length-1);if(L){n.tubeFrom={a:L.a,pts:[...L.pts,[round(n.x),round(n.y)]]};delete S.lay;P.reel=0}toast('Building your nest. Stay close.');note(220,.4,.06,'triangle',330);save()}
-function enter(){linkStores();P={x:S.x,y:S.y,vx:0,vy:0,a:-.2,inv:2,dash:0,dcd:0,swing:0,sid:0,trail:[],in:-1};P.in=nestAt(P.x,P.y);for(let i=0;i<4;i++)P.trail.push({x:P.x,y:P.y});shots=[];food=[];crit=[];bits=[];severed=[];ink=[];parts=[];floats=[];bulges=[];grass=new Map;flora=new Map;highs=new Map;P.held=0;dead=false;corpse=null;RX=null;FL=null;cam={x:P.x,y:P.y};for(let i=0;i<16;i++)addFood(true);moveLimbs(0)}
+function enter(){linkStores();P={x:S.x,y:S.y,vx:0,vy:0,a:-.2,inv:2,dash:0,dcd:0,swing:0,sid:0,trail:[],in:-1};P.in=nestAt(P.x,P.y);for(let i=0;i<4;i++)P.trail.push({x:P.x,y:P.y});shots=[];food=[];crit=[];bits=[];severed=[];ink=[];parts=[];floats=[];bulges=[];grass=new Map;flora=new Map;highs=new Map;P.held=0;dead=false;corpse=null;MT=null;S.brain=max(S.brain||0,bossBrain());RX=null;FL=null;cam={x:P.x,y:P.y};for(let i=0;i<16;i++)addFood(true);moveLimbs(0)}
 const save=()=>{if(!S||!P)return;if(!dead){S.x=P.x;S.y=P.y}S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}};
 const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,pair:l.pair,bud:l.bud,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pm:l.pm,pose:l.pose,ad:l.ad||[],al:l.al||[],ah:l.ah,aat:l.aat,aside:l.aside,sm:l.sm,rest:l.rest,mm:l.mm}))});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s?.v==7?s:null}catch(e){return null}}
@@ -2309,7 +2363,7 @@ function wornArmour(x,y,a,R,q){const A=S.armor,cracked=(A.wear||0)/armHp(),broke
 function sackDraw(){lostDraw();const R=sackR();if(!R)return;const q=sackPos(),pts=[...P.trail];g.strokeStyle=INK;g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(P.x,P.y);for(const p of pts)g.lineTo(p.x,p.y);g.stroke();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();
  beads(S.pouch,q.x,q.y,R);
  if(leaking()){g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();g.moveTo(q.x-R*.3,q.y+R*.15);g.lineTo(q.x,q.y+R*.45);g.lineTo(q.x-R*.1,q.y+R*.65);g.lineTo(q.x+R*.2,q.y+R);g.stroke()}}
-function crittur(c,d){c.eyep=[];const{x,y,a,R}=c,hit=c.hit>0,skin=c2=>hit?'#fff':c2,cs=cos(a),sn=sin(a),at=(u,v)=>[x+u*cs-v*sn,y+u*sn+v*cs],eyes=(u,v,r)=>{for(const k of[-1,1]){const p=at(u,k*v),q=[p[0]+cs*r*.3,p[1]+sn*r*.3];dot(...p,r,'#fff');dot(...q,r*.55,c.night&&d>.4?RED:INK);c.eyep.push([...q,r])}},
+function crittur(c,d){c.eyep=[];if(c.k=='mhead'||c.k=='mheart')return;const{x,y,a,R}=c,hit=c.hit>0,skin=c2=>hit?'#fff':c2,cs=cos(a),sn=sin(a),at=(u,v)=>[x+u*cs-v*sn,y+u*sn+v*cs],eyes=(u,v,r)=>{for(const k of[-1,1]){const p=at(u,k*v),q=[p[0]+cs*r*.3,p[1]+sn*r*.3];dot(...p,r,'#fff');dot(...q,r*.55,c.night&&d>.4?RED:INK);c.eyep.push([...q,r])}},
   blob=(list,col)=>{for(const w of[2.2,0]){g.fillStyle=w?(c.night?RED:INK):skin(col);g.beginPath();for(const[u,v,r]of list)disc(g,...at(u,v),r+w);g.fill()}},
   tri=(pts,col)=>{g.fillStyle=col;g.beginPath();pts.forEach(([u,v],i)=>g[i?'lineTo':'moveTo'](...at(u,v)));g.fill()};
  if(BEAST[c.k].look){const B=BEAST[c.k],f=cs<0?-1:1,A=B.floor||B.root?(u,v)=>[x+u*f,y+v]:(u,v)=>at(u,v*f),path=(p,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](...q));g.stroke()};
@@ -2508,6 +2562,7 @@ function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.ne
  /* back off and it lets go of the camera, sooner if you are heading away (a pounce still gets framed) */
  if(RX&&!ws&&!dc&&!FL&&['stalk','rest','look','notice','turn','wind','strike'].includes(ph)&&!(RX.atk=='pounce'&&(ph=='wind'||ph=='strike'))){const d=abs(P.x-RX.x),away=(P.x-RX.x)*P.vx>0&&abs(P.vx)>60,want=d<700?1:clamp((1800-d)/900,0,1)*(away?.3:1);
   const k=RX.cam=(RX.cam??1)+(want-(RX.cam??1))*min(1,dt*2);tx=own[0]+(tx-own[0])*k;ty=own[1]+(ty-own[1])*k;tz=own[2]+(tz-own[2])*k}
+ if(MT&&!RX&&!ws&&!dc&&!dead&&dist(P.x,P.y,MTX,mtBase()-150)<700){tz=min(tz,W/1150);tx=(P.x+MTX)/2;ty=min(P.y,mtBase()-150)}
  if(dead&&corpse&&!ws&&!dc){tz=W/300;tx=corpse.x;ty=corpse.y+30}
  if(ws?.man){Z=ws.man.z;cam.x=ws.man.x;cam.y=ws.man.y}else{Z+=(tz-Z)*min(1,dt*(zf?.on?14:4));const k=min(1,dt*(ws||dc?6:12));cam.x+=(tx-cam.x)*k;cam.y+=(ty+oy/Z-cam.y)*k}
  const[c1,c2]=sea();g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle=c1;g.fillRect(0,0,W,H);
@@ -2523,7 +2578,7 @@ function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.ne
    /* rooted things sit square to the slope, in a rocky burrow */
    const fx=c.x,fy=floorY(c.x),ang=clamp(atan2(floorY(fx+10)-floorY(fx-10),20),-1,1);g.save();g.translate(fx,fy);g.rotate(ang);g.translate(-fx,-fy);crittur(c,nd);
    if(c.k=='geel'||c.k=='tube'){const w=c.R+7;for(const[u,v,r,col]of[[-w*.75,1,6,'#8d8173'],[w*.75,1,5.5,'#a2968a'],[-w*.2,4,5.5,'#b0a597'],[w*.3,4,4.5,'#8d8173']]){dot(fx+u,fy+v,r+2,INK);dot(fx+u,fy+v,r,col)}}g.restore()}g.restore();for(const c of crit)if(c.nin>=0)crittur(c,nd)}
- if(!dc)carcassDraw();
+ if(!dc){mtDraw();carcassDraw()}
  if(!dead&&!dc){sackDraw();for(const l of S.limbs)limbDraw(g,l,l.w,ws&&ws.sel==l);const gu=P.gulp>0&&!calm?sin(P.gulp/.28*Math.PI)*.16:0;g.save();g.translate(P.x,P.y);g.scale(1+gu,1+gu);g.translate(-P.x,-P.y);body(P.x,P.y,P.a);g.restore();mouthDraw(P.x,P.y,P.a,S.mouth);if(S.lamp)lampDraw();mealDraw(dt);if(S.m2!=null)mouthDraw(P.x,P.y,P.a+S.m2,mouthFor(1),rAt(S.m2));for(const m of armMouths()){dot(...m[3],9,INK);dot(...m[3],6.5,'#fff');mouthDraw(m[3][0],m[3][1],m[2],m[5],0)}if(P.tube||P.entering?.t>.6)tubesDraw(P.x-170,P.x+170,P.y-170,P.y+170,1);
   if(P.dcd>0&&!ws){g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(P.x,P.y,rad()+8,-1.57,-1.57+T*(1-P.dcd/dashWait()));g.stroke()}
   if(ws&&ws.page!='diet')wsOverlay()}
@@ -2537,7 +2592,7 @@ function draw(dt){topTint();const nd=dc?0:dark(),v=max(.55,sqrt(W*H)/600),n=S.ne
  if(nd>.02&&!rapBusy())night(nd);
  if(!dc)lowPulse();
  if(!dc)wallMarks();
- if(!dc)bossBar();
+ if(!dc)bossBar();mtBar();
  if(!dc)travelMarks();
  g.font='700 14px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const f of RX?.ph=='thrash'?[]:floats){if(f.hold>0){f.hold-=dt;f.x=P.x+f.dx;f.y=P.y-rad()-f.dy}else{f.l-=dt;if(!f.k)f.y-=dt*22}g.globalAlpha=clamp(f.l*2,0,1);const x=W/2+(f.x-cam.x)*Z,y=H/2+(f.y-cam.y)*Z;g.lineWidth=4;g.strokeStyle=INK;g.fillStyle=f.c;
   if(f.star){const r=8+(.18-f.l)*110;g.beginPath();for(let i=0;i<16;i++){const a=i*T/16,d=i%2?r*.45:r;g[i?'lineTo':'moveTo'](x+cos(a)*d,y+sin(a)*d)}g.closePath();g.stroke();g.fill();continue}g.font=f.dmg?'900 21px Rubik,sans-serif':'700 14px Rubik,sans-serif';
@@ -2813,7 +2868,7 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
   +[['pskin','Pouch skin',`Holds ${pouchMax()+8000} (now ${pouchMax()}) and takes ${round(skinMax()+30)} damage before it is holed (now ${round(skinMax())}). It leaks past half. Home mends it.`],['ptether','Pouch tether',`Takes ${round(cordMax()+22)} damage before it snaps (now ${round(cordMax())}).`]].map(([k,n,d])=>(S[k]||0)<5?buy(k,`${n}, level ${(S[k]||0)+1}`,d,pouchCost(S[k]||0)):card('none',`${n}, level 5`,'As strong as it gets.','Max',true)).join('')
   +((S.regen||0)<3?buy('regen',`Regeneration, level ${(S.regen||0)+1}`,`Heal ${(.15+.2*((S.regen||0)+1)).toFixed(2)} life a second away from home (now ${(.15+.2*(S.regen||0)).toFixed(2)}). The nest is still much faster.`,regenCost(S.regen||0)):card('none','Regeneration, level 3','As strong as it gets.','Max',true))
   +((S.resist||0)<5?buy('resist',`Poison resistance, level ${(S.resist||0)+1}`,`Stings and anemones hurt ${18*((S.resist||0)+1)}% less.`,resCost(S.resist||0)):card('none','Poison resistance, level 5','As strong as it gets.','Max',true))
- +(bsize()<BRAINSIZE?card('none','Brain',`Grow to body size ${BRAINSIZE+1} first. Then you can plant seeds.`,'Locked',true):(S.brain||0)<BRAIN.length?buy('brain',`Brain, level ${(S.brain||0)+1}`,S.brain?`Tend ${plantMax()+4} plants (now ${plantMax()}).`:'Find seeds in the plants you eat, and plant them. Tend 4 plants.',BRAIN[S.brain||0]):card('none',`Brain, level ${BRAIN.length}`,`You tend ${plantMax()} plants.`,'Max',true))
+ +card('none','Intelligence',S.brain?`Comes from bosses. You tend ${plantMax()} plants.`:'Comes from beating bosses. With it you can plant seeds.',S.brain?`Level ${S.brain}`:'Locked',true)
  +((S.eyes||0)<EYES.length?buy('eyes',`Eyes, level ${(S.eyes||0)+1}`,`Pinch out to see further, up to ${(zoomMax()+.4).toFixed(2)}x (now ${zoomMax().toFixed(2)}x).`,EYES[S.eyes||0]):card('none',`Eyes, level ${EYES.length}`,`You can see up to ${zoomMax().toFixed(1)}x further.`,'Max',true))
  +(S.lamp?card('none','Light bulb','Lights up the dark around you.','Yours',true):buy('lamp','Light bulb','A glowing bulb on your head. Lights up much more of the night.',LAMP))
  +(S.nvis?card('none','Night vision','You can see in the dark.','Yours',true):buy('nvis','Night vision','See the whole screen at night.',NVIS))
