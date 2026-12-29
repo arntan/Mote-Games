@@ -538,7 +538,7 @@ const adHard=(l,j)=>(l.ad[j]=='pincer'?2:1)+(l.ah?.[j]||0),hardAd=k=>k=='pincer'
 const adHdCost=(l,j)=>{const n=1.6**(l.ah?.[j]||0);return hardAd(l.ad[j])?{c:round(15*n)}:{p:round(30*n)}};
 /* a tougher appendage also shields the stretch of arm it sits on */
 function guard(l,i){let m=soak(hardness(l));(l.ad||[]).forEach((k,j)=>{if(l.ah?.[j]&&abs(i-round(atOf(l,j)*(l.s.length-1)))<=1)m*=1-min(.6,.12*l.ah[j])});return m}
-function biteLimb(l,i,dmg,who,sever){dmg*=guard(l,i);l.fl=.25;if(!['thorn','shell','plate'].includes(l.d)){S.hp-=dmg*.05;if(S.hp<=0)die()}
+function biteLimb(l,i,dmg,who,sever){dmg*=guard(l,i);l.fl=.25;if(!['thorn','shell','plate'].includes(l.d)){hitHp(dmg*.05);if(S.hp<=0)die()}
  if(l.d=='thorn'){l.wr=l.wr||[];i=max(0,min(i,l.s.length-1));l.wr[i]=(l.wr[i]||0)+dmg/SPIKEDUR;note(120,.08,.05,'square',80);flash(dmg*.4);if(sever||l.wr[i]>=wearMax(l))snapAt(l,i,who);return}if(l.d=='plate'&&star(l))dmg*=.6;const h=healthy(l);
  if(sever&&!l.t&&i<l.s.length)return lose(l,max(0,i),who);
  if(i>=h)return lose(l,i,who);
@@ -568,11 +568,15 @@ function lose(l,i,who){const n=l.s.length-i;if(n<=0)return;const extra=cutOff(l,
  l.s.length=i;l.k=max(0,l.k-n);l.w=null;if(!i)S.limbs.splice(S.limbs.indexOf(l),1);
  slow=1.1;shake=.6;flash(40);note(160,.7,.14,'sawtooth',45);toast((extra?'What was on it went too. ':'')+(i?`${who} tore ${n} ${n>1?'sections':'section'} off your ${DES[l.d].n}. Gone for good.`:`${who} tore off your whole ${DES[l.d].n}. Gone for good.`))}
 let slow=0;
+/* last chance (deliberately never told to the player): a blow that would kill leaves you a sliver instead, with a second in which nothing lands.
+   It only comes back after 30 seconds of play without being hurt, is kept in the save, and never tops you up */
+function hitHp(d){if(S.iv>0)return;S.calm=30;if(d>=S.hp&&!S.lcUsed&&S.hp>0){S.hp=min(S.hp,max(1,hpMax()*.05));S.lcUsed=1;S.iv=1;if(RX)RX.spared=1;save()}else S.hp-=d}
+function chanceTick(dt){if(S.iv>0)S.iv=max(0,S.iv-dt);if(S.lcUsed){S.calm=(S.calm??30)-dt;if(S.calm<=0)S.lcUsed=S.calm=0}}
 function flash(d){hurtFx=min(1,max(hurtFx,.12+d/45+(1-S.hp/hpMax())*.25*min(1,d/10)))}
 const ARM={shell:{n:'Shell plating',red:v=>min(.6,.1+.1*v),q:'c',per:6,cost:v=>({c:round(30*1.6**v)})},skin:{n:'Tough skin',red:v=>min(.4,.08+.07*v),q:'p',per:4,cost:v=>({p:round(50*1.6**v)})}},ARMMAX=5,LAMP={p:80,f:60,c:30},NVIS={p:600,f:600,c:300},armHp=()=>60+40*(S.armor?.lv||0),regenCost=v=>({p:round(80*1.7**v),f:round(20*1.7**v)}),resCost=v=>({p:round(40*1.6**v),f:round(40*1.6**v)}),suckCost=v=>({p:round(30*1.6**v),f:round(30*1.6**v)});
 function armour(d,wear=1){const A=S.armor;if(!A||(A.wear||0)>=armHp())return d;const took=d*ARM[A.t].red(A.lv);A.wear=min(armHp(),(A.wear||0)+took*wear);if(A.wear>=armHp())toast(`Your ${ARM[A.t].n.toLowerCase()} is broken. Repair it at home.`);return d-took}
 const poisonHurt=(d,x,y)=>hurtMe(d*(1-.18*(S.resist||0)),x,y,true);
-function hurtMe(d,x,y,poison){if(dead||FL||RX?.ph=='thrash'||RX?.ph=='grab'||P.ride||P.tube||P.inv>0||P.dash>0||inside()&&!raided(x,y))return;if(!poison)d=armour(d);if(isNight())d*=1+.15*max(0,moon()[1]-.6);S.hp-=d;P.inv=.6;flash(d);shake=max(shake,min(.5,d/50));note(140,.2,.09,'square',60);
+function hurtMe(d,x,y,poison){if(dead||FL||RX?.ph=='thrash'||RX?.ph=='grab'||P.ride||P.tube||P.inv>0||P.dash>0||inside()&&!raided(x,y))return;if(!poison)d=armour(d);if(isNight())d*=1+.15*max(0,moon()[1]-.6);hitHp(d);P.inv=max(P.inv||0,.6);flash(d);shake=max(shake,min(.5,d/50));note(140,.2,.09,'square',60);
  const a=atan2(P.y-y,P.x-x);P.vx+=cos(a)*200;P.vy+=sin(a)*200;pop(P.x,P.y,6,RED);if(S.hp<=0)die()}
 
 /* ---------- Food: your belly is safe, the rest trails in a sack ---------- */
@@ -1353,10 +1357,10 @@ function rapTurn(back){rapGoto('turn');RX.back=back;RX.flipped=0}
 /* a blow that lands. The first one in a minute never takes you below half */
 /* flat damage. Only while it is still docile (barely hurt) does a hit hold back: down to half your life at most,
    or half of what is left if you were already below that. The later swipes of one flurry add nothing then */
-function rapHurtMe(raw,more){const M=hpMax();let dmg=armour(raw,.1);if(rapDocile()){dmg=S.hp>M*.5+.5?min(dmg,S.hp-M*.5):more?0:S.hp*.5;if(RX)RX.mercy=3}S.hp-=dmg;S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){RX=null;FL=null;die();return false}return true}
+function rapHurtMe(raw,more){const M=hpMax();let dmg=armour(raw,.1);if(rapDocile()){dmg=S.hp>M*.5+.5?min(dmg,S.hp-M*.5):more?0:S.hp*.5;if(RX)RX.mercy=3}hitHp(dmg);S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){RX=null;FL=null;die();return false}return true}
 /* the three things it does, each with its own tell */
-const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7},jump:{wind:.45,hit:.6,rest:.25},flurry:{wind:.6,hit:1.6,rest:1},tail:{wind:.9,hit:.55,rest:1.2}};
-function rapAttack(k){const R=RX;rapGoto('wind');R.swipes=R.landed=0;R.atk=k;R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
+const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7},jump:{wind:.45,hit:.6,rest:.25},flurry:{wind:.6,hit:1.6,rest:1},tail:{wind:.9,hit:1.15,rest:1.2}};
+function rapAttack(k){const R=RX;rapGoto('wind');R.swipes=R.landed=R.spared=0;R.atk=k;R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
 function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy+=(ty-R.hy)*min(1,dt*k)},ease0=(k,to,sp)=>R[k]+=(to-R[k])*min(1,dt*sp);
  /* it only knows where you are while it can see you: above the ground, or down an open hole */
  R.feel=max(0,(R.feel||0)-dt);
@@ -1416,7 +1420,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
   if(R.atk=='flurry'){/* it charges in behind eight swipes; the first few throw you back, and it keeps coming */
    R.x=clamp(R.x+R.dir*430*dt,GUARD+200,RAPREACH+300);R.step+=dt*12;R.walk=1;R.open=.5;ease0('crouch',.4,8);aim(520,-470,8);stomp();
    const n=min(8,floor(v*8)+1);if(n>(R.swipes||0)){R.swipes=n;const[cx,cy]=rapAt(R.x+205,-28),rel=(P.x-R.x)*R.dir;note(170+n*25,.07,.1,'square',90);shake=max(shake,.25);for(let i=0;i<6;i++)pop(cx+R.dir*(40+random()*160),cy+random()*160-80,2,'#fff',260);
-    if(!FL&&!hidden&&rel>-60&&rel<720&&P.y>cy-230&&P.y<baseY(P.x)+40){const more=R.landed;R.landed=1;if(!rapHurtMe(RAPDMG.claw,more))return;if(n<=3||n==8)R.kb=R.dir*(n==8?1700:750)}}
+    if(!R.spared&&!FL&&!hidden&&rel>-60&&rel<720&&P.y>cy-230&&P.y<baseY(P.x)+40){const more=R.landed;R.landed=1;if(!rapHurtMe(RAPDMG.claw,more))return;if(n<=3||n==8)R.kb=R.dir*(n==8?1700:750)}}
    if(v>=1){R.ph='rest';R.t=0}return}
   if(R.atk=='tail'){/* a front flip that brings the tail down in a wide arc */
    R.x=R.x0+(R.x1-R.x0)*v;R.flip=v*T;R.lift=sin(v*Math.PI)*360;R.open=.3;aim(430,-520,8);
@@ -1495,6 +1499,16 @@ function rapThrow(){const tx=RAPREACH+750,ty=clamp(baseY(tx)*.5,70,260);
 function tossStep(dt){const F=FL;F.t+=dt;const u=min(1,F.t/F.dur),k=u*u*(3-2*u),x=F.from[0]+(F.to[0]-F.from[0])*k,y=F.from[1]+(F.to[1]-F.from[1])*k-sin(u*Math.PI)*F.h,dx=x-P.x,dy=y-P.y;
  P.x=x;P.y=y;P.vx=P.vy=0;P.inv=1.5;P.air=false;P.a+=dt*14;P.trail.forEach(q=>{q.x=x;q.y=y});for(const l of S.limbs){for(const p of l.w||[]){p[0]+=dx;p[1]+=dy}l.pw=null}
  if(u>=1){P.a=0;pop(x,y,30,'#fff',160);shake=.5;note(120,.3,.12,'sine',50);FL=null;toast(F.msg,1);save()}}
+/* the tail is a loose rope off the rump: it drags, swings late and lies along whatever is under it */
+function tailSwing(R,a,aim){const L=70,N=7,dt=min(.04,max(0,time-(R.tlT??time)));R.tlT=time;let p=R.rope;
+ if(!p||dist(p[0].x,p[0].y,a.x,a.y)>500){p=R.rope=[];for(let i=0;i<=N;i++){const x=a.x+cos(aim)*L*i,y=a.y+sin(aim)*L*i;p.push({x,y,ox:x,oy:y})}}
+ p[0].x=a.x;p[0].y=a.y;let ang=aim;const firm=R.flip?2.5:1;
+ for(let i=1;i<=N;i++){const q=p[i],o=p[i-1],keep=Math.pow(.9,dt*60),vx=(q.x-q.ox)*keep,vy=(q.y-q.oy)*keep;q.ox=q.x;q.oy=q.y;if(!dt)continue;q.x+=vx;q.y+=vy+1700*dt*dt;
+  const k=min(.6,([.2,.07,.025,.01][i-1]||.003)*firm*dt*60);q.x+=(o.x+cos(ang)*L-q.x)*k;q.y+=(o.y+sin(ang)*L-q.y)*k;
+  const lim=72-i*9,hold=()=>{const d=Math.hypot(q.x-o.x,q.y-o.y)||1;q.x=o.x+(q.x-o.x)*L/d;q.y=o.y+(q.y-o.y)*L/d};hold();
+  const fl=floorY(q.x)-lim;if(q.y>fl){q.y=fl;q.ox+=(q.x-q.ox)*.5;q.oy=q.y}
+  ang=atan2(q.y-o.y,q.x-o.x)}
+ return p.map((q,i)=>[q.x,q.y,max(9,66-i*8.5)])}
 /* the beast itself, drawn feet in the shallows */
 function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x)-4+sink,hx=x+R.hx/RS,hy=foot+(rapHead()[1]-foot)/RS,hipY=-90+(R.crouch||0)*55+sink,sw=sin(R.step)*(R.walk||R.ph=='chase'||R.ph=='charge'||R.ph=='leave'?1:0),skin=R.hit>.08?'#eaffd9':R.hit>0?'#8fbc74':'#5b8448',dark='#3b5c33',belly='#cfc593',claw_='#eee3c8';
  const world=g.getTransform();let eye=null;
@@ -1514,18 +1528,21 @@ function raptorDraw(){if(!RX)return;const R=RX,x=R.x,sink=R.sink||0,foot=baseY(x
  const drawLeg=(hip,knee,ankle,toe,col)=>{blob([...taper(hip,knee,54,27),...taper(knee,ankle,27,15),...taper(ankle,toe,15,13),...taper(toe,[toe[0]+38,toe[1]+1],13,8)],col);claws(toe,1)};
  const leg=(s,col,off)=>{const step=sw*s*75,lift=max(0,cos(R.step)*s)*45*abs(sw),hip=tr(x+off,hipY+8),toe=[x+off+32+step,foot-10-lift],ankle=[x+off-28+step*.9,foot-62-lift],knee=[(hip[0]+ankle[0])/2+72,(hip[1]+ankle[1])/2+4];g.save();g.translate(x+RAPPIVOT,0);g.scale(1/spin,1);g.translate(-x-RAPPIVOT,0);drawLeg(hip,knee,ankle,toe,col);g.restore()};
  leg(-1,dark,50);
- R.tail=[[x-440,hipY-90,30],[x-335,hipY-80,44],[x-235,hipY-68,60]].map(([a,b,r])=>{const[X,Y]=rest(tr(a,b));return[x+R.dir*(X-x)*RS,foot+(Y-foot)*RS-(R.lift||0),r]});
+ const M=world.inverse().multiply(g.getTransform()),back=M.inverse(),wp=p=>M.transformPoint({x:p[0],y:p[1]}),root=wp(tr(x-170,hipY-68)),past=wp(tr(x-260,hipY-70));
+ R.tail=tailSwing(R,root,atan2(past.y-root.y,past.x-root.x));
+ const rope=R.tail.map(([a,b,r])=>{const q=back.transformPoint({x:a,y:b});return[[q.x,q.y],r/RS]}),tailBits=rope.slice(1).flatMap((q,i)=>taper(rope[i][0],q[0],rope[i][1],q[1]));
  /* body, tail and neck in one piece */
- const tw=sin(time*2.6)*18,torso=new Path2D,P0=(X,Y)=>rest(tr(X,Y));
- torso.moveTo(...P0(x-470,hipY-96+tw));
- torso.bezierCurveTo(...P0(x-330,hipY-82+tw*.6),...P0(x-190,hipY-108),...P0(x-55,hipY-108));
+ const torso=new Path2D,P0=(X,Y)=>rest(tr(X,Y));
+ torso.moveTo(...P0(x-190,hipY-102));
+ torso.bezierCurveTo(...P0(x-150,hipY-106),...P0(x-110,hipY-108),...P0(x-55,hipY-108));
  torso.bezierCurveTo(...P0(x+40,hipY-118),...P0(x+115,hipY-126),...P0(x+158,hipY-86));
  torso.bezierCurveTo(...P0(x+205,hipY-42),...P0(x+180,hipY+22),...P0(x+112,hipY+52));
  torso.bezierCurveTo(...P0(x+40,hipY+82),...P0(x-40,hipY+62),...P0(x-95,hipY+20));
- torso.bezierCurveTo(...P0(x-200,hipY-35),...P0(x-330,hipY-62+tw*.6),...P0(x-470,hipY-90+tw));torso.closePath();
+ torso.bezierCurveTo(...P0(x-125,hipY-4),...P0(x-165,hipY-26),...P0(x-190,hipY-34));torso.closePath();
  const B=tr(...B0),nx=J[0]-B[0],ny=J[1]-B[1],nl=Math.hypot(nx,ny)||1,ux=nx/nl,uy=ny/nl,arch=clamp(nl*.2,8,42),mid=[(B[0]+J[0])/2+uy*arch,(B[1]+J[1])/2-ux*arch],neck=new Path2D;
  neck.moveTo(B[0]+uy*72,B[1]-ux*72);neck.quadraticCurveTo(mid[0]+uy*40,mid[1]-ux*40,J[0]+uy*42,J[1]-ux*42);neck.lineTo(J[0]-uy*38,J[1]+ux*38);neck.quadraticCurveTo(mid[0]-uy*34,mid[1]+ux*34,B[0]-uy*62,B[1]+ux*62);neck.closePath();
- blob([torso,neck,disc(B,64),disc(J,40)],skin);
+ blob([...tailBits,torso,neck,disc(B,64),disc(J,40)],skin);
+ g.strokeStyle=dark;g.lineWidth=11;for(let i=1;i<5;i++){const[c,r]=rope[i],[n]=rope[i+1],q=atan2(n[1]-c[1],n[0]-c[0]),up=cos(q)<0?1:-1,ux=-sin(q)*up,uy=cos(q)*up;g.beginPath();g.moveTo(c[0]+ux*r*.85,c[1]+uy*r*.85);g.lineTo(c[0]+ux*r*.25,c[1]+uy*r*.25);g.stroke()}
  /* pale underside and dark bars along the back */
  g.save();g.clip(torso);g.beginPath();g.moveTo(...tr(x-300,hipY-45));g.bezierCurveTo(...tr(x-110,hipY+5),...tr(x+80,hipY+55),...tr(x+200,hipY-40));g.lineTo(...tr(x+200,hipY+120));g.lineTo(...tr(x-300,hipY+120));g.closePath();g.fillStyle=belly;g.fill();
  g.fillStyle=dark;for(let i=0;i<9;i++){const X=x-330+i*56,w=12+min(i,6)*2.2;g.beginPath();g.moveTo(...tr(X-w,hipY-150));g.lineTo(...tr(X+w,hipY-150));g.lineTo(...tr(X-4,hipY-62+(i<3?-14:0)));g.closePath();g.fill()}g.restore();
@@ -1572,7 +1589,7 @@ function shoreLand(x0,x1,y0,y1){if(x0>SHORE+60)return;const top=x=>{const t=clam
  g.beginPath();g.moveTo(x0-20,y1+60);for(let x=x0-20;x<SHORE+60;x+=24)g.lineTo(x,top(x));g.lineTo(SHORE+60,top(SHORE+60));g.lineTo(SHORE+60,y1+60);g.closePath();g.fillStyle='#e9c987';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();
  for(let i=floor((x0-SHORE)/260);i<0;i++){const x=SHORE+i*260-300;if(x<x0-200||x>x1)continue;const y=top(x),s=1+rng(S.seed,i,77)()*.5;g.lineCap='round';for(const[c,w]of[[INK,22],['#8a5a33',14]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-14*s,y-90*s,x+12*s,y-170*s);g.stroke()}for(const a of[-2.9,-2.3,-1.5,-.7,-.15]){const X=x+12*s,Y=y-170*s;g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(X+cos(a)*60*s,Y+sin(a)*60*s-22,X+cos(a)*105*s,Y+sin(a)*105*s+22);g.quadraticCurveTo(X+cos(a)*55*s,Y+sin(a)*55*s+6,X,Y);g.fillStyle='#4fa35a';g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}}}
 
-function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||stick||keys.ArrowUp))P.nap=false;if(P.rush!=null){if(ws&&ws.mode!='nest'&&inside()&&!dead)rushTick(dt);else rushStop()}if(started&&!dead){growTick(dt*(P.nap?2:1));mendTick(dt*(P.nap?2:1))}nestTick(dt);if(started)pouchTick(dt);if(!inside())P.coughed=0;spawn(dt);rapTick(dt);
+function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||stick||keys.ArrowUp))P.nap=false;if(P.rush!=null){if(ws&&ws.mode!='nest'&&inside()&&!dead)rushTick(dt);else rushStop()}if(started&&!dead){chanceTick(dt);growTick(dt*(P.nap?2:1));mendTick(dt*(P.nap?2:1))}nestTick(dt);if(started)pouchTick(dt);if(!inside())P.coughed=0;spawn(dt);rapTick(dt);
  if((foodT-=dt)<0){foodT=.25;if(food.filter(f=>dist(f.x,f.y,P.x,P.y)<view()+100).length<round(22*rich(P.x)))addFood()}
  P.drag=max(0,(P.drag||0)-dt*.3);if(started)gardenTick(dt);
  for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=P[k]||0;for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=max(0,P[k]-dt);
@@ -1596,7 +1613,7 @@ function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||s
  moveLimbs(dt);propSpikes();shooting(dt);moveSack(dt);
  /* healing is slow; a body burns energy all the time */
  if(started){S.cal=max(0,S.cal-dt*upkeep()*(inside()?.6:1));
-  if(S.cal<=0){S.hp-=dt*2;if((P.starve=(P.starve||0)-dt)<0){P.starve=4;flash(12);toast('You are starving. Eat something.')}if(S.hp<=0)die()}
+  if(S.cal<=0){S.hp-=dt*2;S.calm=30;if((P.starve=(P.starve||0)-dt)<0){P.starve=4;flash(12);toast('You are starving. Eat something.')}if(S.hp<=0)die()}
   else{if(S.cal<25)tip('hungry','You are low on calories and slowing down. At zero you lose life.');if(!dead)S.hp=min(hpMax(),S.hp+dt*(inside()?(1.5+.8*(S.nests[P.in].lv||0))*(1+.25*(S.nests[P.in].lf||0))*(P.nap?2:1):.15+.2*(S.regen||0)))}}
  if(started)digest(dt);
  if(!inside())P.meal=false;
@@ -1964,7 +1981,7 @@ function die(){if(dead)return;RX=null;FL=null;dead=true;delete S.lay;P.ride=null
  S.limbs=[];S.size=0;S.armor=null;S.suck=0;S.resist=0;S.regen=0;S.eyes=0;S.brain=0;S.zoom=1;save();setTimeout(deathSheet,1400)}
 function deathSheet(){const bs=S.babies;if(!bs.length)return sheet(`<h2>Your line has ended</h2><p>There was no baby left to carry on. You lasted ${S.day} ${S.day>1?'days':'day'}, over ${S.life} ${S.life>1?'lives':'life'}.</p><div class="row"><button class="go" data-a="reset">Start a new line</button></div><div class="row"><button data-a="bk">Load an older save</button></div>`,true);
  sheet(`<h2>You died</h2><p>That body is gone. Your nests and stored food remain. Choose who you become.</p>`+bs.map((b,i)=>`<button class="card" data-baby="${i}"><b>${b.ready?'Hatchling':'Egg, hatching early'}</b><span>Born with one flipper${partText(b)?', '+partText(b):''}. ${esc(nestName(b.nest))}.</span></button>`).join('')+'<div class="row"><button data-a="bk">Load an older save</button></div>',true)}
-function become(i){const b=S.babies.splice(i,1)[0],n=S.nests[b.nest];S.life++;S.m2=null;delete S.mouth2;S.plan=[];S.reshape=0;setTimeout(()=>{fixSlots()},0);S.size=b.size||0;S.hp=hpMax();S.cal=calMax();S.st=stMax();S.gut={...(b.gut||{p:1,f:1,c:1})};S.gut.c=max(1,S.gut.c||0);S.home=b.nest;S.limbs=[...flipper(),...(b.limb?[{...b.limb}]:[])];S.shape={f:1,b:1,w:1};S.mouth={t:1,h:1};S.carry=zero();S.pouch=zero();S.x=n.x;S.y=n.y;enter();if(S.t>=DAY)dawn();close()}
+function become(i){const b=S.babies.splice(i,1)[0],n=S.nests[b.nest];S.life++;S.iv=S.calm=S.lcUsed=0;S.m2=null;delete S.mouth2;S.plan=[];S.reshape=0;setTimeout(()=>{fixSlots()},0);S.size=b.size||0;S.hp=hpMax();S.cal=calMax();S.st=stMax();S.gut={...(b.gut||{p:1,f:1,c:1})};S.gut.c=max(1,S.gut.c||0);S.home=b.nest;S.limbs=[...flipper(),...(b.limb?[{...b.limb}]:[])];S.shape={f:1,b:1,w:1};S.mouth={t:1,h:1};S.carry=zero();S.pouch=zero();S.x=n.x;S.y=n.y;enter();if(S.t>=DAY)dawn();close()}
 
 /* ---------- Nests ---------- */
 const canNest=()=>!inside()&&!dead&&S.nests.length<NESTMAX&&nearNest()[1]>(onTube()||layEnd()?420:900)&&P.x>SHORE+200;
