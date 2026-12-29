@@ -156,9 +156,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #wallbox{position:absolute;right:6px;top:calc(env(safe-area-inset-top,0px) + 216px);width:126px;padding:5px 3px;border:0;border-radius:14px;background:#07263ac9;color:#fff;font:700 11px/13px system-ui;text-align:center}#wallbox[hidden]{display:none}#wallbox svg{display:block;margin:0 auto 2px}
 #w-body .wside{display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0}#w-body .wside span{width:86px}#w-body .wside .wbar{flex:1;margin:0}#w-body .wside b{width:44px;text-align:right}
 #w-body .rgrid button.no{opacity:.45;background:#c3ccd3;color:#7a1020}
-#wallbox text{font:800 12px system-ui;text-anchor:middle}#wallbox polygon.bad{animation:wbad .7s infinite alternate}#wallbox polygon.hit{stroke:#fff;stroke-width:4;animation:wbad .2s infinite alternate}@keyframes wbad{to{opacity:.45}}
+#wallbox text{font:800 12px system-ui;text-anchor:middle}
 #toast{z-index:6}
 #box button.tiny{grid-column:1/-1;justify-self:center;display:block;width:100%;flex:none;align-self:center;margin:18px auto 2px;min-height:44px;padding:0 14px;background:none;border:0;box-shadow:none;color:#6b7a86;font-size:13px;font-weight:500;text-decoration:underline}
+#w-body button[data-a=wshow]{width:100%;min-height:44px;margin:4px 0;font-size:13px}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
@@ -280,7 +281,7 @@ const wallSide=(n,r,a)=>{const q=rooms(n)[r],c=nestBounds(n);return floor(((atan
 const breached=(n,r,a)=>{for(const k in n.br)return!!n.br[wallSide(n,r,a)];return false};
 const sideCounts=n=>{const c=[0,0,0,0,0,0];for(const[,,s]of sections(n))c[s]++;return c};
 const sideList=n=>{const m=whp(n);return sideCounts(n).map((c,s)=>({s,n:SIDES[s],max:m*c,left:c?max(0,1-(n.dmg?.[s]||0)/(m*c)):1,open:!!n.br?.[s],has:c>0})).filter(q=>q.has)};
-const wcol=v=>v>.6?'#7be36a':v>.3?'#ffb42e':'#ff3b5c',icol=v=>v>.6?'#2a7d3f':v>.3?'#9a5b00':'#c4163a';
+const wallAlarm=n=>!!S.wallShow||sideList(n).some(q=>q.open||q.left<.5),wcol=v=>v>.6?'#7be36a':v>.3?'#ffb42e':'#ff3b5c',icol=v=>v>.6?'#2a7d3f':v>.3?'#9a5b00':'#c4163a';
 const open_=(rs,r,a)=>{const q=rs[r],x=q.x+cos(a)*q.R,y=q.y+sin(a)*q.R;return!rs.some((o,j)=>j!=r&&dist(x,y,o.x,o.y)<o.R-6)};
 const nestAt=(x,y,pad=0)=>S.nests.findIndex(n=>!(n.b<1)&&rooms(n).some(q=>dist(q.x,q.y,x,y)<q.R+pad));
 /* every outward section of wall */
@@ -315,7 +316,7 @@ function blocked(n,wx,wy){const R=hr(n);if(wy<R*.7)return'the surface is above';
  if(S.nests.some(m=>m!=n&&rooms(m).some(q=>dist(q.x,q.y,wx,wy)<R*2)))return'another nest is there';return''}
 function wallPanel(n){const sl=sideList(n),max_=sl.reduce((a,q)=>a+q.max,0),cur=sl.reduce((a,q)=>a+q.max*q.left,0),f=siege(n),rep=report(n);
  const list=sl.map(q=>`<div class="wside"><span>${q.n}</span><div class="wbar"><i style="width:${q.left*100}%;background:${wcol(q.left)}"></i></div><b style="color:${icol(q.open?0:q.left)}">${q.open?'OPEN':ceil(q.left*100)+'%'}</b></div>`).join('');
- let h=`<div class="upart"><b class="pn">Wall: ${round(cur)} / ${round(max_)}</b>${list}<small>Mends ${(wrg(n)/whp(n)*100).toFixed(1)}% a second on each side. An open side mends shut at 40%. Night attacks here: ${f<.5?'faint':f<1.3?'firm':'fierce'}.</small>${rep.length?`<small><b>${isNight()?'Tonight':'Last night'}</b><br>${rep.slice(0,3).map(q=>`${q.n}: ${q.broke?'broke open':'down to '+ceil(q.low*100)+'%'}, ${q.by}`).join('<br>')}</small>`:''}<div class="ups">`
+ let h=`<div class="upart"><b class="pn">Nest defence: ${round(cur)} / ${round(max_)}</b>${list}<button data-a="wshow">${S.wallShow?'Wall gauge: always on':'Wall gauge: on when a side is under half'}</button><small>Mends ${(wrg(n)/whp(n)*100).toFixed(1)}% a second on each side. An open side mends shut at 40%. Night attacks here: ${f<.5?'faint':f<1.3?'firm':'fierce'}.</small>${rep.length?`<small><b>${isNight()?'Tonight':'Last night'}</b><br>${rep.slice(0,3).map(q=>`${q.n}: ${q.broke?'broke open':'down to '+ceil(q.low*100)+'%'}, ${q.by}`).join('<br>')}</small>`:''}<div class="ups">`
   +Object.entries(LAYERS).map(([k,w])=>{const lv=n[k]||0,full=lv>=w.max;return`<button data-a="layer:${k}"${full?' disabled':''} style="border-bottom:5px solid ${w.col}"><b>${w.n} ${lv}/${w.max}</b><small>${w.d}</small>${full?'<small>Full</small>':chips(layerCost(n,k))}</button>`}).join('')+'</div></div>';
   const rm=n.rm||[[0,0]],has=(x,y)=>rm.some(([a,b])=>a==x&&b==y),R=hr(n),cost=roomCost(n),why={};let cells='';
  for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const near=!has(x,y)&&rm.length<7&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>has(x+a,y+b)),no=near&&blocked(n,n.x+x*R*GRID,n.y+y*R*GRID);
@@ -1497,10 +1498,10 @@ function nestDraw(n,i){const R=hr(n);const col=HUES[n.c],rs=rooms(n),built=n.b<1
  g.restore()}
 
 /* each side's health, drawn over the dark so it can always be read */
-function wallMarks(){S.nests.forEach(n=>{const hurt_=Object.keys(n.dmg||{}).length;if(n.b<1||!(hurt_||isNight())||dist(n.x,n.y,P.x,P.y)>1500)return;
+function wallMarks(){S.nests.forEach(n=>{const hurt_=Object.keys(n.dmg||{}).length;if(n.b<1||!wallAlarm(n)||dist(n.x,n.y,P.x,P.y)>1500)return;
  const rs=rooms(n),R=hr(n),sec=sections(n),sl=sideList(n),c=nestBounds(n);
  g.save();g.translate(W/2,H/2);g.scale(Z,Z);g.translate(-cam.x,-cam.y);g.lineCap='butt';
- for(const[r,a,s]of sec){const q=sl.find(q=>q.s==s),o=rs[r],h=T/SEC/2;const bad=q.open||q.left<.5,p=bad?3+3*sin(time*8):0,hit=struck(n,s)&&sin(time*22)>0;for(const[w,col,t]of[[11+p,INK,0],[7+p,hit?'#fff':q.open?'rgba(255,59,92,.6)':wcol(q.left),.015]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(o.x,o.y,R+22,a-h+t,a+h-t);g.stroke()}}
+ for(const[r,a,s]of sec){const q=sl.find(q=>q.s==s),o=rs[r],h=T/SEC/2;for(const[w,col,t]of[[11,INK,0],[7,q.open?'rgba(255,59,92,.6)':wcol(q.left),.015]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(o.x,o.y,R+22,a-h+t,a+h-t);g.stroke()}}
  if(hurt_){g.font=`800 ${15/Z}px system-ui`;g.textAlign='center';g.textBaseline='middle';for(const q of sl){if(q.left>.995&&!q.open)continue;const t=-Math.PI/2+q.s*T/6;let far=0;for(const[r,a,s]of sec)if(s==q.s){const o=rs[r];far=max(far,(o.x+cos(a)*o.R-c.cx)*cos(t)+(o.y+sin(a)*o.R-c.cy)*sin(t))}
    const txt=q.open?'OPEN':ceil(q.left*100)+'%',w=g.measureText(txt).width+14/Z,hw=W/2/Z-w/2-4,x=clamp(c.cx+cos(t)*(far+48),cam.x-hw,cam.x+hw),y=c.cy+sin(t)*(far+48);g.fillStyle=INK;g.beginPath();g.roundRect(x-w/2,y-11/Z,w,22/Z,11/Z);g.fill();g.fillStyle=wcol(q.open?0:q.left);g.fillText(txt,x,y+1/Z)}}
  g.restore()})}
@@ -1901,7 +1902,8 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='body'){if(order('bigger body',bodyCost(),{t:'body'}))done()}
  else if(a=='nest'){const n=S.nests[P.in];if(spendN(nestCost(n))){n.lv=(n.lv||0)+1;n.y=min(n.y,floorY(n.x)-hr(n)+28);done()}}
  else if(a=='layer'){const n=S.nests[P.in],w=LAYERS[k];if((n[k]||0)<w.max&&spendN(layerCost(n,k))){n[k]=(n[k]||0)+1;done()}}
- else if(a=='noroom'){const n=S.nests[P.in],[x,y]=k.split('_').map(Number);return wsSay(`<b>Can't build there: ${blocked(n,n.x+x*hr(n)*GRID,n.y+y*hr(n)*GRID)}.</b>`)}
+ else if(a=='wshow'){S.wallShow=S.wallShow?0:1;done()}
+  else if(a=='noroom'){const n=S.nests[P.in],[x,y]=k.split('_').map(Number);return wsSay(`<b>Can't build there: ${blocked(n,n.x+x*hr(n)*GRID,n.y+y*hr(n)*GRID)}.</b>`)}
   else if(a=='room'){const n=S.nests[P.in];if(n.rb)return wsSay('<b>A room is already going up.</b>');if(spendN(roomCost(n))){n.rb={g:k.split('_').map(Number),t:0};done()}}
  else if(/^w(thick|rg|acid|abs|see)$/.test(a)){const n=S.nests[P.in],u=a.slice(1);if((n[u]||0)<NUP[u].max&&spendN(upCost(n,u))){n[u]=(n[u]||0)+1;done()}}
  else if(a=='m2'){if(!slotOpen().length)return wsSay('<b>No free slot.</b>');wsMode('m2')}else if(a=='m2drop'){if(sure!=id){ws.sure=id;return wsUI()}S.m2=null;delete S.mouth2;S.plan=(S.plan||[]).filter(o=>!/^(mup2|tup2)$/.test(o.job.t));done()}else if(a=='tab')wsMode({body:'body',mouth:'mouth',gut:'gutlist',limbs:'list'}[k]);else if(a=='mouth')wsMode('mouth');else if(a=='gutm')wsMode('gut',{q:k});
@@ -1950,10 +1952,10 @@ $('#d-c').onclick=e=>{const b=e.target.closest('button');if(b){S.nests[P.in].c=+
 let wallSig='';
 /* a six-sided gauge: each wedge is that side of your wall, with what is left of it */
 function wallHud(){const e=$('#wallbox');let n=null;if(!ws&&!dc&&!dead){const[m,d]=nearNest();if(inside())n=S.nests[P.in];else if(!(m.b<1)&&Object.keys(m.dmg||{}).length&&d<1500)n=m}
- e.hidden=!n;if(!n)return;const sl=sideList(n),low=sl.reduce((a,q)=>(q.open?-1:q.left)<(a.open?-1:a.left)?q:a,sl[0]),fine=low.left>.995&&!low.open;
+ if(n&&!wallAlarm(n))n=null;e.hidden=!n;if(!n)return;const sl=sideList(n),low=sl.reduce((a,q)=>(q.open?-1:q.left)<(a.open?-1:a.left)?q:a,sl[0]),fine=low.left>.995&&!low.open;
  const sig=sl.map(q=>(q.open?'x':ceil(q.left*100))+(struck(n,q.s)?'!':'')).join();if(sig==wallSig)return;wallSig=sig;
  const pt=(a,r)=>`${(60+cos(a)*r).toFixed(1)},${(60+sin(a)*r).toFixed(1)}`,any=sl.some(q=>struck(n,q.s));
- e.innerHTML=`<svg viewBox="0 0 120 120" width="116" height="116">${sl.map(q=>{const t=-Math.PI/2+q.s*T/6,a=t-T/12+.03,b=t+T/12-.03,bad=q.open||q.left<.5;return`<polygon class="${struck(n,q.s)?'hit':bad?'bad':''}" points="${pt(a,58)} ${pt(b,58)} ${pt(b,20)} ${pt(a,20)}" fill="${q.open?'#ff3b5c':wcol(q.left)}"/><text x="${(60+cos(t)*38).toFixed(1)}" y="${(64+sin(t)*38).toFixed(1)}" fill="${q.open||q.left<=.3?'#fff':'#07263a'}">${q.open?'OPEN':ceil(q.left*100)}</text>`}).join('')}</svg><small style="color:${wcol(low.open?0:low.left)}">${fine?'Wall full':(any?'Under attack<br>':'')+low.n+': '+(low.open?'OPEN':ceil(low.left*100)+'%')}</small>`}
+ e.innerHTML=`<svg viewBox="0 0 120 120" width="116" height="116">${sl.map(q=>{const t=-Math.PI/2+q.s*T/6,a=t-T/12+.03,b=t+T/12-.03,bad=q.open||q.left<.5;return`<polygon points="${pt(a,58)} ${pt(b,58)} ${pt(b,20)} ${pt(a,20)}" fill="${q.open?'#ff3b5c':wcol(q.left)}"/><text x="${(60+cos(t)*38).toFixed(1)}" y="${(64+sin(t)*38).toFixed(1)}" fill="${q.open||q.left<=.3?'#fff':'#07263a'}">${q.open?'OPEN':ceil(q.left*100)}</text>`}).join('')}</svg><small style="color:${wcol(low.open?0:low.left)}">${fine?'Wall full':(any?'Under attack<br>':'')+low.n+': '+(low.open?'OPEN':ceil(low.left*100)+'%')}</small>`}
 function hud(){if(!P)return;wallHud();const set=(q,t)=>{const e=$(q);if(e.textContent!=t)e.textContent=t};
  set('#zone',zone(P.x));set('#when',`Day ${S.day}\n${depthM(P.y)} m deep, ${landM(P.x)} m from land`);set('#moon',moon()[0]);const hp=max(0,ceil(S.hp)),en=ceil(S.cal);$('#hp i').style.width=hp/hpMax()*100+'%';$('#hp').className=hp<hpMax()*.35?'low':'';set('#hp b',`Life ${hp}`);$('#en i').style.width=S.cal/calMax()*100+'%';$('#en').className=S.cal<25?'low':'';set('#en b',$('#stat').classList.contains('open')?`Calories ${en}  (-${cps(upkeep())}/s)`:`Cal ${en} · -${cps(upkeep())}/s`);$('#st i').style.width=S.st/stMax()*100+'%';set('#st b','Stamina');
  const raw=total(S.carry)+rk(),cap=max(belly(),raw);document.querySelectorAll('#bl i').forEach((e,i)=>e.style.width=S.carry['pfc'[i]]/cap*100+'%');set('#bl b',`Belly ${round(min(raw,belly()))} of ${belly()}`+(sackFood()>=1?`, pouch ${round(sackFood())}`:'')+(rk()>=1||S.haul?`, rocks ${floor(rk())}${S.haul?` +${floor(S.haul)}`:''}`:''));
