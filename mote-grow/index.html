@@ -171,6 +171,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #tube{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 190px);display:flex;justify-content:center;gap:8px;pointer-events:none}#tube[hidden],.working #tube,.deco #tube{display:none}#tube button{pointer-events:auto;min-height:48px;padding:0 16px;border:2px solid #fff;border-radius:24px;background:#07263ae6;color:#fff;font-weight:800;font-size:14px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #tmap{position:relative;height:250px;margin:6px 0;border-radius:16px;background:linear-gradient(#2a93b0,#12495f);overflow:hidden}#tmap svg{position:absolute;inset:0;width:100%;height:100%}#tmap polyline{fill:none;stroke:#cdf5ff;stroke-width:5px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}#box #tmap button{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;min-height:0;margin:0;padding:0;flex:none;border-radius:50%;border:3px solid #fff;background:#9a5312;color:#fff;font-weight:800;font-size:16px}#box #tmap button.here{background:#1c7c46;font-size:13px}
 .mtabs{display:flex;gap:8px;margin:0 0 10px}#box .mtabs button{flex:1;min-height:44px;margin:0;border-radius:22px;border:0;background:#e4edf1;color:var(--ink);font-weight:700}#box .mtabs button[aria-pressed=true]{background:var(--ink);color:#fff}#box button.cloudbtn{flex:0 0 100%;max-width:none;display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;background:#1666c5;border-color:#1666c5;color:#fff;text-align:left}.cloudbtn svg{flex:none}.cloudbtn b{display:block;font-size:17px}.cloudbtn small{display:block;font-size:12px;font-weight:500}
+#w-body s[data-n].lack{background:#fff!important;border:2px dashed;text-decoration:none}#w-body s.rp[data-n].lack{color:#c9334f!important;border-color:#c9334f}#w-body s.rf[data-n].lack{color:#2f8f3e!important;border-color:#2f8f3e}#w-body s.rc[data-n].lack{color:#7a5cc0!important;border-color:#7a5cc0}
+@keyframes flick{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.15;transform:scale(1.3)}}#w-body s.flick{display:inline-block;animation:flick .3s 4}
+#need{position:fixed;left:16px;right:16px;z-index:60;background:#08263a;color:#fff;border:2px solid #fff;border-radius:14px;padding:10px 12px;font-weight:700;font-size:15px;text-align:center;pointer-events:none}#need[hidden]{display:none}#need s{text-decoration:none;display:inline-block;border-radius:10px;padding:2px 8px;margin:2px}#need s.rp{background:#c9334f}#need s.rf{background:#2f8f3e}#need s.rc{background:#7a5cc0}
+.waiting{display:flex;align-items:center;gap:10px}.waiting i{width:22px;height:22px;border-radius:50%;border:3px solid #08263a33;border-top-color:#08263a;animation:turn .8s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
@@ -1338,7 +1342,7 @@ function travelPanel(){const a=P.in,me=S.nests[a],ok=(me.lv||0)>=TUBE_LV,others=
    if(tubePath(a,i))return`<button data-a="ride:${i}"><b>${canJump(a)?'Fast travel':'Go'} to Nest ${i+1}</b><small>${where}</small><small>Free</small></button>`;
    if(S.lay)return S.lay.b==i||S.lay.a==i?`<button data-a="laystop"><b>Take the tube down</b><small>Nest ${S.lay.a+1} to ${S.lay.b+1}</small><small>${floor(S.lay.spent)} protein back</small></button>`:'';
    return`<button data-a="lay:${i}"${ok?'':' disabled'}><b>Build tube to Nest ${i+1}</b><small>${where}</small>${ok?`<small>about ${tubeGuess(a,i)} protein</small>`:'<small>Needs a level 3 nest</small>'}</button>`}).join('')+`</div><small>${ok?'Swim it out yourself. Protein goes into it as it grows.':`This nest is level ${(me.lv||0)+1}. Upgrade it to level 3 to start a tube.`}</small>`}
- if((S.routes||[]).length){const v=S.tubeSpd||0,c=tspdCost();h+=v<TSPD.length-1?`<div class="ups"><button data-a="tubespd"${canN(c)?'':' disabled'}><b>Faster tubes ${v+1}/${TSPD.length-1}</b><small>${round((TSPD[v+1]/TSPD[v]-1)*100)}% quicker</small><small>${c.p} protein, ${c.f} fibre</small></button></div>`:'<small>Tubes are at top speed.</small>'}
+ if((S.routes||[]).length){const v=S.tubeSpd||0,c=tspdCost();h+=v<TSPD.length-1?`<div class="ups"><button data-a="tubespd"><b>Faster tubes ${v+1}/${TSPD.length-1}</b><small>${round((TSPD[v+1]/TSPD[v]-1)*100)}% quicker</small><small>${c.p} protein, ${c.f} fibre</small></button></div>`:'<small>Tubes are at top speed.</small>'}
  return h+'</div>'}
 function clock(dt){const was=S.t;S.t+=dt;const at=q=>was<q&&S.t>=q;
  if(at(DAY)){toast('The light is going. Get home.');note(220,1,.07,'triangle',110)}
@@ -1663,7 +1667,7 @@ const limbCost=(d=ws?.d,len=NEWSEG)=>{const c={p:30+18*max(0,used()-draftNew()-2
 const bodyCost=()=>{const m=1.9**bsize();return{p:round(150*m),f:round(200*m),c:round(30*m)}},nestCost=n=>{const m=2**(n.lv||0)*(1+.5*((n.rm?.length||1)-1));return{p:120*m,f:250*m,c:50*m}};
 const local=e=>[cam.x+(e.clientX-W/2)/Z,cam.y+(e.clientY-H/2)/Z];
 function openWork(mode){if(dead||!inside())return;begin();ws={sel:null,page:mode=='diet'?'diet':'',mode:mode=='nest'||mode=='diet'?'nest':'body',draft:null,drag:null,ph:round(min(H*.58,480))};stick=null;keys={};P.vx=P.vy=0;P.a=-Math.PI/2;bankIt();$('#ws').style.setProperty('--ph',ws.ph+'px');document.body.classList.add('working');const u=mode!='nest'&&S.ui;if(u){const l=S.limbs[u.ix];Object.assign(ws,{mode:u.m=='limb'&&!l?'list':u.m,sel:u.m=='limb'&&l||null,acc:u.acc,kid:u.kid})}wsUI();if(u)$('#w-body').scrollTop=u.y}
-function closeWork(){rushStop();dropDraft();if(ws&&ws.mode!='nest'){const m={body:'body',shape:'body',mouth:'mouth',m2:'mouth',gutlist:'gutlist',gut:'gutlist',limb:'limb'}[ws.mode]||'list';S.ui={m,ix:m=='limb'?S.limbs.indexOf(ws.sel):-1,acc:ws.acc,kid:ws.kid,y:$('#w-body').scrollTop}}ws=null;document.body.classList.remove('working');P.a=-.2;hud();save()}
+function closeWork(){$('#need')&&($('#need').hidden=true);rushStop();dropDraft();if(ws&&ws.mode!='nest'){const m={body:'body',shape:'body',mouth:'mouth',m2:'mouth',gutlist:'gutlist',gut:'gutlist',limb:'limb'}[ws.mode]||'list';S.ui={m,ix:m=='limb'?S.limbs.indexOf(ws.sel):-1,acc:ws.acc,kid:ws.kid,y:$('#w-body').scrollTop}}ws=null;document.body.classList.remove('working');P.a=-.2;hud();save()}
 /* a set is several spikes side by side: on the body they fan out, on an arm they line up */
 const MAXSPIKES=12,setOf=l=>l.set?S.limbs.filter(q=>q.set===l.set):[l];
 function spikeCopy(b,k,len){const o=ceil(k/2)*(k%2?1:-1),n={d:'thorn',a:b.a,set:b.set,t:b.t||0,e:b.e||0,k:0,ad:[],s:Array(len).fill(0)};
@@ -1744,7 +1748,7 @@ const LOOK={lamp:['#a87f00','<path d="M9 17h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.4.
  mend:['#b0456a','<path d="M4 15l11-11 5 5L9 20zM9 10l5 5"/>']};LOOK.repair=LOOK.fixall=LOOK.mend;
 function card(act,title,desc,price,off,art=''){if(act=='fixall'||act=='mend'||act=='repair')return'';const q=act.startsWith('gut:')?act.slice(4):ws?.q,key=act.startsWith('gut')?'gut:'+q:act.split(':')[0],[col,path=LOOK.gut[1]]=LOOK[act]||LOOK[key]||LOOK[act.split(':')[0]]||LOOK.body;
  const pic=art||`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;return`<button class="part${off?' off':''}" style="--c:${col};--bg:${mix('#ffffff',col,.11)};--tx:${mix(col,'#000000',.25)}" data-a="${act}">${pic}<span><b>${title}</b><em>${desc}</em></span><i>${price}</i></button>`}
-const chips=c=>Object.entries(c).map(([q,n])=>`<s class="r${q}">${round(n)} ${MAT[q]}</s>`).join('')||'Free';
+const chips=c=>Object.entries(c).map(([q,n])=>`<s class="r${q}" data-q="${q}" data-n="${round(n)}">${round(n)} ${MAT[q]}</s>`).join('')||'Free';
 const Mat=q=>MAT[q][0].toUpperCase()+MAT[q].slice(1);
 const eatLine=()=>{const o=EAT().order,on=o.filter(q=>!skipped(q)),off=o.filter(skipped);return(on.length?on.map(q=>MAT[q]).join(', then '):'nothing')+(off.length?`. Never ${off.map(q=>MAT[q]).join(' or ')}`:'')+'.'};
 const eatForm=()=>`<div id="eat-form"><p class="sm">Top is eaten first. Switch one off to leave it alone.</p>${EAT().order.map((q,i)=>`<div class="pose"><span style="flex:1">${i+1}. ${Mat(q)}</span><button data-a="eup:${q}" aria-label="Eat ${MAT[q]} sooner" ${i?'':'disabled style="opacity:.35"'}>▲</button><button data-a="esk:${q}" class="${skipped(q)?'':'on'}">${skipped(q)?'Never':'Eat'}</button></div>`).join('')}${skipped('p')&&skipped('f')?'<p class="bad">With protein and fibre both off you get no calories.</p>':''}</div>`;
@@ -1795,7 +1799,7 @@ function healBanner(l){const w=hurtOf(l);if(!w)return'';const i=S.limbs.indexOf(
 const limbName=l=>{const same=S.limbs.filter(q=>q.d==l.d&&!(q.on&&hostOf(q)));return DES[l.d].n+(same.length>1?' '+(same.indexOf(l)+1):'')};
 const spikeName=t=>{const h=t.on&&hostOf(t),all=h?mounted(h):S.limbs.filter(q=>q.d=='thorn'&&!(q.on&&hostOf(q)));return'Spike '+(all.indexOf(t)+1)};
 /* every upgrade for a limb and what is on it, one tap each */
-const miniCost=c=>Object.entries(c).filter(q=>q[1]).map(([q,n])=>`<s class="r${q}">${round(n)}</s>`).join('');
+const miniCost=c=>Object.entries(c).filter(q=>q[1]).map(([q,n])=>`<s class="r${q}" data-q="${q}" data-n="${round(n)}">${round(n)}</s>`).join('');
 function partsBox(l){const h=l.on&&hostOf(l)||l,ix=S.limbs.indexOf(h),seen=new Set();
  const btn=(a,name,cost,o,off)=>`<button data-a="${a}"${o||off?' disabled':''}><b>${name}</b><span>${o?'▲ '+round(progress(o)*100)+'%':off||miniCost(cost)}</span></button>`;
  const job=(t,type,j)=>t.id&&(S.plan||[]).find(o=>o.job.t==type&&(o.job.id===t.id||o.job.ids?.includes(t.id))&&(j==null||o.job.k===j));
@@ -1904,7 +1908,7 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
  const nest=ws.mode=='nest',tab={body:'body',shape:'body',mouth:'mouth',m2:'mouth',gutlist:'gut',gut:'gut'}[ws.mode]||'limbs';
  $('#w-title').textContent=ws.page=='diet'?'Diet':nest?'Nest':'Grow';$('#w-tabs').hidden=nest;for(const t of $('#w-tabs').children)t.setAttribute('aria-pressed',t.dataset.a=='tab:'+tab);const drawing=ws.mode=='place'||ws.mode=='grow';ws.ph=drawing?(ws.draft?.l?.d=='thorn'?round(min(H*.64,450)):ws.mode=='grow'||ws.draft?300:250):round(min(H*.58,480));$('#ws').style.setProperty('--ph',ws.ph+'px');$('#w-tabs').hidden=nest||drawing||ws.mode=='shape';$('#w-tabs [data-a="tab:limbs"]').classList.toggle('sore',S.limbs.some(l=>hurtOf(l)));wsStats();let h='';const top=()=>drawing||ws.mode=='shape'?'':(S.reshape&&ws.mode=='body'?card('reshape','Shape your new body','You grew. Set its shape.','Free',false):'');
  if(ws.page=='diet')h=dietPage();else if(nest){const n=S.nests[P.in];
-  h=`<p id="w-say"><b>This nest, level ${(n.lv||0)+1}</b> ${S.nests.filter(m=>m.store===n.store).length>1?'Store shared with every nest joined by tube.':'Its own store, used for eating and upgrades.'}</p><p>${chips({p:floor(B.p),f:floor(B.f),c:floor(B.c)})}${n.rocks>=1?` ${floor(n.rocks)} rocks`:''}</p>`
+  h=`<p id="w-say"><b>This nest, level ${(n.lv||0)+1}</b> ${S.nests.filter(m=>m.store===n.store).length>1?'Store shared with every nest joined by tube.':'Its own store, used for eating and upgrades.'}</p><p>${['p','f','c'].map(q=>`<s class="r${q}">${floor(B[q])} ${MAT[q]}</s>`).join('')}${n.rocks>=1?` ${floor(n.rocks)} rocks`:''}</p>`
   +card('egg','Lay an egg here',`Hatches at dawn with part of you. Costs more the more you burn. This nest has ${eggsHere()} of ${eggMax()}.${eggsHere()<eggMax()&&!can(eggCost())?` Bring ${lack(eggCost())} to this nest.`:''}${S.babies.length?'':' If you die now, it is over.'}`,chips(eggCost()),eggsHere()>=eggMax()||!can(eggCost()))
   +travelPanel()+wallPanel(n)+Object.entries(NUP).filter(([k,u])=>(n[k]||0)<u.max).map(([k,u])=>buy('w'+k,u.max>1?`${u.n} ${(n[k]||0)+1}`:u.n,u.d,upCost(n,k))).join('')+buy('nest',`Nest to level ${(n.lv||0)+2}`,'Every room wider, faster healing and one more egg.',nestCost(n))}
  else if(ws.mode=='body'){h=`<p id="w-say"><b>Body, size ${bsize()+1}</b> You burn <u class="cal">${cps(upkeep())} cal/s</u> in all.</p>`
@@ -2031,6 +2035,16 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='drop'){if(sure!=id){ws.sure=id;return wsUI()}S.limbs=S.limbs.filter(q=>q!=l);moveLimbs(0);wsMode('list');save()}
  else if(a=='egg'){if(eggsHere()>=eggMax())return wsSay('<b>This nest is full of eggs.</b>');if(spend(eggCost())){S.babies.push(makeBaby(S.home));done()}}};
 $('#w-done').onclick=closeWork;
+/* prices you cannot cover yet are dashed; tapping one makes it blink and says what is short */
+const stockFor=(q,a)=>a=='egg'?bank()[q]:haveN(q);
+function markShort(){if(!S)return;for(const e of $('#w-body').querySelectorAll('s[data-n]'))e.classList.toggle('lack',stockFor(e.dataset.q,e.closest('button')?.dataset.a)<+e.dataset.n-.001)}
+new MutationObserver(markShort).observe($('#w-body'),{childList:true,subtree:true});setInterval(()=>{if(ws)markShort()},500);
+let needT=0;
+$('#w-body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ws)return;markShort();const a=b.dataset.a,short=[...b.querySelectorAll('s[data-n].lack')].map(x=>[x.dataset.q,ceil(+x.dataset.n-stockFor(x.dataset.q,a))]);if(!short.length)return;const at=b.getBoundingClientRect(),was=(S.plan||[]).length;
+ setTimeout(()=>{if(!ws)return;markShort();let t=$('#need');if(!t){t=document.createElement('div');t.id='need';t.setAttribute('role','status');document.body.append(t)}
+  t.innerHTML='Not enough. You need '+short.map(([q,n])=>`<s class="r${q}">${n} more ${MAT[q]}</s>`).join(' ')+((S.plan||[]).length>was?'<br>It grows once you have it.':'');t.hidden=false;const h=t.offsetHeight;t.style.top=(at.top-h-10>8?at.top-h-10:at.bottom+10)+'px';
+  for(const x of $('#w-body').querySelectorAll(`button[data-a="${a}"] s.lack`)){x.classList.remove('flick');void x.offsetWidth;x.classList.add('flick')}
+  clearTimeout(needT);needT=setTimeout(()=>t.hidden=true,3200)},0)},true);
 $('#w-rush').onpointerdown=e=>{e.preventDefault();if(!ws||!inside())return;P.rush=0;P.rushUI=0;e.target.setPointerCapture?.(e.pointerId);rushLabel()};
 for(const ev of['pointerup','pointercancel','lostpointercapture'])$('#w-rush').addEventListener(ev,rushStop);addEventListener('blur',rushStop);$('#w-rush').oncontextmenu=e=>e.preventDefault();$('#w-tabs').onclick=$('#w-body').onclick;
 
@@ -2127,7 +2141,7 @@ function gdConnect(){if(!GD.id){toast('Google Drive sign-in is not set up yet.')
 gdClient().requestAccessToken({prompt:GD.on?'':'consent'})}
 function gdClient(){return GD.tc=GD.tc||google.accounts.oauth2.initTokenClient({client_id:GD.id,scope:GD.scope,callback:r=>{if(!r?.access_token){GD.err='sign-in was not finished';gdChip();return}
   GD.tok=r.access_token;GD.exp=Date.now()+(Math.max(120,+r.expires_in||3600)-60)*1000;GD.on=true;GD.err='';gdKeep();gdSync(true)},error_callback:()=>{GD.err='sign-in was not finished';gdChip()}})}
-async function gdFetch(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+GD.tok}});if(r.status==401){GD.exp=0;gdKeep()}if(!r.ok)throw Error('Drive said '+r.status);return r}
+async function gdFetch(url,opt={}){const r=await fetch(url,{signal:AbortSignal.timeout?.(25000),...opt,headers:{...opt.headers,Authorization:'Bearer '+GD.tok}});if(r.status==401){GD.exp=0;gdKeep()}if(!r.ok)throw Error('Drive said '+r.status);return r}
 const GDAPI='https://www.googleapis.com/drive/v3/files',GDUP='https://www.googleapis.com/upload/drive/v3/files',FOLDER='application/vnd.google-apps.folder';
 const DEVICE=/iPhone/.test(navigator.userAgent)?'iPhone':/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1?'iPad':/Android/.test(navigator.userAgent)?'Android':'Computer';
 const gdList=async(q,extra='')=>(await(await gdFetch(`${GDAPI}?q=${encodeURIComponent(q+' and trashed=false')}&fields=files(id,name,appProperties)&pageSize=200${extra}`)).json()).files||[];
@@ -2170,11 +2184,18 @@ const verCard=(a,title,i,src)=>`<button class="ver" data-a="${a}">${src?`<img sr
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 async function askClash(d,f){const mine=pack();mine.dev=DEVICE;clash={d,f,mine,pic:shot()};const theirs=await imgURL(f.pic?.id);
  sheet(`<h2>Two different games</h2><p>This device and Google Drive have both moved on. Which do you want to keep? The other goes into History.</p>${verCard('keepdrive','Google Drive',f.save.appProperties,theirs)}${verCard('keepmine','This device',info(mine),URL.createObjectURL(clash.pic))}`,true)}
-async function settle(a){const c=clash;if(!c||GD.busy)return;clash=null;GD.busy=true;
- try{if(!gdLive())throw Error('sign-in ran out');
-  if(a=='keepdrive'){await gdSnap(c.mine,c.pic);took(c.d,c.f.save.appProperties.at)}
-  else{await gdSnap(c.d,c.f.pic?await(await gdBody(c.f.pic.id)).blob():null);GD.seen=c.f.save.appProperties.at;GD.sig='';close();await gdWrite(c.f)}
-  GD.err='';toast('Done. The other one is in History.')}catch(e){GD.err=e.message;clash=null;close();toast('Drive: '+e.message)}GD.busy=false;gdChip()}
+/* the choice shows at once: a waiting screen, then the game. Backups go up behind it. */
+const waitSheet=t=>sheet(`<h2>${t}</h2><p class="waiting"><i></i>One moment…</p>`,true);
+async function settle(a){const c=clash;if(!c)return close();clash=null;const prev=GD.seen,mine=a=='keepmine';
+ waitSheet(mine?'Keeping this device':'Loading the Drive game');
+ for(let i=0;i<50&&GD.busy;i++)await wait(200);GD.busy=true;
+ try{if(!gdLive())throw Error('the Google sign-in ran out');
+  if(!mine){took(c.d,c.f.save.appProperties.at);toast('Loaded the Drive game.');await gdSnap(c.mine,c.pic).catch(()=>toast('Loaded. This device’s copy could not be added to History, but it is kept on this device.'))}
+  else{await gdSnap(c.d,c.f.pic?await(await gdBody(c.f.pic.id)).blob():null);close();GD.seen=c.f.save.appProperties.at;GD.sig='';await gdWrite(c.f);toast('Kept this device. The Drive game is in History.')}
+  GD.err=''}
+ catch(e){GD.err=e.message||'could not reach Drive';if(mine)GD.seen=prev;
+  sheet(`<h2>That did not go through</h2><p>${esc(GD.err)}. Nothing was lost.</p><div class="row">${gdLive()?'<button class="go" data-a="gd">Try again</button>':'<button class="go" data-a="gd">Reconnect Google Drive</button>'}<button data-a="close">Not now</button></div>`)}
+ GD.busy=false;gdChip()}
 async function gdSync(say){if(clash&&!document.querySelector('[data-a=keepmine]'))clash=null;if(!gdLive()||GD.busy||!S||clash){gdChip();return}GD.busy=true;
  try{const f=await gdFind(),at=f.save?.appProperties?.at,mineNew=GD.seen?(S.play||0)-GD.play>30:started||!!S.linked||(S.play||0)>0;
   if(f.save&&at!==GD.seen){const d=await(await gdBody(f.save.id)).json();if(d?.v!=7)throw Error('the Drive save could not be read');
