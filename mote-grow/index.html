@@ -178,6 +178,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #w-title.rename{pointer-events:auto;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:3px;cursor:pointer;padding:4px 0;overflow-wrap:anywhere}#nname{width:100%;box-sizing:border-box;font:600 20px system-ui;padding:12px;margin:0 0 10px;border-radius:12px;border:2.5px solid var(--ink);user-select:text;-webkit-user-select:text}#tmap button em{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:12px;text-shadow:0 1px 3px #000}
 /* keep the name box above the phone keyboard */
 #sheet:has(#nname){align-items:flex-start;justify-content:center}#sheet:has(#nname) #box{margin-top:calc(env(safe-area-inset-top,0px) + 70px);border-radius:24px}
+#w-body h5.sect{margin:2px 2px 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#4a6374}
+.pi{width:20px;height:20px;vertical-align:-4px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#w-body .upart.limbup{border:2.5px solid var(--ink);padding:0 0 6px;overflow:hidden}#w-body .upart.limbup>.pn{width:100%;background:var(--ink);color:#fff;padding:7px 10px;margin:0 0 6px}#w-body .upart.limbup>.ups{padding:0 6px}
+#w-body .upart.app{margin-left:16px;border:0;border-left:5px solid #f4a11a;border-radius:6px 14px 14px 6px;background:#fff6e3}#w-body .upart.app>.ups button{background:#fff;border:1.5px solid #f0d9a8}#w-body .upart.on.app{box-shadow:0 0 0 2px var(--ink)}
+.newbox{margin:12px 0 6px;border:2.5px dashed #1c7c46;border-radius:16px;background:#e9f7ee;padding:8px}.newbox h5{margin:0 2px 8px;font-size:15px;color:#14603a}
+#w-body .newbox .ups button.add{background:#1c7c46;color:#fff;flex:1 1 96px;padding:7px 4px}.newbox .add i{display:block}.newbox .add .pi{width:28px;height:28px;margin:0}.newbox .add s{box-shadow:0 0 0 1.5px #fff}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Tap to dash. Tap Grow at home to change your body.</p></div>
@@ -1803,27 +1809,30 @@ const limbName=l=>{const same=S.limbs.filter(q=>q.d==l.d&&!(q.on&&hostOf(q)));re
 const spikeName=t=>{const h=t.on&&hostOf(t),all=h?mounted(h):S.limbs.filter(q=>q.d=='thorn'&&!(q.on&&hostOf(q)));return'Spike '+(all.indexOf(t)+1)};
 /* every upgrade for a limb and what is on it, one tap each */
 const miniCost=c=>Object.entries(c).filter(q=>q[1]).map(([q,n])=>`<s class="r${q}" data-q="${q}" data-n="${round(n)}">${round(n)}</s>`).join('');
+const PI={limb:'<path d="M4 20c0-9 4-13 10-13s6 5 2 6"/>',one:'<path d="M5 19L19 4l-6 16z"/>',side:'<path d="M12 21V3M12 9L4 5l5 8M12 9l8-4-5 8"/>',pincer:'<path d="M12 21v-6C5 15 4 7 9 3c-2 6 0 8 3 8s5-2 3-8c5 4 4 12-3 12"/>',mouth:'<path d="M3 12c4-8 14-8 18 0-4 8-14 8-18 0zM3 12l4 2 3-3 3 3 3-3 5 1"/>',shooter:'<circle cx="9" cy="13" r="6"/><path d="M14 10l7-4M18 13h3"/>',bulb:'<circle cx="12" cy="10" r="6"/><path d="M9 19h6M10 22h4"/>'};
+PI.tipspike=PI.one;
 function partsBox(l){const h=l.on&&hostOf(l)||l,ix=S.limbs.indexOf(h),seen=new Set();
  const btn=(a,name,cost,o,off)=>`<button data-a="${a}"${o||off?' disabled':''}><b>${name}</b><span>${o?'▲ '+round(progress(o)*100)+'%':off||miniCost(cost)}</span></button>`;
+ const ico=k=>`<svg class="pi" viewBox="0 0 24 24" aria-hidden="true">${PI[k]||PI.limb}</svg>`,plus=(a,name,cost,o,off)=>{const k=a.split(':').pop();return`<button class="add" data-a="${a}"${o||off?' disabled':''}><i>${ico(k)}</i><b>${name}</b><span>${off||miniCost(cost)}</span></button>`};
  const job=(t,type,j)=>t.id&&(S.plan||[]).find(o=>o.job.t==type&&(o.job.id===t.id||o.job.ids?.includes(t.id))&&(j==null||o.job.k===j));
  const limbRow=(t,name)=>{const i=S.limbs.indexOf(t),q=a=>`q:${i}:${a}`,m=t.d=='thorn'?mendCost(t):null;
-  return`<div class="upart${t==l?' on':''}"><button class="pn" data-a="limb:${i}">${hurtOf(t)?'<i class="ow">Hurt</i> ':''}${name} <small>level ${partLv(t)}${t.bud?', growing':''}</small></button><div class="ups">`
+  return`<div class="upart ${t.d=='thorn'?'app':'limbup'}${t==l?' on':''}"><button class="pn" data-a="limb:${i}">${ico(t.d=='thorn'?(t.pair?'side':'one'):'limb')}${hurtOf(t)?'<i class="ow">Hurt</i> ':''}${name} <small>level ${partLv(t)}${t.bud?', growing':''}</small></button><div class="ups">`
   +(t.d=='fin'?'':btn(q('grow'),t.d=='paddle'?'Bigger':'Longer',t.s.length<MAXSEG?growCost(t):0,job(t,'grow'),t.s.length<MAXSEG?'':'Max'))
   +btn(q('pow'),'Stronger',powCost(t),job(t,'e'))+btn(q('hard'),'Tougher',hardCost(t),job(t,'hard'))
   +(t.d=='paddle'?btn(q('stam'),'Stamina',powCost(t),job(t,'stam')):'')
   +(m&&m.c?btn(q('mend'),'Mend',m):'')+(t.k?btn(q('repair'),'Repair',fixCost(t.k)):'')+'</div></div>'};
  let out=limbRow(h,DES[h.d].n);const A=isArm(h)||h.d=='tentacle'?h.ad||[]:[];
- A.forEach((k,j)=>{out+=`<div class="upart"><span class="pn">${AD_NAME[k]} <small>level ${adLv(h,j)+1}</small></span><div class="ups">${btn(`q:${ix}:adup:${j}`,'Stronger',adCost(h,j),job(h,'adup',j))}${isArm(h)?`<button data-a="q:${ix}:mv:${j}"><b>Move</b><span>free</span></button>`:''}</div>${isArm(h)&&ws.mv===j&&l==h?whereRow(h,j):''}</div>`});
+ A.forEach((k,j)=>{out+=`<div class="upart app"><span class="pn">${ico(k)}${AD_NAME[k]} <small>level ${adLv(h,j)+1}</small></span><div class="ups">${btn(`q:${ix}:adup:${j}`,'Stronger',adCost(h,j),job(h,'adup',j))}${isArm(h)?`<button data-a="q:${ix}:mv:${j}"><b>Move</b><span>free</span></button>`:''}</div>${isArm(h)&&ws.mv===j&&l==h?whereRow(h,j):''}</div>`});
  const M=mounted(h);M.forEach((t,n)=>{if(t.pair){if(seen.has(t.pair))return;seen.add(t.pair)}out+=limbRow(t,t.pair?'Side spikes':'Spike'+(M.length>1?' '+(n+1):''))});
  let add='',note='';
  if(h.d=='tentacle'){const third=m=>{const c={...limbCost('thorn',2)};for(const q in c)c[q]=Math.ceil(c[q]*m/3);return c};
   if(healthy(h)<6&&!M.length)note='Size 6 opens spikes and pincers.';
-  else{add+=btn(`q:${ix}:tsp:one`,'+ Spike',third(1),0,spikeRoom()<1?'Full':'')+btn(`q:${ix}:tsp:side`,'+ Side pair',third(2),0,spikeRoom()<2?'Full':'');
-   if(!A.includes('pincer')&&!adWait(h)&&healthy(h)>=6&&!tipSpike(h))add+=btn(`q:${ix}:ad:pincer`,'+ Pincers',ADD.pincer.c)}}
- else if(isArm(h)){add+=btn(`q:${ix}:tipspike`,'+ Spike',limbCost('thorn',2));
-  if(armFree(h)-adWait(h)>0)add+=btn(`q:${ix}:ad:pincer`,'+ Pincers',ADD.pincer.c)+btn(`q:${ix}:ad:mouth`,'+ Mouth',{p:40,f:40})+btn(`q:${ix}:ad:shooter`,'+ Shooter',SHOOTER)+btn(`q:${ix}:ad:bulb`,'+ Light bulb',LAMP)}
+  else{add+=plus(`q:${ix}:tsp:one`,'Spike',third(1),0,spikeRoom()<1?'Full':'')+plus(`q:${ix}:tsp:side`,'Side pair',third(2),0,spikeRoom()<2?'Full':'');
+   if(!A.includes('pincer')&&!adWait(h)&&healthy(h)>=6&&!tipSpike(h))add+=plus(`q:${ix}:ad:pincer`,'Pincers',ADD.pincer.c)}}
+ else if(isArm(h)){add+=plus(`q:${ix}:tipspike`,'Spike',limbCost('thorn',2));
+  if(armFree(h)-adWait(h)>0)add+=plus(`q:${ix}:ad:pincer`,'Pincers',ADD.pincer.c)+plus(`q:${ix}:ad:mouth`,'Mouth',{p:40,f:40})+plus(`q:${ix}:ad:shooter`,'Shooter',SHOOTER)+plus(`q:${ix}:ad:bulb`,'Light bulb',LAMP)}
  if(adWait(h))note+=` ${adWait(h)} growing now.`;
- return out+(add?`<div class="upart"><div class="ups">${add}</div></div>`:'')+(note?`<p>${note}</p>`:'')}
+ return'<h5 class="sect">▲ Upgrade what you have</h5>'+out+(add?`<div class="newbox"><h5>＋ Add something new</h5><div class="ups">${add}</div></div>`:'')+(note?`<p>${note}</p>`:'')}
 /* every mouth you own, each with its own upgrades */
 /* what the extra body mouth is called: it counts any mouths already out on arms */
 const extraMouth=()=>['second','third','fourth','fifth','sixth','seventh'][S.limbs.reduce((a,l)=>a+(l.ad||[]).filter(x=>x=='mouth').length,0)]||'extra';
