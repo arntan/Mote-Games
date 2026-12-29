@@ -1385,7 +1385,7 @@ function rapTurn(back){rapGoto('turn');RX.back=back;RX.flipped=0}
 function rapHurtMe(raw,more){const M=hpMax();let dmg=armour(raw,.1);if(rapDocile()){dmg=S.hp>M*.5+.5?min(dmg,S.hp-M*.5):more?0:S.hp*.5;if(RX)RX.mercy=3}hitHp(dmg);S.rapAt=Date.now();flash(max(20,dmg*.5));shake=1;navigator.vibrate?.(160);pop(P.x,P.y,24,RED,220);if(S.hp<=0){RX=null;FL=null;die();return false}return true}
 /* the three things it does, each with its own tell */
 const ATK={lunge:{wind:.85,hit:.32,rest:1.1},nip:{wind:.4,hit:.18,rest:.6},kick:{wind:.5,hit:.25,rest:.7},dig:{wind:.6,hit:.3,rest:.7},jump:{wind:.45,hit:.6,rest:.25},flurry:{wind:.42,hit:1.9,rest:.9},stomp:{wind:1.8,hit:.16,rest:.6},pounce:{wind:1.8,hit:1.1,rest:1.5},tail:{wind:.9,hit:1.15,rest:1.2}};
-function rapAttack(k){const R=RX;rapGoto('wind');R.swipes=R.landed=R.landedTurn=0;R.atk=k;if(k=='pounce'){R.farAt=time;rapRoar();R.px=P.x;R.py=min(P.y,baseY(P.x)-40)}R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
+function rapAttack(k){const R=RX;rapGoto('wind');R.swipes=R.landed=R.landedTurn=0;R.atk=k;if(k=='pounce'){R.farAt=time;rapRoar();note(1900,.3,.14,'sine',2600);R.px=P.x;R.py=min(P.y,baseY(P.x)-40)}R.ground=0;R.done=0;R.kd=(P.x-R.x)*R.dir<0?-1:1;note(k=='lunge'?90:k=='kick'?70:150,.35,.12,'sawtooth',k=='nip'?220:60)}
 const rapDen=n=>{if(!n||n.b<1)return false;const b=nestBounds(n);return b.cx-b.w/2<RAPOUT&&b.cx>GUARD&&b.cy-b.h/2<baseY(b.cx)+rapDepth(b.cx)+100};
 /* it takes up a place beside the nest and goes at the nearest stretch of wall, rearing back before every blow */
 function rapRaze(dt,aim,ease0,walk){const R=RX,n=S.nests[R.raze],b=nestBounds(n),side=b.cx>R.x?1:-1,stand=clamp(b.cx-side*(b.w/2+300),GUARD+200,RAPREACH+100);
@@ -1459,7 +1459,7 @@ function rapMind(dt){const R=RX,aim=(tx,ty,k)=>{R.hx+=(tx-R.hx)*min(1,dt*k);R.hy
   else{R.kick=-R.kd*w;aim(470,-640,6);R.open=.2}
   if(R.t>k.wind){R.ph='strike';R.t=0;
    /* it commits to where you are now: move, and it misses */
-   R.tx=R.dir*(T_.x-R.x);R.ty=clamp(T_.y,-420,baseY(T_.x)+rapDepth(T_.x)-50);if(!sees)R.digs=(R.digs||0)+1;R.x0=R.x;R.h0=[R.hx,R.hy];R.x1=clamp(R.atk!='kick'&&R.atk!='stomp'?R.x+R.dir*max(0,R.tx-(R.atk=='jump'?620:R.atk=='tail'?420:520)):R.x,GUARD+200,RAPREACH+300);note(130,.2,.14,'sawtooth',300)}return}
+   if(R.atk=='pounce'){R.px=T_.x;R.py=min(T_.y,baseY(T_.x)-40)}R.tx=R.dir*(T_.x-R.x);R.ty=clamp(T_.y,-420,baseY(T_.x)+rapDepth(T_.x)-50);if(!sees)R.digs=(R.digs||0)+1;R.x0=R.x;R.h0=[R.hx,R.hy];R.x1=clamp(R.atk!='kick'&&R.atk!='stomp'?R.x+R.dir*max(0,R.tx-(R.atk=='jump'?620:R.atk=='tail'?420:520)):R.x,GUARD+200,RAPREACH+300);note(130,.2,.14,'sawtooth',300)}return}
  if(R.ph=='strike'){const k=ATK[R.atk],v=min(1,R.t/k.hit),e=v*v;
   if(R.atk=='pounce'){const to=clamp(R.px-R.dir*430,GUARD+200,RAPREACH+300);R.x=R.x0+(to-R.x0)*v;R.lift=sin(v*Math.PI)*780;R.open=1;ease0('crouch',0,9);aim(clamp(R.dir*(R.px-R.x),320,820),clamp(R.py-baseY(R.x),-640,60),9);
    if(v>=1){R.lift=0;shake=1.1;note(52,.4,.25,'sawtooth',28);navigator.vibrate?.(100);for(let i=0;i<26;i++)pop(R.px+random()*360-180,baseY(R.px)-random()*60,2,i%3?SAND.dust:'#fff',320);biteSand(R.px,70,90);
@@ -1631,12 +1631,13 @@ if(R.ph=='roar'&&R.t>.6){g.save();g.font='800 190px Rubik,sans-serif';g.textAlig
   else{const v=R.t/ATK.tail.hit,tip=R.tail&&R.tail[R.tail.length-1],tr_=R.trace||(R.trace=[]);if(tip&&v>.35&&v<.8)tr_.push([tip[0],tip[1]]);while(tr_.length>9||tr_.length&&v>=.8)tr_.shift();
    if(tr_.length>1){g.lineJoin='round';g.strokeStyle='#fff';for(const[lw,al,n]of[[34,.35,0],[15,.7,tr_.length>>1]]){g.globalAlpha=al;g.lineWidth=lw;g.beginPath();tr_.slice(n).forEach((q,i)=>g[i?'lineTo':'moveTo'](...q));g.stroke()}}}g.restore()}
  /* where the stomp will land, filling up as the foot gets ready to come down */
- if((R.atk=='stomp'||R.atk=='pounce')&&(R.ph=='wind'||R.ph=='strike')){const jump=R.atk=='pounce',[cx,cy]=jump?[R.px,R.py]:stompAt(),Q=jump?POUNCER:STOMPR,w=R.ph=='strike'?1:min(1,R.t/ATK[R.atk].wind),ring=r=>{g.beginPath();g.arc(cx,cy,r,0,T)};g.save();
+ if(R.atk=='stomp'&&(R.ph=='wind'||R.ph=='strike')){const[cx,cy]=stompAt(),Q=STOMPR,w=R.ph=='strike'?1:min(1,R.t/ATK[R.atk].wind),ring=r=>{g.beginPath();g.arc(cx,cy,r,0,T)};g.save();
   g.fillStyle='rgba(255,40,60,.16)';ring(Q);g.fill();g.fillStyle=`rgba(255,40,60,${w>.8&&floor(time*16)%2?.5:.28})`;ring(Q*w);g.fill();
   for(const[lw,c]of[[18,INK],[10,'#ff3b5c']]){g.lineWidth=lw;g.strokeStyle=c;g.setLineDash([46,30]);ring(Q);g.stroke()}g.setLineDash([]);
-  if(jump&&R.ph=='wind'){const X=R.x+R.dir*150,Y=baseY(R.x)-420;g.setLineDash([34,34]);g.lineDashOffset=-time*240;for(const[lw,c]of[[22,INK],[12,'#ff3b5c']]){g.lineWidth=lw;g.strokeStyle=c;g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo((X+cx)/2,Math.min(Y,cy)-900,cx,cy);g.stroke()}g.setLineDash([]);g.lineDashOffset=0}
-  g.font='800 76px Rubik,sans-serif';g.textAlign='center';g.lineWidth=16;g.strokeStyle=INK;g.fillStyle='#fff';g.strokeText(jump?'POUNCE':'STOMP',cx,cy+Q-60);g.fillText(jump?'POUNCE':'STOMP',cx,cy+Q-60);g.restore()}
+  g.font='800 76px Rubik,sans-serif';g.textAlign='center';g.lineWidth=16;g.strokeStyle=INK;g.fillStyle='#fff';g.strokeText('STOMP',cx,cy+Q-60);g.fillText('STOMP',cx,cy+Q-60);g.restore()}
  /* its state of mind, over its head */
+ if(R.atk=='pounce'&&eye&&(R.ph=='wind'||R.ph=='strike'&&R.t<.2)){const w=R.ph=='wind'?min(1,R.t/ATK.pounce.wind):1,f=w>.75?1.35+.35*sin(time*40):.35+w*.65,r=170*f;g.save();g.translate(eye.x,eye.y);g.rotate(time*1.5);
+  g.fillStyle='rgba(255,240,150,.35)';g.beginPath();g.arc(0,0,r*.4,0,T);g.fill();g.beginPath();for(let i=0;i<8;i++){const q=i*T/8,d=i%2?r*.12:r*(i%4?.6:1);g.lineTo(cos(q)*d,sin(q)*d)}g.closePath();g.lineWidth=10;g.strokeStyle=INK;g.stroke();g.fillStyle='#fff';g.fill();g.restore()}
  const mark=R.ph=='prowl'&&R.sus>.15?'?':R.ph=='notice'||R.ph=='wind'||R.react>0&&R.ph!='prowl'?'!':'';if(mark){const[mx,my]=rapHead();g.save();g.font=`900 ${R.ph=='wind'?190:150}px Rubik,sans-serif`;g.textAlign='center';g.lineWidth=30;g.strokeStyle=INK;g.fillStyle=mark=='?'?'#fff':'#ff5d5d';g.strokeText(mark,mx,my-170);g.fillText(mark,mx,my-170);g.restore()}}
 /* so you can find yourself from that far up */
 function youRing(){if(!rapBusy()||ws||Z>.55||FL||RX.ph=='grab'||RX.ph=='thrash')return;const X=W/2+(P.x-cam.x)*Z,Y=H/2+(P.y-cam.y)*Z,r=max(15,rad()*Z+9)+sin(time*6)*2;g.save();for(const[w,c]of[[5,INK],[2.5,'#ffe278']]){g.lineWidth=w;g.strokeStyle=c;g.beginPath();g.arc(X,Y,r,0,T);g.stroke()}g.restore()}
@@ -3009,6 +3010,8 @@ function adminSwap(){const K=KEY+'-admin';try{
   Object.assign(d,{admin:1,lcUsed:0,iv:0,calm:0,size:max(d.size||0,8),mouth:{t:6,i:8,g:8,h:18},gut:{p:6,f:6,c:6},armor:{t:'shell',lv:5,wear:0},stomach:6,pskin:5,ptether:5,plan:[],carry:{p:200,f:200,c:200},carcass:null,rapHurt:1600,rapDead:0,rapN:1,rapAt:0});
   if(d.mouth2)d.mouth2={t:6,i:8,g:8,h:18};for(const n of d.nests)n.store={...big};
   for(const l of d.limbs){l.t=max(l.t||0,13);l.ah=(l.ad||[]).map((_,j)=>max(l.ah?.[j]||0,14));l.k=0;l.wr=[];delete l.hp}
+  /* built for speed: no plating to drag, and four big paddles */
+  delete d.armor;d.limbs=[...d.limbs.filter(l=>l.d!='paddle'),...[-1.15,-.45,.45,1.15].map(o=>({d:'paddle',a:Math.PI+o,s:Array(8).fill(Math.PI+o),t:14,e:0,k:0,ad:[],sm:5}))];
   RX=FL=null;useSave(d);S.hp=hpMax();S.cal=calMax();P.x=-7750;P.y=baseY(P.x)-120;for(const q of P.trail){q.x=P.x;q.y=P.y}rapWait=3;save();toast('Test fighter. The raptor is toward the shore.',1)}catch(e){toast('Could not switch: '+e.message)}}
 function useSave(d){try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-backup',old)}catch(e){}close();on=false;dead=false;started=false;start(d);save()}
 function took(d,at){d.linked=1;GD.seen=at;GD.sig=JSON.stringify({...d,at:0});GD.play=d.play||0;GD.at=Date.now();gdKeep();useSave(d)}
