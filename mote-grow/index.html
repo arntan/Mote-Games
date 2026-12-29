@@ -203,6 +203,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 button[data-a^="swap"]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
 /* menus and sheets sit above every floating button */
 #sheet{z-index:8}
+#hp.dire i{animation:direbar .5s ease-in-out infinite alternate}@keyframes direbar{from{background:#ff3b5c}to{background:#fff}}#stat.dire{animation:direbox .5s ease-in-out infinite alternate}@keyframes direbox{from{box-shadow:0 0 0 2px #ff3b5c}to{box-shadow:0 0 14px 5px #ff3b5c}}
 </style>
 <div id="top"><div id="stat"><b id="zone"></b><span id="when"></span><div id="hp"><i></i><b></b></div><div id="en"><i></i><b></b></div><div id="st"><i></i><b></b></div><div id="bl"><i class="rp"></i><i class="rf"></i><i class="rc"></i><b></b></div><span id="food"></span><span id="moon"></span><span id="grow" hidden></span><span id="burn" hidden role="alert"><span></span><button aria-label="Turn off this warning">Turn off</button></span></div><div id="rt"><div id="dial" role="img" aria-label="Time of day"><i></i></div><button id="menu" aria-label="Pause and see your nests"><svg width="22" height="22" fill="#fff"><circle cx="4" cy="11" r="3"/><circle cx="11" cy="11" r="3"/><circle cx="18" cy="11" r="3"/></svg></button></div></div>
 <div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Drag further to go fast. Tap Grow at home to change your body.</p></div>
@@ -1586,7 +1587,13 @@ function bossBar(){const R=RX;youRing();if(R?.ph=='thrash')return;if(!R||ws||rap
  if(R.ph=='chase'&&R.t<2.2){g.font='900 46px Rubik,sans-serif';g.lineWidth=9;g.fillStyle='#ffe278';const Y=y+90+sin(time*30)*3;g.strokeText('RUN!',W/2,Y);g.fillText('RUN!',W/2,Y);g.lineWidth=6}
  g.fillStyle=INK;g.fillRect(x-4,y-4,w+8,22);g.fillStyle='#4b5560';g.fillRect(x,y,w,14);R.shown=max(k,(R.shown??k)-.0025);g.fillStyle='#fff';g.fillRect(x,y,w*R.shown,14);g.fillStyle='#e63950';g.fillRect(x,y,w*k,14);g.fillStyle='#ffffff55';g.fillRect(x,y,w*k,5);g.restore()}
 /* at a fifth of your life: a slow red breathing at the edges */
-function lowPulse(){if(dead||!started||S.hp>hpMax()*.22)return;const u=.5+.5*sin(time*4.2),G=g.createRadialGradient(W/2,H/2,min(W,H)*.42,W/2,H/2,hypot(W,H)*.55);G.addColorStop(0,'rgba(200,0,30,0)');G.addColorStop(1,`rgba(200,0,30,${(.22+.26*u).toFixed(3)})`);g.fillStyle=G;g.fillRect(0,0,W,H)}
+let beatAt=-9;const dire=()=>S&&!dead&&started&&S.hp<=hpMax()*.2?clamp(1-S.hp/(hpMax()*.2),0,1):-1;
+/* a fifth of your life or less: colour drains out, the edges close in, and everything throbs with your heart */
+function lowPulse(){const k=dire();if(k<0)return;const t=time-beatAt,thump=Math.min(1,Math.exp(-t*7)+(t>.17?.75*Math.exp(-(t-.17)*7):0)),R0=min(W,H)*(.34-.14*k-.07*thump),R1=hypot(W,H)*.56;g.save();
+ g.globalCompositeOperation='saturation';g.globalAlpha=.55+.35*k;g.fillStyle='#808080';g.fillRect(0,0,W,H);
+ g.globalCompositeOperation='source-over';g.globalAlpha=1;const G=g.createRadialGradient(W/2,H/2,R0,W/2,H/2,R1),a=min(1,.5+.2*k+.3*thump);
+ G.addColorStop(0,'rgba(190,0,25,0)');G.addColorStop(.45,`rgba(170,0,25,${(a*.55).toFixed(3)})`);G.addColorStop(.8,`rgba(110,0,18,${a.toFixed(3)})`);G.addColorStop(1,`rgba(20,0,6,${min(1,a+.15).toFixed(3)})`);g.fillStyle=G;g.fillRect(0,0,W,H);
+ if(thump>.05){g.fillStyle=`rgba(255,20,50,${(.13*thump).toFixed(3)})`;g.fillRect(0,0,W,H)}g.restore()}
 function shoreBeds(x0,x1,y1){if(x0>=SOILX)return;
  const fill=(a,b,d,col)=>{a=max(a,x0-12);b=min(b,x1+12);if(b<=a)return;g.beginPath();g.moveTo(a,y1+60);for(let x=a;x<b;x+=12)g.lineTo(x,baseY(x)+d);g.lineTo(b,baseY(b)+d);g.lineTo(b,y1+60);g.closePath();g.fillStyle=col;g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke()};
  fill(GUARD,SOILX,0,SAND.col);fill(-1e9,GUARD,0,SAND.col);fill(GUARD,SOILX,180,SOIL.col);fill(GUARD,SOILX,480,BED.col);fill(-1e9,GUARD,36,BED.col);
@@ -1640,7 +1647,8 @@ function tick(dt){time+=dt;idle+=dt;if(started)clock(dt);if(P.nap&&(!inside()||s
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;p.l-=dt}parts=parts.filter(p=>p.l>0);
  S.best=max(S.best,round(P.x/10));
  /* a heartbeat when something is hunting close by in the dark */
- if(S.hp<=hpMax()*.22&&!dead&&(lowBeat-=dt)<0){lowBeat=1.3;note(56,.12,.09,'sine',40);setTimeout(()=>note(48,.1,.07,'sine',36),150)}
+ {const k=dire();if(k<0){if(S.hp>hpMax()*.25)P.dire=0;lowBeat=0}else{if(!P.dire){P.dire=1;shake=max(shake,.8);note(90,.9,.22,'sine',28);note(1900,.8,.025,'sine',1700);navigator.vibrate?.([120,80,200])}
+  if((lowBeat-=dt)<=0){lowBeat=1.05-.45*k;beatAt=time;note(62,.16,.24,'sine',38);setTimeout(()=>note(52,.14,.18,'sine',34),170);navigator.vibrate?.(25)}}}
  if(isNight()&&!inside()){let m=1e9;for(const c of crit)if(hunter(c.k))m=min(m,dist(c.x,c.y,P.x,P.y)-c.R);if(m<300&&(heart-=dt)<0){heart=.4+max(0,m)/400;note(58,.14,.18,'sine',40);setTimeout(()=>note(50,.12,.14,'sine',36),130)}}}
 /* turn stored food into energy, fibre first */
 function feed(want){want=min(want,calMax()-S.cal);const s=bank();let used=0;for(const q of EAT().order){if(q=='c'||!S.gut[q]||skipped(q))continue;const per=CALS[q]*gutEff(q),n=min(s[q],max(0,want)/per);s[q]-=n;used+=n;want-=n*per;S.cal=min(calMax(),S.cal+n*per)}return used}
@@ -2820,7 +2828,7 @@ function wallHud(){const e=$('#wallbox');let n=null;if(!ws&&!dc&&!dead){const[m,
 function chanceHud(){let c=$('#lcchip');if(!S?.admin){if(c)c.remove();return}if(!c){c=document.createElement('div');c.id='lcchip';c.style.cssText='position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 112px);z-index:3;padding:6px 10px;border-radius:10px;font:700 13px Rubik,sans-serif;color:#fff;pointer-events:none';document.body.appendChild(c)}
  const t=S.iv>0?'LAST CHANCE! Safe':S.lcUsed?`Last chance used, back in ${Math.ceil(S.calm)}s`:'Last chance ready';if(c.textContent!=t){c.textContent=t;c.style.background=S.iv>0?'#e8483f':S.lcUsed?'#5a6673':'#2f8f4e'}}
 function hud(){if(!P)return;chanceHud();wallHud();tubeBar();const set=(q,t)=>{const e=$(q);if(e.textContent!=t)e.textContent=t};
- set('#zone',zone(P.x));set('#when',`Day ${S.day}\n${depthM(P.y)} m deep, ${landM(P.x)} m from land`);set('#moon',moon()[0]);const hp=max(0,ceil(S.hp)),en=ceil(S.cal);$('#hp i').style.width=hp/hpMax()*100+'%';$('#hp').className=hp<hpMax()*.35?'low':'';set('#hp b',`Life ${hp}`);$('#en i').style.width=S.cal/calMax()*100+'%';$('#en').className=S.cal<25?'low':'';set('#en b',$('#stat').classList.contains('open')?`Calories ${en}  (-${cps(upkeep())}/s)`:`Cal ${en} · -${cps(upkeep())}/s`);$('#st i').style.width=S.st/stMax()*100+'%';set('#st b','Stamina');
+ set('#zone',zone(P.x));set('#when',`Day ${S.day}\n${depthM(P.y)} m deep, ${landM(P.x)} m from land`);set('#moon',moon()[0]);const hp=max(0,ceil(S.hp)),en=ceil(S.cal);$('#hp i').style.width=hp/hpMax()*100+'%';$('#hp').className=hp<=hpMax()*.2?'low dire':hp<hpMax()*.35?'low':'';$('#stat').classList.toggle('dire',hp<=hpMax()*.2&&hp>0);set('#hp b',`Life ${hp}`);$('#en i').style.width=S.cal/calMax()*100+'%';$('#en').className=S.cal<25?'low':'';set('#en b',$('#stat').classList.contains('open')?`Calories ${en}  (-${cps(upkeep())}/s)`:`Cal ${en} · -${cps(upkeep())}/s`);$('#st i').style.width=S.st/stMax()*100+'%';set('#st b','Stamina');
  const raw=total(S.carry)+rk(),cap=max(belly(),raw);document.querySelectorAll('#bl i').forEach((e,i)=>e.style.width=S.carry['pfc'[i]]/cap*100+'%');set('#bl b',`Belly ${round(min(raw,belly()))} of ${belly()}`+(S.lost?', pouch lost':sackFood()>=1?`, pouch ${round(sackFood())}${leaking()?' leaking':''}`:'')+(rk()>=1||S.haul?`, rocks ${floor(rk())}${S.haul?` +${floor(S.haul)}`:''}`:''));
  const fd=$('#food'),leg='<s style="color:#ff8fa0">protein</s> <s style="color:#8be36a">fibre</s> <s style="color:#c3a8ff">calcium</s>';if(fd.innerHTML!=leg)fd.innerHTML=leg;
  const nb=$('#nestbox'),B=bank();nb.hidden=!(!ws&&!dc&&!dead&&inside());if(!nb.hidden){const k=v=>v>=10000?`${floor(v/1000)}k`:floor(v),row=(c,l,v)=>`<s class="${c}"><span>${l}</span>${k(v)}</s>`,h=row('rp','P',B.p)+row('rf','F',B.f)+row('rc','C',B.c)+(S.nests[P.in].rocks>=1?row('','Rock',S.nests[P.in].rocks):'')+`<small>Eggs ${eggsHere()}/${eggMax()}</small>`;nb.setAttribute('aria-label','This nest: tap to open');if(nb.innerHTML!=h)nb.innerHTML=h}
