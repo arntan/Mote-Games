@@ -1360,7 +1360,7 @@ function qnThink(dt){const q=QN,floorAt=QA.fl-QN_R*.75,sp=qnSpd();q.t+=dt;q.flas
  case'bite':{const wind=.38*qnWarn();open(q.snapped?.05:1);puff(0);
   if(q.t<wind){q.aim=atan2(P.y-q.y,P.x-q.x);q.vx=-cos(q.aim)*70;q.vy=-sin(q.aim)*70}else if(q.t<wind+.24){q.vx=cos(q.aim)*640*sp;q.vy=sin(q.aim)*640*sp}else{q.vx*=Math.exp(-10*dt);q.vy*=Math.exp(-10*dt)}
   q.face=cos(q.aim)>0?1:-1;q.pitch=clamp(atan2(sin(q.aim),abs(cos(q.aim))),-1.2,1.2);q.x+=q.vx*dt;q.y+=q.vy*dt;qnClamp(q);qnRocks(q,QN_R*.72,true);
-  if(!q.snapped&&q.t>=wind){const mx=q.x+cos(q.aim)*QN_R*1.15,my=q.y+sin(q.aim)*QN_R*1.15;if(dist(P.x,P.y,mx,my)<rad()+40){q.snapped=1;qnDealt();hurtMe(16,mx,my);note(90,.12,.16,'square',50);shake=max(shake,.3)}}
+  if(!q.snapped&&q.t>=wind){const mx=q.x+cos(q.aim)*QN_R*1.15,my=q.y+sin(q.aim)*QN_R*1.15;if(dist(P.x,P.y,mx,my)<rad()+40){q.snapped=1;qnDealt();hurtMe(16*QSOFT,mx,my);note(90,.12,.16,'square',50);shake=max(shake,.3)}}
   if(q.t>wind+.5){qnGo('stalk');q.dur=.8}break}
  case'circle':{level(0);open(.1);q.face=P.x>q.x?1:-1;qnSwim(QA.x+q.ox*540,QA.y-260+sin(q.t*3)*90,230*sp,dt);if(q.t>q.dur){qnGo('stalk');q.dur=.6}break}
  case'chargeWarn':{q.vx*=Math.exp(-8*dt);q.vy*=Math.exp(-8*dt);open(.5);
@@ -1412,7 +1412,7 @@ function qnThink(dt){const q=QN,floorAt=QA.fl-QN_R*.75,sp=qnSpd();q.t+=dt;q.flas
    const sp=QSPIKE.find(k=>!k.gone&&k.up>.55&&qnSpikeD(k,q.x,q.y)<QN_R*.5);
    if(sp){const ax=q.x-(sp.bx+sp.tx)/2,ay=q.y-(sp.by+sp.ty)/2,m=hypot(ax,ay)||1;nx=ax/m;ny=ay/m;qnSpikeHit(sp,sp.ret?55:70)}
    /* spinning, she hits as wide as she looks, and everywhere along the way, not just where each frame ends */
-   if(!dead&&!(P.inv>0)&&dist(q.x,q.y,P.x,P.y)<QN_R*1.45+rad()*.85){qnDealt();hurtMe(22,q.x,q.y,false,1.3)}
+   if(!dead&&!(P.inv>0)&&dist(q.x,q.y,P.x,P.y)<QN_R*1.45+rad()*.85){qnDealt();hurtMe(22*QSOFT,q.x,q.y,false,1.3)}
    const into=q.vx*nx+q.vy*ny;
    if((nx||ny)&&into<0&&q.st=='pin'){q.vx-=2*into*nx;q.vy-=2*into*ny;
     /* a lean toward you off every bounce */
@@ -1435,16 +1435,16 @@ function qnThink(dt){const q=QN,floorAt=QA.fl-QN_R*.75,sp=qnSpd();q.t+=dt;q.flas
   if(q.st!='charge')for(const[i,s]of QSPIKE.entries())if(s.up>.6&&s.up<=1&&(q.st=='slam'||q.st=='erupt'&&!q.roof)&&qnSpikeD(s,q.x,q.y)<QN_R*.6){if(qnSpikeHit(s,s.ret?90:120)==1&&QN.st!='dead'&&QN.st!='roar')qnStun(1.1)}}}
 const qnDealt=()=>{if(QN&&!(P.inv>0||P.dash>0))QN.dealt=time};
 function qnSlam(onRock){const q=QN;shake=1;note(52,.7,.22,'square',24);navigator.vibrate?.(110);qnFx(q.x,QA.fl-6,44,onRock?'#aab2c0':'#f0d49a',460);qnShots.push({ring:1,x:q.x,y:QA.fl,l:.45});
- if(dist(P.x,P.y,q.x,q.y)<QN_R+rad()+10||abs(P.x-q.x)<330&&P.y>QA.fl-130)qnDealt(),hurtMe(24,q.x,QA.fl+40);
+ if(dist(P.x,P.y,q.x,q.y)<QN_R+rad()+10||abs(P.x-q.x)<330&&P.y>QA.fl-130)qnDealt(),hurtMe(24*QSOFT,q.x,QA.fl+40);
  for(const s of QSPIKE)if(s.ret&&abs(s.bx-q.x)<440)s.force=time+1.6;
  if(onRock){qnStun(1.3);return}qnGo('recover');q.dur=1.2*qnRest()}
 /* you against the chamber, and against her */
 function qnPlayer(dt){if(dead)return;const r=rad()*.85;
  for(const o of QROCK){if(o.off||o.isle)continue;const d=dist(P.x,P.y,o.x,o.y),m=o.r+r;if(d<m){const a=d<1?-1.57:atan2(P.y-o.y,P.x-o.x),nx=cos(a),ny=sin(a);P.x=o.x+nx*m;P.y=o.y+ny*m;const into=P.vx*nx+P.vy*ny;if(into<0){P.vx-=into*nx;P.vy-=into*ny}}}
  if(P.inv>0||QN?.st=='intro'||QN?.st=='dead')return;
- for(const s of QSPIKE)if(s.up>.6&&qnSpikeD(s,P.x,P.y)<r*.7){hurtMe(9,(s.bx+s.tx)/2,(s.by+s.ty)/2);break}
- if(P.y>QA.fl-r-34&&(!S.queenDead&&QPOOL.some(p=>abs(P.x-p.x)<p.w/2)||qnPools.some(p=>abs(P.x-p.x)<p.w/2))&&time>(P.qpois||0)){P.qpois=time+.8;if(qnPools.some(p=>abs(P.x-p.x)<p.w/2))qnDealt();poisonHurt(5,P.x,P.y+20)}
- for(const v of QVENT)if(qnVentOn(v)&&abs(P.x-v.x)<34+r*.6&&P.y>QA.fl-QVH&&time>(P.qpois||0)){P.qpois=time+.8;poisonHurt(7,P.x,P.y+20)}}
+ for(const s of QSPIKE)if(s.up>.6&&qnSpikeD(s,P.x,P.y)<r*.7){hurtMe(9*QSOFT,(s.bx+s.tx)/2,(s.by+s.ty)/2);break}
+ if(P.y>QA.fl-r-34&&(!S.queenDead&&QPOOL.some(p=>abs(P.x-p.x)<p.w/2)||qnPools.some(p=>abs(P.x-p.x)<p.w/2))&&time>(P.qpois||0)){P.qpois=time+.8;if(qnPools.some(p=>abs(P.x-p.x)<p.w/2))qnDealt();poisonHurt(5*QSOFT,P.x,P.y+20)}
+ for(const v of QVENT)if(qnVentOn(v)&&abs(P.x-v.x)<34+r*.6&&P.y>QA.fl-QVH&&time>(P.qpois||0)){P.qpois=time+.8;poisonHurt(7*QSOFT,P.x,P.y+20)}}
 /* her acid eats into the toughness 12 rock it hits, everywhere but the right way out */
 const qnExit=(x,y)=>x>QA.x+QA.rx-260&&abs(y-QA.y)<300;
 /* sand goes in one wide splash. Toughness 12 rock barely pits: a small patch, three globs deep */
@@ -1459,7 +1459,7 @@ function qnHazards(dt){qnSink=S.queenDead?min(1,qnSink+dt*.6):0;
  for(let i=qnShots.length-1;i>=0;i--){const b=qnShots[i];b.l-=dt;if(b.ring||b.roar){if(b.l<=0)qnShots.splice(i,1);continue}b.age+=dt;
   if(b.home&&b.age<1.3&&!dead){const a=atan2(b.vy,b.vx),to=atan2(P.y-b.y,P.x-b.x),n=a+clamp(atan2(sin(to-a),cos(to-a)),-.4*dt,.4*dt),v=hypot(b.vx,b.vy);b.vx=cos(n)*v;b.vy=sin(n)*v}
   if(random()<dt*22)pop(b.x-b.vx*.1+random()*20-10,b.y-b.vy*.1+random()*20-10,3+random()*3,'#9dff6b',40);b.x+=b.vx*dt;b.y+=b.vy*dt;
-  let gone=b.l<=0;if(!dead&&dist(b.x,b.y,P.x,P.y)<b.r+rad()){qnDealt();poisonHurt(18,b.x,b.y);gone=1}
+  let gone=b.l<=0;if(!dead&&dist(b.x,b.y,P.x,P.y)<b.r+rad()){qnDealt();poisonHurt(18*QSOFT,b.x,b.y);gone=1}
   if(b.y>QA.fl-8){qnPools.push({x:b.x,w:130,l:5.5});gone=1}else if(QROCK.some(o=>!o.off&&!o.isle&&dist(b.x,b.y,o.x,o.y)<o.r))gone=1;else if(b.glob&&inBox(b.x,b.y)&&lvSolid(b.x,b.y)){qnEat(b.x,b.y);gone=1}else if(!inBox(b.x,b.y))gone=1;
   if(gone){qnFx(b.x,b.y,7,'#9dff6b',160);qnShots.splice(i,1)}}
  for(let i=qnPools.length-1;i>=0;i--)if((qnPools[i].l-=dt)<=0)qnPools.splice(i,1)}
@@ -1468,7 +1468,7 @@ function qnTick(dt){if(!started||BN||!qnNear()){if(QN&&!BN)qnReset();return}
  /* the chamber is hers: nothing else stays in it, and while she is up nothing hangs about outside it either */
  if(!S.queenDead||QN){const m=QN?520:40;for(const c of crit)if(c!==QN?.c&&c.k!='queen'&&((c.x-QA.x)/(QA.rx+m))**2+((c.y-QA.y)/(QA.ry+m))**2<1)c.gone=true}
  if(!QN){const on=!S.queenDead&&!dead&&!ws&&time>qnBerryCd&&biting(QBERRY.x,QBERRY.y,QBERRY.r);
-  if(on){if(floor((qnNib+dt)/.22)>floor(qnNib/.22)){note(140,.07,.07,'square',60);qnFx(QBERRY.x,QBERRY.y,5,'#f0325f',140);P.gulp=.2}qnNib+=dt;if(qnNib>.7){qnNib=0;qnWake();if(QN)gain('meat',40)}}else qnNib=max(0,qnNib-dt);return}
+  if(on){if(floor((qnNib+dt)/.22)>floor(qnNib/.22)){note(140,.07,.07,'square',60);qnFx(QBERRY.x,QBERRY.y,5,'#f0325f',140);P.gulp=.2}qnNib+=dt;if(qnNib>.7){qnNib=0;qnWake();if(QN){gain('meat',40);berryMend('head')}}}else qnNib=max(0,qnNib-dt);return}
  if(dead){qnReset();return}
  if(qnAway()&&QN.st!='dead'){qnReset();toast('Queen Catfish settles back into her rock.',1);return}
  qnThink(dt);if(!QN)return;qnSmash();
@@ -1477,7 +1477,7 @@ function qnTick(dt){if(!started||BN||!qnNear()){if(QN&&!BN)qnReset();return}
  qnBody();
  /* solid: you cannot sit inside her. Running into her at speed hurts */
  const q=QN;if(!dead&&!q.c.hide&&q.st!='intro'&&q.st!='dead'){const m=QN_R+rad()*.7,d=dist(P.x,P.y,q.x,q.y);if(d<m){const a=atan2(P.y-q.y,P.x-q.x);
-  if(q.st=='charge'||q.st=='erupt'){qnDealt();hurtMe(26,q.x,q.y,false,1.3)}else if(q.st!='pin'){P.x=q.x+cos(a)*m;P.y=min(QA.fl-rad()*.6,q.y+sin(a)*m)}}}}
+  if(q.st=='charge'||q.st=='erupt'){qnDealt();hurtMe(26*QSOFT,q.x,q.y,false,1.3)}else if(q.st!='pin'){P.x=q.x+cos(a)*m;P.y=min(QA.fl-rad()*.6,q.y+sin(a)*m)}}}}
 /* ---------- drawing ---------- */
 const qnShape=(pts,col,lw=5)=>{g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.closePath();g.fillStyle=col;g.fill();if(lw){g.strokeStyle=INK;g.lineWidth=lw;g.lineJoin='round';g.stroke()}};
 const qnEl=(x,y,a,b,col,lw=5,rot=0)=>{g.beginPath();g.ellipse(x,y,a,b,rot,0,T);g.fillStyle=col;g.fill();if(lw){g.strokeStyle=INK;g.lineWidth=lw;g.stroke()}};
@@ -1560,10 +1560,14 @@ ISLES={l:[...QROCK.filter(o=>o.isle),...BISLEC]};ISLES.box=[min(...ISLES.l.map(o
 /* little berries growing on the chamber wall, a couple of protein each */
 const WBERRY=[];
 for(let i=0;i<60;i++){const a=i/60*T+(i%2)*.03,d=i%3==0?.955:.968,x=QA.x+cos(a)*QA.rx*d,y=QA.y+sin(a)*QA.ry*d;if(y>QA.fl-110||qnExit(x,y)||QSPIKE.some(q=>dist(x,y,q.bx,q.by)<80))continue;WBERRY.push({x,y,bx:x+cos(a)*30,by:y+sin(a)*30,next:0})}
-function wberryTick(){if(!L1()||dead||ws)return;for(const o of WBERRY){if(time<o.next||abs(o.x-P.x)>300||abs(o.y-P.y)>300||!biting(o.x,o.y,11))continue;o.next=time+240;gain('meat',2);pop(o.x,o.y,7,'#f0325f',140);nom()}}
+/* a chamber berry is protein and a mend: the life comes back over the next few seconds */
+const QSOFT=.75,BERRYHP={wall:8,isle:25,head:15,small:20,crown:40};
+function berryMend(k){P.mend=(P.mend||0)+BERRYHP[k];tip('berrymend','Chamber berries give protein and also heal you over a few seconds.')}
+function mendBerry(dt){if(dead){P.mend=0;return}if(!(P.mend>0))return;const h=min(P.mend,dt*10);P.mend-=h;S.hp=min(hpMax(),S.hp+h);if(random()<dt*9)pop(P.x+random()*36-18,P.y+random()*36-18,3,'#8be36a',60)}
+function wberryTick(){if(!L1()||dead||ws)return;for(const o of WBERRY){if(time<o.next||abs(o.x-P.x)>300||abs(o.y-P.y)>300||!biting(o.x,o.y,11))continue;o.next=time+240;gain('meat',2);berryMend('wall');pop(o.x,o.y,7,'#f0325f',140);nom()}}
 /* her own berry, left lying where she fell: five big mouthfuls */
 function crownTick(dt){const c=S.crown;if(!c||!L1()||dead||ws)return;c.y=min(QA.fl-QBR+4,c.y+120*dt);if(!biting(c.x,c.y,QBR)){c.nib=0;return}
- if((c.nib=(c.nib||0)+dt)<.45)return;c.nib=0;gain('meat',24);pop(c.x,c.y,16,'#f0325f',200);note(330+c.left*60,.15,.09,'triangle',600);if(--c.left<=0){delete S.crown;save()}}
+ if((c.nib=(c.nib||0)+dt)<.45)return;c.nib=0;gain('meat',24);berryMend('crown');pop(c.x,c.y,16,'#f0325f',200);note(330+c.left*60,.15,.09,'triangle',600);if(--c.left<=0){delete S.crown;save()}}
 function lootDraw(x0,x1){for(const o of WBERRY)if(time>=o.next&&o.x>x0-40&&o.x<x1+40)qnBerry(o.x,o.y+sin(time*1.6+o.x)*2,11,o.bx,o.by);
  const c=S.crown;if(c&&c.x>x0-90&&c.x<x1+90){g.fillStyle=`rgba(255,215,90,${.22+.12*sin(time*4)})`;g.beginPath();g.arc(c.x,c.y,QBR*(.8+c.left*.22),0,T);g.fill();qnBerry(c.x,c.y,QBR*(.55+c.left*.09),c.x-14,QA.fl+4)}}
 /* drawn cell by cell, so every bite out of one shows */
@@ -1573,7 +1577,7 @@ function isleDraw(list){const cells=new Map();for(const o of list){if(o.off)cont
  for(const[x,y,c,i,j]of cells.values()){const h=(i*7+j*13)%9;if(h<4)dot(x+h*3-5,y+(h%2)*7-3,c?4:2+h%3,c?'#ffb0ac':h%2?'#dcae62':'#fff0c4')}}
 function bisleTick(dt){if(!L1()||dead||ws)return;for(const o of BISLE){if(o.gone||abs(o.x-P.x)>600||abs(o.y-P.y)>700)continue;
   if(time<o.next||!biting(...bisleBerry(o))){o.nib=max(0,o.nib-dt);continue}
-  if((o.nib+=dt)>.3){o.nib=0;o.next=time+300;const[x,y]=bisleBerry(o);gain('meat',12);pop(x,y,14,'#f0325f',170);note(520,.1,.08,'triangle',760)}}}
+  if((o.nib+=dt)>.3){o.nib=0;o.next=time+300;const[x,y]=bisleBerry(o);gain('meat',12);berryMend('isle');pop(x,y,14,'#f0325f',170);note(520,.1,.08,'triangle',760)}}}
 function bisleDraw(x0,x1,y0,y1){if(!L1())return;for(const o of BISLE){if(o.gone||o.x<x0-90||o.x>x1+90||o.y<y0-90||o.y>y1+90)continue;isleDraw(BISLEC.filter(c=>abs(c.x-o.x)<40&&abs(c.y-o.y)<40));
   if(time>=o.next){const[bx,by,r]=bisleBerry(o);qnBerry(bx+(o.nib?sin(time*44)*3:0),by+sin(time*1.3+o.x)*3,r,o.x,o.y-24)}}}
 /* which way a catfish's whole body points. It swings round to it, rolling over so the belly stays down */
@@ -1594,8 +1598,8 @@ const onBerry=c=>{const b=berryAt(c);return!!b&&biting(...b)};
 /* the berry is food. Nibbling it feeds you and hurts nobody, but a catfish will not forgive it */
 function berryTick(dt){if(BN||dead||ws)return;for(const c of crit){if(c.gone||c.k!='ram'&&c.k!='queen')continue;const b=berryAt(c);if(!b)continue;
   if(!biting(...b)){c.nib=max(0,(c.nib||0)-dt);continue}
-  if(c.k=='queen'){if(qnFighting()&&time>(QN.ate||0)){QN.ate=time+6;gain('meat',10);pop(b[0],b[1],8,'#f0325f',150)}continue}
-  if((c.nib=(c.nib||0)+dt)>.45){c.berry=0;c.calm=0;gain('meat',25);pop(b[0],b[1],18,'#f0325f',220);note(70,.4,.16,'sawtooth',30)}}}
+  if(c.k=='queen'){if(qnFighting()&&time>(QN.ate||0)){QN.ate=time+6;gain('meat',10);berryMend('head');pop(b[0],b[1],8,'#f0325f',150)}continue}
+  if((c.nib=(c.nib||0)+dt)>.45){c.berry=0;c.calm=0;gain('meat',25);if(qnInOval(c.x,c.y))berryMend('small');pop(b[0],b[1],18,'#f0325f',220);note(70,.4,.16,'sawtooth',30)}}}
 /* the chamber, painted over the open water of the old arena */
 function qnArenaDraw(x0,x1,y0,y1){if(x1<QA.x-QA.rx-80||x0>QA.x+QA.rx+80||y1<QA.top-80||y0>QA.fl+200)return;const x=QA.x,f=QA.fl;
  /* coral and weed standing at the back */
@@ -3744,7 +3748,7 @@ function shoreLand(x0,x1,y0,y1){if(x0>SHORE+60)return;const top=x=>{const t=clam
  g.beginPath();g.moveTo(x0-20,y1+60);for(let x=x0-20;x<SHORE+60;x+=24)g.lineTo(x,top(x));g.lineTo(SHORE+60,top(SHORE+60));g.lineTo(SHORE+60,y1+60);g.closePath();g.fillStyle='#e9c987';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();
  for(let i=floor((x0-SHORE)/260);i<0;i++){const x=SHORE+i*260-300;if(x<x0-200||x>x1)continue;const y=top(x),s=1+rng(S.seed,i,77)()*.5;g.lineCap='round';for(const[c,w]of[[INK,22],['#8a5a33',14]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-14*s,y-90*s,x+12*s,y-170*s);g.stroke()}for(const a of[-2.9,-2.3,-1.5,-.7,-.15]){const X=x+12*s,Y=y-170*s;g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(X+cos(a)*60*s,Y+sin(a)*60*s-22,X+cos(a)*105*s,Y+sin(a)*105*s+22);g.quadraticCurveTo(X+cos(a)*55*s,Y+sin(a)*55*s+6,X,Y);g.fillStyle='#4fa35a';g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}}}
 
-function tick(dt){time+=dt;idle+=dt;if(started&&!BN)clock(dt);if(P.nap&&(!inside()||stick||keys.ArrowUp))P.nap=false;if(P.rush!=null){if(ws&&ws.mode!='nest'&&inside()&&!dead)rushTick(dt);else rushStop()}if(started&&!dead){chanceTick(dt);carcassTick(dt);qnTick(dt);penTick();wberryTick();crownTick(dt);berryTick(dt);bisleTick(dt);growTick(dt*(P.nap?2:1));mendTick(dt*(P.nap?2:1))}nestTick(dt);if(started)pouchTick(dt);if(!inside())P.coughed=0;if(!BN){spawn(dt);rapTick(dt);mtTick(dt);trapTick(dt)}
+function tick(dt){time+=dt;idle+=dt;if(started&&!BN)clock(dt);if(P.nap&&(!inside()||stick||keys.ArrowUp))P.nap=false;if(P.rush!=null){if(ws&&ws.mode!='nest'&&inside()&&!dead)rushTick(dt);else rushStop()}if(started&&!dead){chanceTick(dt);carcassTick(dt);qnTick(dt);penTick();wberryTick();mendBerry(dt);crownTick(dt);berryTick(dt);bisleTick(dt);growTick(dt*(P.nap?2:1));mendTick(dt*(P.nap?2:1))}nestTick(dt);if(started)pouchTick(dt);if(!inside())P.coughed=0;if(!BN){spawn(dt);rapTick(dt);mtTick(dt);trapTick(dt)}
  if(!BN&&(foodT-=dt)<0){foodT=.25;if(food.filter(f=>dist(f.x,f.y,P.x,P.y)<view()+100).length<round(22*rich(P.x)))addFood()}
  P.drag=max(0,(P.drag||0)-dt*.3);if(started&&!BN)gardenTick(dt);
  for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=P[k]||0;for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=max(0,P[k]-dt);
@@ -5679,7 +5683,7 @@ function menu(tab){const how=tab==='how',dev=tab==='dev',tabs=`<div class="mtabs
  if(dev)return sheet(`${tabs}<h2>Dev</h2><p>For testing. The bench never changes your save.</p><h3>Sucker grabbing</h3><p>Your weight is ${round(myWt())} (body ${round(sizeWt(rad()))}, parts ${round(bulk())}). A grazer is ${round(sizeWt(11))}, a crab ${round(sizeWt(26))}, a turtle ${round(sizeWt(32))}.</p>${['extra','solo'].map(k=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">${grabSays(k)}</span><button style="width:52px;flex:none" data-a="grab:${k}:-1" aria-label="Less">−</button><button style="width:52px;flex:none" data-a="grab:${k}:1" aria-label="More">+</button></div>`).join('')}<div class="row"><button class="go" data-a="bench">Test bench</button>${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button><button data-a="testqueen">Test the Queen fight</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button data-a="close">Keep swimming</button></div>`);const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
  if(how)return sheet(`${tabs}<h2>How it works</h2><h3>Moving</h3><p>Drag to swim. Drag further to go fast, which uses stamina, the blue bar. Run it out and you are winded until you catch your breath. There is no tap or button to dash. Let go and you stay put. Inside a nest you always move at full speed, for free.</p><p>Pinch to zoom out and back. Grow eyes to see further.</p><h3>A life</h3><p>A life is about three hours of play. Keep one egg waiting at a nest. When you die, or return to the tide, a grown creature picks three traits and the egg gets two of them. With no egg you come back with none.</p><h3>Eating</h3><p>Food only goes in at your mouth. Your mouths and teeth set what you can bite, and your body turns it into calories. Every part burns them, and at zero you lose life. Each body level can only burn so much a second: that is your calorie cap, and you choose what fits inside it. Resting limbs burn nothing. At a nest you eat by yourself. Diet sets what gets eaten first and how your belly is shared.</p><h3>Growing</h3><p>At a nest, tap Grow. Tap a price for details, press and hold it to buy. Growth takes time and food. Hurt limbs heal faster if you rest them.</p><h3>Fighting</h3><p>Shelled creatures only give way to tough teeth, a spike or a hard knock. Spikes hurt with speed: ram, spin, or let something charge you. Pincers grab: lift your finger to throw, or set them to feed your mouth.</p><h3>Digging</h3><p>Swim into the ground to chew through it. Darker layers and tougher rocks need tougher crushing teeth, and give more calcium.</p><h3>Nests</h3><p>To start another, swim well away and carry the price, then stay still and press and hold your creature. Confirm to build. It comes with an egg if you have none. While laying a tube, a button at the bottom builds the nest at its end. Predators can break sections of the wall, so watch their health and fight what gets in. In the Nest panel, add layers, armour plating and wall spikes, or tap Repair now. Walls do not mend by themselves. Repair costs half what the wall cost to build, for the part that is damaged. Eggs hatch at dawn, and you carry on as one of your babies if you die.</p><h3>Garden</h3><p>At body size 3 you can grow a Brain. Then eating plants turns up seeds. Swim down to open sea bed and tap Plant. Kelp and berry bushes give fibre, coral calcium.</p><h3>Tubes</h3><p>A level 3 nest can build a quick tube: swim it out to lay it, and end it at another nest or a new one. Joined nests share one store. Swim out of a nest through a tube mouth, or tap Enter tube beside one, then steer along it. An unfinished tube is amber and can’t be entered until it joins a second nest. Buy Fast travel at a level 3 nest to jump from there using the map.</p><h3>The sea</h3><p>The shore is to the left. To the right the floor drops away, and it gets more dangerous the further and deeper you go. Nights are worse, and a new moon is the worst.</p><div class="row"><button class="go" data-a="close">Keep swimming</button></div>`);
  sheet(`${tabs}<h2>Life ${S.life}, day ${S.day}</h2><p>Furthest from land: ${landM(max(S.best*10,0))} m. ${S.babies.length?'An egg is waiting':'No egg waiting'}.</p><p>${ageSay()}. Traits: ${traitList()}.</p><h3>Your nests</h3><p>${S.nests.map((n,i)=>`${esc(nestName(i))}: ${way(n)}`).join('<br>')}</p>
- <div class="row"><button class="go" data-a="close">Keep swimming</button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button>${saveRows()}<button data-a="tide">Return to the tide</button><button class="tiny" data-a="wipe">Start over</button><small class="ver">Version: 31 Dec, 6.19am</small></div>`)}
+ <div class="row"><button class="go" data-a="close">Keep swimming</button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button>${saveRows()}<button data-a="tide">Return to the tide</button><button class="tiny" data-a="wipe">Start over</button><small class="ver">Version: 31 Dec, 6.23am</small></div>`)}
 $('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a?.startsWith('pick:')){const act=d.a.slice(5);close();if(ws){ws.picked=act;$('#w-body').onclick({target:{closest:()=>({dataset:{a:act}})}})}return}if(d.a=='tabhow'||d.a=='tabgame'||d.a=='tabdev')return menu(d.a=='tabhow'?'how':d.a=='tabdev'?'dev':'');if(d.a=='bench')return benchOpen();if(d.a?.startsWith('grab:')){const[,k,v]=d.a.split(':');grabSet(k,+v);return menu('dev')}if(d.a=='nsave')return saveName();if(moveAct(d.a))return;if(d.a=='noft'){const t=$('#box .sm');t.innerHTML='<b>Too far to jump.</b> A nest on the way has no fast travel. Buy it there, on a level 3 nest.';note(150,.15,.05,'square',110);return}if(d.a?.startsWith('go:')){close();begin();return ride(+d.a.slice(3))}if(d.baby!=null)become(+d.baby);else if(d.a=='reborn')become(-1);else if(d.a=='traitgo'||d.a?.startsWith('trait:'))traitAct(d.a);else if(d.a=='tide')tideSheet();else if(d.a=='tideyes'){close();die();if(S.pend){S.pend.tide=1;save()}}else if(d.a=='admin')adminSwap();else if(d.a=='testmid'){close();adminSwap(1)}else if(d.a=='testqueen'){close();adminSwap(1);if(S.admin){S.queenDead=0;qnReset();P.in=-1;P.x=QBERRY.x-160;P.y=QBERRY.y-110;P.vx=P.vy=0;for(const q of P.trail){q.x=P.x;q.y=P.y}S.hp=hpMax();S.cal=calMax();save();toast('Test creature. Touch the Royal Berry to wake her.',1)}}else if(d.a=='close')close();else if(d.a=='mute'){S.mute=!S.mute;save();menu()}else if(d.a=='tips'){S.noTips=S.noTips?0:1;save();menu()}else if(b.dataset.a=='burnw'){S.noBurnWarn=S.noBurnWarn?0:1;save();menu()}
  else if(d.a=='wipe')sheet(`<h2>Start over?</h2><p>This erases your creature, nests and stores. It can't be undone from this menu.</p><div class="row"><button class="go" data-a="keep">Keep playing</button></div><button class="tiny" data-a="reset">Yes, erase and start over</button>`);else if(d.a=='keep')menu();else if(d.a=='reset'){S=fresh();if(CL.ready)S.linked=1;started=false;enter();close();toast('A new line begins.')}};
 $('#sheet').onclick=e=>{if(e.target.id=='sheet'&&!$('#sheet').dataset.locked)close()};
