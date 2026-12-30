@@ -3839,7 +3839,7 @@ function organic(q,l,pts,col,th){const n=pts.length,whip=l.d=='whip',e=l.ext??1,
 /* a paddle is an oar: a thin stalk opening into a flat ribbed blade */
 /* rips, in the order they happen: [start u,v] on or past the rim, [end u,v], half width, all in blade sizes */
 const TEARS=[[1.2,.3,.42,.14,.16],[.3,-.95,.34,-.2,.14],[.95,-.62,.5,-.26,.13],[.42,.95,.2,.34,.15],[1.2,-.1,.12,-.06,.15],[.95,.66,.56,.34,.13],[-.05,-.85,.04,-.24,.13],[1.2,-.4,.62,-.02,.15]];
-function fan(q,l,pts,col,th){const n=pts.length,e=pts[n-1],o=n>1?pts[n-2]:[e[0]-cos(P.a+l.a)*SP,e[1]-sin(P.a+l.a)*SP],a=atan2(e[1]-o[1],e[0]-o[0]),z=l.d=='paddle'&&!ws?sin((l.ph||0)-n*.6+l.a*2)*clamp(.3+.7*(l.fv||0),0,1):0,/* z: how far the blade has tipped toward you (+) or away (-) */wide=1+.34*z,deep=(1-.45*z*z)*(1+.12*z),c=cos(a),s=sin(a),R=(l.d=='paddle'?min(42,13+n*2.3):15+min(8,n*.7))*th,
+function fan(q,l,pts,col,th){const n=pts.length,e=pts[n-1],o=n>1?pts[n-2]:[e[0]-cos(P.a+l.a)*SP,e[1]-sin(P.a+l.a)*SP],a=atan2(e[1]-o[1],e[0]-o[0]),z=l.d=='paddle'&&!ws?sin((l.ph||0)-n*.6+l.a*2)*clamp(.3+.7*(l.fv||0),0,1)*.6:0,/* z: how far the blade has tipped toward you (+) or away (-) */wide=1+.34*z,deep=(1-.45*z*z)*(1+.12*z),c=cos(a),s=sin(a),R=(l.d=='paddle'?min(42,13+n*2.3):15+min(8,n*.7))*th,
  at=(u,v)=>[e[0]+u*deep*c-v*wide*s,e[1]+u*deep*s+v*wide*c],root=[pts[0][0]-c*SP*.7,pts[0][1]-s*SP*.7];
  const line=(list,w,fill)=>{q.strokeStyle=fill;q.lineWidth=w;q.lineCap=q.lineJoin='round';q.beginPath();list.forEach((p,i)=>q[i?'lineTo':'moveTo'](...p));q.stroke()};
  const blade=()=>{q.beginPath();q.moveTo(...at(-10,0));q.quadraticCurveTo(...at(-4,-R*.85),...at(R*.75,-R*.7));q.quadraticCurveTo(...at(R*1.15,0),...at(R*.75,R*.7));q.quadraticCurveTo(...at(-4,R*.85),...at(-10,0));q.closePath()};
