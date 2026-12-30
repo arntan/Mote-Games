@@ -2146,11 +2146,16 @@ function frenzy(c,K,k=1){const{dt,dP,to,turn,go,bite}=K;c.st='hunt';c.snap=(c.sn
  if(bite()){c.snap=.28;c.off=.7;c.side||=1;c.bt=0;pop(P.x,P.y,7,RED,130)}}
 /* jaws that gape while it hunts and chomp as it comes */
 const gape=c=>c.gp??(c.snap>0?.03:c.st=='hunt'?(c.burst?.3+.65*abs(sin(c.t*14)):.95):.2);
-function fishJaws(c,q,x,y,len,h,up,low){const{t,l}=q,o=gape(c),ux=x+len,uy=y-o*h*.75,lx_=x+len*.88,ly_=y+o*h;
- t([[x,y-h*.1],[ux,uy],[lx_,ly_],[x,y+h*.2]],'#8f1030');
- t([[x-h*.3,y-h*.8],[ux,uy-h*.1],[ux-h*.1,uy+h*.14],[x,y]],up);t([[x,y],[lx_,ly_-h*.1],[lx_-h*.15,ly_+h*.16],[x-h*.3,y+h*.7]],low);
- l([[x-h*.3,y-h*.8],[ux,uy-h*.1],[x,y],[lx_,ly_-h*.1],[x-h*.3,y+h*.7]],INK,2.5);
- for(let i=0;i<5;i++){const u=.28+i*.16,big=i==3?1.5:1,X=x+len*u,Y=y+(uy-y)*u+h*.02;t([[X-len*.055,Y],[X+len*.01,Y+h*.38*big],[X+len*.06,Y-h*.03]],'#fff');const X2=x+(lx_-x)*(u+.06),Y2=y+(ly_-h*.1-y)*(u+.06);t([[X2-len*.055,Y2],[X2,Y2-h*.34*big],[X2+len*.055,Y2+h*.03]],'#fff')}}
+/* two solid jaws on one hinge, rounded at the snout. Every tooth stays inside the mouth, and they mesh when it shuts */
+function fishJaws(c,q,x,y,len,h,up,low){const{t,l}=q,o=gape(c),au=Math.atan2(o*h*.62,len),al=Math.atan2(o*h*.95,len*.9);
+ const hinge=(a,u,v)=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a)],U=(u,v)=>hinge(-au,u,v),L_=(u,v)=>hinge(al,u,v),w=max(1,h*.075);
+ const jaw=(at,pts,col)=>{const p=pts.map(([u,v])=>at(u,v));t(p,col);l([...p,p[0]],INK,w)};
+ if(o>.08)t([[x-h*.1,y],U(len*.96,0),L_(len*.84,0)],'#8f1030');
+ jaw(L_,[[-h*.25,h*.05],[len*.86,0],[len*.9,h*.12],[len*.8,h*.3],[len*.45,h*.52],[0,h*.62],[-h*.3,h*.5]],low);
+ jaw(U,[[-h*.25,-h*.05],[len*.98,0],[len*1.02,-h*.13],[len*.9,-h*.3],[len*.5,-h*.56],[0,-h*.74],[-h*.3,-h*.62]],up);
+ /* teeth: short enough that a shut mouth is a neat zigzag, never spikes hanging off the face */
+ const tooth_=(at,u,d,k)=>{const wd=len*.055,p=[at(u-wd,0),at(u,d*h*(k?.27:.19)),at(u+wd,0)];t(p,'#fff');l(p,INK,max(1,w*.4))};
+ for(let i=0;i<4;i++){tooth_(L_,len*(.37+i*.14),-1,i==3);tooth_(U,len*(.44+i*.145),1,i==3)}}
 const scowl=(c,q,u,v,R)=>{if(c.st=='hunt'){q.d(u,v,R*.2,RED);q.d(u+R*.05,v,R*.08,'#fff')}q.l([[u-R*.45,v-R*.5],[u+R*.4,v-R*.12]],INK,max(2.5,R*.18))};
 const BEAT=['g','h','e'];
 function lvPatrol(c,dt,turn,go,to){c.st='wander';c.beat??=0;const R_=BEAT.map(k=>LR[k]).filter(offNest),q=R_[c.beat%R_.length],tx=lx(q[0]),ty=ly(q[1]),[x,y]=lvWay(c,tx,ty);if(c.dodge>time){turn(c.da,5)}else turn(to(x,y),3);go(c.v);
