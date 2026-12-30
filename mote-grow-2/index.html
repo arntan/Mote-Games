@@ -784,12 +784,12 @@ function limbPts(l,x,y,a,owner,sway){
  const soft=l.d=='tentacle'||l.d=='whip',blockers=soft&&sway?solidFor(l):[];const pts=l.s.map((h,i)=>{if(sway){tw+=sin(time*(l.d=='paddle'?5:soft?.8:1.3)-i*.6+l.a*2)*(l.d=='plate'?.015:l.d=='paddle'?.09:soft?.022:isArm(l)?.02+.02*(l.sw||0):.05)}
  /* swimming: front limbs reach ahead like a dive, the rest stream back; further out bends more */
  let bend=0;if(sway&&l.sw>.01){const k=isArm(l)?.9:soft?.95:l.d=='paddle'?.22:0;if(k){const P_=poseOf(l);if(P_!='c'){const ahead=P_?P_=='f':cos(l.a)>.25,goal=ahead?Math.sign(sin(l.a))*.14:Math.PI-Math.sign(sin(l.a))*.22;bend=norm(goal-h)*k*l.sw*Math.pow((i+1)/l.s.length,.75)*(1-min(1,abs(l.aim||0)));if(isArm(l))bend+=Math.sign(sin(l.a))*.42*l.sw*sin(Math.PI*(i+1)/l.s.length)*(1-min(1,abs(l.aim||0)))}}}
- const out_=sway&&l.rest?.08:soft&&sway?l.ext??1:1,q=a+h+(tw+bend+(sway&&isArm(l)?(l.lag||0)*(i+1)/l.s.length*.6:0))*(soft?out_*out_*.5:1)+(l.aim||0)*min(1,(i+1)/3)*out_+poseOff(l)*min(1,(i+1)/3)+(soft&&sway?crack(l,i):0)+(soft?(1-out_)*5*Math.pow((i+1)/l.s.length,1.5)*curlDir(l):(1-out_)*(i+.5)*(sin(l.a)<0?-.85:.85));const seg=sway&&l.rest?SP*.42:l.d=='paddle'?SP*2/max(2,l.s.length):l.d=='tentacle'||l.d=='whip'?SP*(.34+.66*(sway?l.ext??1:1)):SP;const ox=px,oy=py;px+=cos(q)*seg;py+=sin(q)*seg;if(owner!=null)[px,py]=side(px,py,owner,3);
+ const out_=sway&&l.rest?.08:soft&&sway?l.ext??1:1,q=a+h+(tw+bend+(sway&&isArm(l)?(l.lag||0)*(i+1)/l.s.length*.6:0))*(soft?out_*out_*.5:1)+(sway&&l.wp?whipAng(l,i):(l.aim||0))*min(1,(i+1)/3)*out_+poseOff(l)*min(1,(i+1)/3)+(soft&&sway?crack(l,i):0)+(soft?(1-out_)*5*Math.pow((i+1)/l.s.length,1.5)*curlDir(l):(1-out_)*(i+.5)*(sin(l.a)<0?-.85:.85));const seg=sway&&l.rest?SP*.42:l.d=='paddle'?SP*2/max(2,l.s.length):l.d=='tentacle'||l.d=='whip'?SP*(.34+.66*(sway?l.ext??1:1)):SP;const ox=px,oy=py;px+=cos(q)*seg;py+=sin(q)*seg;if(owner!=null)[px,py]=side(px,py,owner,3);
  if(soft&&sway&&!ws&&!dc&&blockers.length){const blocked=(X,Y)=>hypot(X-x,Y-y)>rad()+4&&blockers.some(b=>hypot(X-b[0],Y-b[1])<9);
   if(blocked(px,py)){const sgn=Math.sign(norm(atan2(oy-y,ox-x)-q))||1;for(let k=1;k<=18;k++){const r=q+sgn*k*.17,X=ox+cos(r)*seg,Y=oy+sin(r)*seg;if(!blocked(X,Y)){px=X;py=Y;break}}}}
  const hit=(x,y)=>earth(x,y+6)||earth(x+5,y)||earth(x-5,y);if(hit(px,py)){let free=null;const d=cos(q)>0?-1:1;for(let k=1;k<27&&!free;k++)for(const t of[d,-d]){const r=q+t*k*.12,X=ox+cos(r)*seg,Y=oy+sin(r)*seg;if(!hit(X,Y)){free=[X,Y];break}}[px,py]=free||[ox,oy]}return[px,py]});
  /* curling round: blend each segment's heading from how it sits to the path it is taking */
- if(sway&&!ws&&!l.rest&&l.d=='tentacle'&&l.pb>0&&l.path){const k=soften(l.pb),r=rAt(l.a)*.8;let ax=x+cos(a+l.a)*r,ay=y+sin(a+l.a)*r,bx=ax,by=ay;return pts.map((p,i)=>{const was=atan2(p[1]-ay,p[0]-ax),len=hypot(p[0]-ax,p[1]-ay);[ax,ay]=p;const q=was+norm(a+(l.path[i]??l.path[l.path.length-1])+crack(l,i)*.4-was)*k;bx+=cos(q)*len;by+=sin(q)*len;if(owner!=null)[bx,by]=side(bx,by,owner,3);return[bx,by]})}
+ if(sway&&!ws&&!l.rest&&!l.wp&&l.d=='tentacle'&&l.pb>0&&l.path){const k=soften(l.pb),r=rAt(l.a)*.8;let ax=x+cos(a+l.a)*r,ay=y+sin(a+l.a)*r,bx=ax,by=ay;return pts.map((p,i)=>{const was=atan2(p[1]-ay,p[0]-ax),len=hypot(p[0]-ax,p[1]-ay);[ax,ay]=p;const q=was+norm(a+(l.path[i]??l.path[l.path.length-1])+crack(l,i)*.4-was)*k;bx+=cos(q)*len;by+=sin(q)*len;if(owner!=null)[bx,by]=side(bx,by,owner,3);return[bx,by]})}
  return pts}
 function propSpikes(){let moved=false;for(const l of S.limbs){if(l.d!='thorn'||l.rest||l.on||!l.w||l.w.length<2)continue;const e=l.w[l.w.length-1],o=l.w[0],q=atan2(e[1]-o[1],e[0]-o[0]);
   const pts=[...l.w,[e[0]+cos(q)*10,e[1]+sin(q)*10]];let k=0;while(k<30&&pts.some(p=>earth(p[0]-cos(q)*k,p[1]-sin(q)*k+2)))k++;
@@ -802,6 +802,66 @@ function solidFor(l){const out=[],me=S.limbs.indexOf(l);S.limbs.forEach((o,j)=>{
 const LASH=1.2,soften=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 function crack(l,i){if(!(l.lash>0))return 0;const t=LASH-l.lash-i*.05;if(t<=0)return 0;const w=l.lashSide||1;
  return w*(-.8*soften(t/.4)+1.4*soften((t-.4)/.3)-.6*soften((t-.7)/.45))}
+/* ---------- The tentacle whip: wind up, gather speed, strike. Damage comes from how fast the two things meet ---------- */
+const AGGRO=['hunt','charge','wind','stalk'],MOODS={careful:'Careful',neutral:'Neutral',aggressive:'Aggressive'},moodOf=l=>l.mood||'neutral';
+const tSpikes=l=>l.id?S.limbs.filter(q=>q.on===l.id&&q.d=='thorn'&&!q.rest&&healthy(q)):[];
+/* heavier winds up slower and lands harder */
+const whipWt=l=>clamp((healthy(l)/9)*(1+.1*(l.t||0))+.12*tSpikes(l).length,.6,2);
+const known=c=>!!S.known?.[c.k];
+/* the hardest thing this tentacle can bring to it */
+const leadHard=l=>max(hardness(l),0,...tSpikes(l).map(hardness));
+const canDent=(l,c)=>!known(c)||hideMult(leadHard(l),mobH(c))>0;
+function learn(c,L){if(!S||S.known?.[c.k])return;(S.known??={})[c.k]=1;const H=mobH(c),m=hideMult(L,H);if(m<=0)toast(`${BEAST[c.k].n}: too hard. Hide ${H}, yours ${L}.`);else if(m<1)toast(`${BEAST[c.k].n}: hard. Your hits do ${round(m*100)}%.`)}
+/* what a swing would take back: only from things already known to be harder than what leads */
+const selfGuess=(l,c)=>known(c)?max(0,mobH(c)-leadHard(l))*2*whipWt(l):0;
+const faceAng=(l,c)=>{const r=rAt(l.a)*.8;return norm(atan2(c.y-P.y-sin(P.a+l.a)*r,c.x-P.x-cos(P.a+l.a)*r)-P.a-face(l))};
+const inSwing=(l,c)=>!c.gone&&!c.hide&&canDent(l,c)&&abs(faceAng(l,c))<=2.45&&inArc(l,c.x,c.y,c.R);
+/* is it worth it? counts the target and anything known to be hard in the way */
+function willing(l,c,from){const mood=moodOf(l);if(mood=='aggressive')return true;const b=faceAng(l,c),a=from??b-(b<0?-1:1)*1.2,lo=min(a,b)-.15,hi=max(a,b)+.15,far=dist(P.x,P.y,c.x,c.y);
+ let cost=selfGuess(l,c);for(const o of crit){if(o===c||o.gone||o.hide||!known(o))continue;const q=faceAng(l,o);if(q>lo&&q<hi&&dist(P.x,P.y,o.x,o.y)<far+o.R)cost+=selfGuess(l,o)}
+ if(cost<=0)return true;if(mood=='neutral')return cost<=segHp(l)*.35;
+ /* careful, but now and then it misjudges */
+ if(!c.dare||time-c.dare.at>3)c.dare={at:time,v:random()<.08};return c.dare.v}
+function pickFoe(l,last,from){const list=crit.filter(c=>inSwing(l,c)&&willing(l,c,from));if(!list.length)return null;
+ const ag=list.filter(c=>AGGRO.includes(c.st)),pool=ag.length?ag:list,near=c=>dist(P.x,P.y,c.x,c.y)-c.R;
+ if(!l.focus&&last){const others=pool.filter(c=>c!==last).concat(pool.length<2?list.filter(c=>c!==last&&!pool.includes(c)):[]);
+  if(others.length){const a=last.gone?from??0:faceAng(l,last);return others.reduce((m,c)=>abs(faceAng(l,c)-a)>abs(faceAng(l,m)-a)?c:m)}}
+ return pool.reduce((m,c)=>near(c)<near(m)?c:m)}
+/* which side the spikes stick out, so that side leads */
+function spikeSide(l){for(const q of tSpikes(l)){if(!q.w||q.w.length<2||!l.w)continue;const a=q.w[0],b=q.w[q.w.length-1];let k=0,bd=1e9;l.w.forEach((w,i)=>{const d=dist(w[0],w[1],a[0],a[1]);if(d<bd){bd=d;k=i}});const o=l.w[max(0,k-1)],h=l.w[k],x=(h[0]-o[0])*(b[1]-a[1])-(h[1]-o[1])*(b[0]-a[0]);if(abs(x)>1)return Math.sign(x)}return 0}
+function swingAt(l,W,c){const d=faceAng(l,c),cur=W.ang;let dir=abs(d-cur)>.15?Math.sign(d-cur):(d>0?1:-1);
+ /* only spikes can mark it: swing so they arrive first */
+ if(known(c)&&hideMult(hardness(l),mobH(c))<=0){const sd=spikeSide(l);if(sd)dir=sd}
+ W.foe=c;W.dir=dir;W.end=clamp(d+dir*.75,-2.2,2.2);W.vel=0;W.id=(W.id||0)+1;
+ /* already drawn back far enough: the last swing was the wind-up */
+ if((d-cur)*dir>.7){W.ph='strike';note(520,.08,.04,'square',140)}else{W.ph='wind';W.from=cur;W.back=clamp(d-dir*1.3,-2.2,2.2);W.t=0}}
+function whipTick(l,dt){let W=l.wp;const busy=l.rest||resting(l)||holds.get(l)?.some(Boolean)||carry.get(l)||dead||dc;
+ if(busy){l.wp=null;return null}if(dt<=0)return W?.foe||null;const wt=whipWt(l);
+ if(!W){const c=pickFoe(l,null);if(!c){l.foe=null;return null}l.foe=c;if((l.ext??0)<.6)return c;W=l.wp={ang:l.aim||0,hist:[],foe:c,id:0};swingAt(l,W,c)}
+ const c=W.foe,lost=!c||c.gone||!inSwing(l,c)||(W.wasAg&&!AGGRO.includes(c.st)&&c.st!='daze');
+ if(c&&AGGRO.includes(c.st))W.wasAg=true;
+ if(W.ph=='wind'){if(lost){W.ph='rest';W.t=.05;W.foe=null}else{W.t+=dt;const T_=.2*wt,k=soften(W.t/T_);W.ang=W.from+(W.back-W.from)*k;if(W.t>=T_){W.ph='strike';W.vel=0;W.end=clamp(faceAng(l,c)+W.dir*.75,-2.2,2.2);note(520,.08,.04,'square',140)}}}
+ else if(W.ph=='strike'){W.vel=min(15/sqrt(wt),W.vel+70/wt*dt);W.ang+=W.dir*W.vel*dt;
+  if((W.ang-W.end)*W.dir>=0||abs(W.ang)>=2.2){W.ang=clamp(W.ang,-2.2,2.2);W.ph='rest';W.t=.22*wt;
+   if(!l.focus){const n=pickFoe(l,c,W.ang);if(n&&n!==c){W.wasAg=false;l.foe=n;swingAt(l,W,n)}}}}
+ else{W.t-=dt;if(W.t<=0){const keep=l.focus&&c&&!lost&&willing(l,c);const n=keep?c:pickFoe(l,l.focus?null:c,W.ang);if(!n){l.wp=null;l.foe=null;l.aim=W.ang;return null}if(n!==c)W.wasAg=false;l.foe=n;swingAt(l,W,n)}}
+ W.hist.push([time,W.ang]);while(W.hist.length>2&&W.hist[0][0]<time-.5)W.hist.shift();return W.foe}
+/* the root moves first and the tip follows, later the heavier it is */
+function whipAng(l,i){const H=l.wp.hist,at=time-i*.011*whipWt(l);for(let k=H.length-1;k>=0;k--)if(H[k][0]<=at)return H[k][1];return H.length?H[0][1]:l.wp.ang}
+const closingOn=(c,w,o,hit)=>{const dt=P.ldt||.016,d=dist(w[0],w[1],hit[0],hit[1])||1,vx=(o?(w[0]-o[0])/dt:P.vx)-(c.vx||0),vy=(o?(w[1]-o[1])/dt:P.vy)-(c.vy||0);return(vx*(hit[0]-w[0])+vy*(hit[1]-w[1]))/d};
+/* hitting something harder than what hit it costs that limb */
+function selfHit(c,l,i,L,closing,wt){const gap=mobH(c)-L;if(gap<=0)return;bnLog(`${BEAST[c.k].n}'s hide is hurting your ${l.d=='thorn'?'spike':'tentacle'}`);biteLimb(l,i,gap*2*clamp(closing/400,.3,2)*wt,BEAST[c.k].n,false,true)}
+function whipHit(c,l,n,spots){const W=l.wp;if(W?.ph=='wind'&&c===W.foe)return;const key=W?W.id:0,seen=key&&(c['wp'+n]===key);if(seen||(c['l'+n]||0)>time)return;
+ for(let i=healthy(l)-1;i>=0;i--){const o=l.pw?.[i],sw=swept(o,l.w[i],spots);if(!sw)continue;const[w,hit]=sw,closing=closingOn(c,l.w[i],o,hit);
+  /* resting against it does nothing */
+  if(closing<110)continue;
+  c['l'+n]=time+(key?.15:.6);if(key)c['wp'+n]=key;const wt=whipWt(l),L=hardness(l),mul=clamp((closing-60)/260,.4,2.5),main=!key||c===W.foe,m=hideMult(L,mobH(c));
+  learn(c,leadHard(l));resist(c);hurt(c,power(l)*mul*(.7+.3*wt)*(main?1:.35),w[0],w[1],true,L);
+  if(!main&&!BEAST[c.k].big){c.kx=(c.kx||0)+(hit[0]-w[0])*9;c.ky=(c.ky||0)+(hit[1]-w[1])*9}
+  if(m>0){const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')&&!HARD[c.k]){c.venom=4;c.vd=5*mult(l)}if(A.includes('hook'))c.slow=1.5;if(star(l))c.slow=max(c.slow||0,.9);if(mul>1)pop(w[0],w[1],4,'#fff',90)}
+  /* too hard for everything it carries: the swing stops dead. Harder: it loses speed */
+  if(key&&mobH(c)>L){if(hideMult(leadHard(l),mobH(c))<=0){W.vel=0;W.ph='rest';W.t=.3*wt}else W.vel*=.55}
+  selfHit(c,l,i,L,closing,wt);return}}
 const POSE={f:.45,c:1.571,r:2.69},poseOf=l=>l.on?'':l.d=='tentacle'||l.d=='whip'?l.pose||'f':isArm(l)?(l.pose=='c'?'':l.pose||''):'';
 const curlDir=l=>(sin(l.a)<0?-1:1)*(poseOf(l)=='r'?1:-1);
 const poseOff=l=>{const p=poseOf(l);return p?norm((sin(l.a)<0?-1:1)*POSE[p]-l.s[0]):0},face=l=>l.s[0]+poseOff(l);
@@ -880,28 +940,27 @@ function moveLimbs(dt){orphans();
  S.limbs.sort((a,b)=>!!a.on-!!b.on);for(const l of S.limbs)if(l.on)l.a=hostOf(l).a;for(const l of S.limbs){let aim=0;
   if(l.d=='tentacle'||l.d=='whip'){const full=max(1,healthy(l)*SP),tip_=S.limbs.some(t=>t.on&&t.on==l.id),hunts=true;let far=0;
    if(l.d=='tentacle')for(const f of food){const d=dist(P.x,P.y,f.x,f.y)-rad();if(d<full+30&&edible(f)&&inArc(l,f.x,f.y)&&(!far||d<far))far=max(1,d)}
-   if(hunts&&crit.some(c=>l.d=='tentacle'?inArc(l,c.x,c.y,c.R):dist(P.x,P.y,c.x,c.y)-rad()<full+c.R+30))far=full;
+   if(hunts&&crit.some(c=>l.d=='tentacle'?c===l.foe:dist(P.x,P.y,c.x,c.y)-rad()<full+c.R+30))far=full;
    if(far){l.until=time+.5;l.far=clamp(far/full,.2,1)}const goal=ws||dc?1:(l.until||0)>time?l.far??1:0,e=l.ext??0;l.ext=ws||dc?1:clamp(goal,e-dt*1.2,e+dt*1.6)}if(isArm(l)&&!ws&&healthy(l)>1){const reach=healthy(l)*SP+rad()+50;let b,bd=reach;if(l.ad?.includes('mouth')||feeds(l))for(const f of food){const d=dist(P.x,P.y,f.x,f.y);if(d<bd&&d>rad()*2&&edible(f)&&inArc(l,f.x,f.y)){bd=d;b=f}}if(!b&&l.ad?.includes('pincer'))for(const c of crit){const d=dist(P.x,P.y,c.x,c.y)-c.R;if(d<bd&&inArc(l,c.x,c.y,c.R)){bd=d;b=c}}if(b)aim=armAim(l,b.x,b.y);const t=aimAt.get(l);if(t&&!t.gone)aim=clamp(norm(atan2(t.y-P.y,t.x-P.x)-P.a-l.s[0]),-.7,.7)}
   if(l.d=='meat'&&!ws&&!dc&&dt>0){l.wcd=max(0,(l.wcd||0)-dt);l.wh=max(0,(l.wh||0)-dt);if(!l.rest&&!resting(l)&&healthy(l)>1&&!dead){const reach=healthy(l)*SP+rad()+18;let b,bd=reach;for(const c of crit){const d=dist(P.x,P.y,c.x,c.y)-c.R;if(d<bd&&!c.gone&&inArc(l,c.x,c.y,c.R)){bd=d;b=c}}if(b){const t=armAim(l,b.x,b.y);aim=t;if(l.wcd<=0){l.wcd=1.5;l.wh=WHACK;l.whd=Math.sign(t)||1;note(150,.12,.07,'sine',60)}}}}
   let tgt=null;
   if(l.d=='tentacle'&&!ws&&healthy(l)>1){let b,bd=1e9;for(const f of food){const d=dist(P.x,P.y,f.x,f.y);if(d<bd&&d>rad()*2&&edible(f)&&inArc(l,f.x,f.y)){bd=d;b=f}}if(b){aim=holdArc(l,reach2(l,b));tgt=b}}
-  if(l.d=='tentacle'&&!ws&&healthy(l)>1){let b,bd=1e9;for(const c of crit){const d=dist(P.x,P.y,c.x,c.y)-c.R;if(d<bd&&inArc(l,c.x,c.y,c.R)){bd=d;b=c}}l.lash=max(0,(l.lash||0)-dt);l.cd=max(0,(l.cd||0)-dt);
-   if(b){const want=reach2(l,b);aim=holdArc(l,want);tgt=b;if((want||l.pb>0)&&!l.rest&&!resting(l)&&!holds.get(l)?.length&&!carry.get(l)&&l.cd<=0&&(l.ext??0)>.6){l.lash=LASH;l.cd=2.2;l.lashSide=Math.sign(norm(atan2(b.y-P.y,b.x-P.x)-P.a-face(l)-(l.aim||0)))||(sin(l.a)<0?1:-1);note(520,.08,.04,'square',140)}}}
+  if(l.d=='tentacle'&&!ws&&healthy(l)>1){l.lash=0;const b=whipTick(l,dt);if(b){if(l.wp)tgt=null;else{aim=holdArc(l,reach2(l,b));tgt=b}}}else if(l.d=='tentacle'){l.wp=null;l.foe=null}
   l.sw=ws?0:(l.sw||0)+(clamp((hypot(P.vx,P.vy)-12)/110,0,1)-(l.sw||0))*min(1,dt*3.5);
   if(isArm(l)){l.lag=ws?0:clamp((l.lag||0)+norm((l.pa??P.a)-P.a),-1,1)*Math.exp(-dt*4);l.pa=P.a}
   /* when turning the whole thing would not get it there, it curls round to it instead */
   if(l.d=='tentacle'){let curl=false;if(tgt){const c=cos(P.a),s_=sin(P.a),x=(tgt.x-P.x)*c+(tgt.y-P.y)*s_,y=(tgt.y-P.y)*c-(tgt.x-P.x)*s_,r=rAt(l.a)*.8;
     if(abs(norm(atan2(y-sin(l.a)*r,x-cos(l.a)*r)-face(l)))>.7){const A=bendArc(l);if((l.pathT||0)<time){l.pathT=time+.25;l.path=pathTo(A,x,y)}curl=!!l.path;if(curl)aim=0}}
    l.pb=ws||dc||!l.path?0:clamp((l.pb||0)+(curl?dt*2.6:-dt*1.8),0,1);if(!l.pb&&!curl)l.path=null}
-  if(l.d=='tentacle'||l.d=='whip'){l.aim=(l.aim||0)+clamp((aim-(l.aim||0))*min(1,dt*2.5),-dt*.9,dt*.9);
+  if(l.d=='tentacle'||l.d=='whip'){l.aim=l.wp?l.wp.ang:(l.aim||0)+clamp((aim-(l.aim||0))*min(1,dt*2.5),-dt*.9,dt*.9);
    /* soft limbs trail behind a turn instead of snapping round with the body */
    l.lag=ws?0:clamp((l.lag||0)+norm((l.pa??P.a)-P.a),-1.3,1.3)*Math.exp(-dt*4);l.pa=P.a}else l.aim=(l.aim||0)+(aim-(l.aim||0))*min(1,dt*4);l.fl=max(0,(l.fl||0)-dt);if(dt>0){l.pw=l.w;P.ldt=dt}l.w=limbPts(l,P.x,P.y,P.a,ws?null:nestAt(P.x,P.y),true);const busy_=carry.get(l);if(busy_){l.w=toMouth(l,l.w);l.until=time+.5;l.far=1;l.ease=time+1}if((l.d=='tentacle'||l.d=='whip'||(l.ease||0)>time)&&!l.on&&!ws&&!dc&&dt>0)flow(l,dt);else l.rel=null;if((P.tube||P.ride?.lay||P.entering?.t>.5)&&!ws&&!l.on&&l.w?.length)l.w=trailing(l)}}
 /* slack: the shape eases over in the body's own frame; turning leaves it behind, more the further out */
-function flow(l,dt){const n=l.w.length,soft=l.d=='tentacle'||l.d=='whip',busy=l.lash>0||carry.get(l),r=rAt(l.a)*.8,old=l.rel,turn=old&&old.length==n?norm(P.a-l.fa):0;
+function flow(l,dt){const n=l.w.length,soft=l.d=='tentacle'||l.d=='whip',busy=l.lash>0||carry.get(l),whip=!!l.wp,r=rAt(l.a)*.8,old=l.rel,turn=old&&old.length==n?norm(P.a-l.fa):0;
  let px=P.x+cos(P.a+l.a)*r,py=P.y+sin(P.a+l.a)*r,x=px,y=py;const now=[],lag=[];
  l.w=l.w.map((p,i)=>{const u=(i+1)/n,len=hypot(p[0]-px,p[1]-py),want=norm(atan2(p[1]-py,p[0]-px)-P.a);px=p[0];py=p[1];
-  const a=old&&old.length==n?old[i]+norm(want-old[i])*(1-Math.exp(-dt*(busy?9:soft?6:10))):want;
-  const g=old&&old.length==n&&soft?clamp((l.sag[i]||0)+turn,-.25-1.9*u,.25+1.9*u)*Math.exp(-dt*(busy?7:5-3.4*u)):0;
+  const a=old&&old.length==n&&!whip?old[i]+norm(want-old[i])*(1-Math.exp(-dt*(busy?9:soft?6:10))):want;
+  const g=old&&old.length==n&&soft&&!whip?clamp((l.sag[i]||0)+turn,-.25-1.9*u,.25+1.9*u)*Math.exp(-dt*(busy?7:5-3.4*u)):0;
   now.push(a);lag.push(g);x+=cos(P.a+a-g)*len;y+=sin(P.a+a-g)*len;return[x,y]});
  l.rel=now;l.sag=lag;l.fa=P.a}
 /* A bite bruises a section first. Biting a bruised section, or a huge bite, takes it for good. */
@@ -911,7 +970,7 @@ const adHard=(l,j)=>(l.ad[j]=='pincer'?2:1)+(l.ah?.[j]||0),hardAd=k=>k=='pincer'
 const adHdCost=(l,j)=>{const n=1.6**(l.ah?.[j]||0);return hardAd(l.ad[j])?{c:round(15*n)}:{p:round(30*n)}};
 /* a tougher appendage also shields the stretch of arm it sits on */
 function guard(l,i){let m=soak(hardness(l));(l.ad||[]).forEach((k,j)=>{if(l.ah?.[j]&&abs(i-round(atOf(l,j)*(l.s.length-1)))<=1)m*=1-min(.6,.12*l.ah[j])});return m}
-function biteLimb(l,i,dmg,who,sever){dmg*=guard(l,i);bnLog(`${who} hit your ${l.d=='thorn'?'spike':'limb'}: ${max(1,round(dmg))}`);if(pieced(l))return pieceHit(l,i,dmg,who);l.fl=.25;if(!['thorn','shell','plate'].includes(l.d)){hitHp(dmg*.05);if(S.hp<=0)die()}
+function biteLimb(l,i,dmg,who,sever,own){dmg*=guard(l,i);if(!own)bnLog(`${who} hit your ${l.d=='thorn'?'spike':'limb'}: ${max(1,round(dmg))}`);if(pieced(l))return pieceHit(l,i,dmg,who);l.fl=.25;if(!['thorn','shell','plate'].includes(l.d)){hitHp(dmg*.05);if(S.hp<=0)die()}
  if(l.d=='thorn'){l.wr=l.wr||[];i=max(0,min(i,l.s.length-1));l.wr[i]=(l.wr[i]||0)+dmg/SPIKEDUR;note(120,.08,.05,'square',80);flash(dmg*.4);if(sever||l.wr[i]>=wearMax(l))snapAt(l,i,who);return}if(l.d=='plate'&&star(l))dmg*=.6;const h=healthy(l);
  if(sever&&!l.t&&i<l.s.length)return lose(l,max(0,i),who);
  if(i>=h)return lose(l,i,who);
@@ -1111,7 +1170,7 @@ function impact(x,y,d,c='#fff'){if(!(d>0))return;const o=floats.find(f=>f.dmg&&f
 function hurt(c,d,x,y,breaks,L){if(c.gone)return;d*=1+tr('dmg');const say=s=>{bnLog(`${BEAST[c.k].n}: ${s}`);if((c.said||0)<time){c.said=time+.9;float(c.x,c.y-c.R-14,s)}},at=x!=null;
  if(c.hide)return;if(c.k=='mheart'&&c.shut)return say('Shut tight: break its heads');if(c.clamp&&breaks!='slam'){if(!breaks||hardest()<3)return say('Clamped: needs crushers 3');d*=.5}if(c.cloak>0)return say('Cloaked');
  /* L is the hardness of what hit it; a slam against something needs none */
- if(L==null){if(HARD[c.k]&&!breaks)return say('Too hard')}else{const H=mobH(c),m=hideMult(L,H);if(!(m>0))return say(`Too hard: hide ${H}, yours ${L}`);if(m<1&&(c.said||0)<time){c.said=time+3;float(c.x,c.y-c.R-44,`Hide ${H}, yours ${L}: ${round(m*100)}%`,'#d8cf8e')}if(m!=1)bnLog(`Hide ${H} vs your ${L}: ${round(m*100)}% damage`);d*=m}
+ if(L!=null)learn(c,L);if(L==null){if(HARD[c.k]&&!breaks)return say('Too hard')}else{const H=mobH(c),m=hideMult(L,H);if(!(m>0))return say(`Too hard: hide ${H}, yours ${L}`);if(m<1&&(c.said||0)<time){c.said=time+3;float(c.x,c.y-c.R-44,`Hide ${H}, yours ${L}: ${round(m*100)}%`,'#d8cf8e')}if(m!=1)bnLog(`Hide ${H} vs your ${L}: ${round(m*100)}% damage`);d*=m}
  if(c.k=='ram'&&at){if(c.st=='daze')d*=2.5;else if(abs(norm(atan2(y-c.y,x-c.x)-c.a))<1.35)return say('Blocked')}
  if(c.k=='urchin'&&at){if(c.st=='spiny')return say('Too spiny');d*=1.6}
  if(c.k=='crab'&&breaks!='slam'){let b,bd=18*c.sc;if(at)for(const m of c.arms)for(const p of m.p){const z=dist(x,y,p[0],p[1]);if(z<bd){bd=z;b=m}}
@@ -1466,7 +1525,7 @@ function spikeHit(c,l,n,spots){const last=healthy(l)-1;for(let i=last;i>=0;i--){
   if(!mul||(c['l'+n]||0)>time)return;c['l'+n]=time+.45;
   resist(c);
   const k=max(0,closing)*(heavy?.15:hard?.8:1.3);c.kx=nx*k;c.ky=ny*k;
-  hurt(c,power(l)*mul*spikeHeft(l),w[0],w[1],true,hardness(l));pop(w[0],w[1],4+round(mul*2),hard?'#ffe9a8':'#fff',100);note(hard?520:200,.1,.06,hard?'square':'sine',hard?300:90);if(mul>1.6)shake=max(shake,.15);
+  learn(c,hardness(l));hurt(c,power(l)*mul*spikeHeft(l),w[0],w[1],true,hardness(l));if(l.on&&hostOf(l)?.d=='tentacle')selfHit(c,l,i,hardness(l),closing,1);pop(w[0],w[1],4+round(mul*2),hard?'#ffe9a8':'#fff',100);note(hard?520:200,.1,.06,hard?'square':'sine',hard?300:90);if(mul>1.6)shake=max(shake,.15);
   if(pierce>=blunt){const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')){c.venom=4;c.vd=5*mult(l)}if(A.includes('hook'))c.slow=1.5}
   l.wr=l.wr||[];l.wr[i]=(l.wr[i]||0)+mul*(pierce>=blunt?1:4)*(hard?3:big?2:.6)*soak(hardness(l))/SPIKEDUR;if(l.wr[i]>=wearMax(l))snapAt(l,i,'The blow');return}}
 function snapAt(l,i,who){const all=i<2;if(l.id)for(const o of[...(S.plan||[])])if((o.job.ids||[o.job.id]).includes(l.id))cancelBroken(o);l.sk=[];lose(l,all?0:i,who);if(!all){l.ad=[];l.al=[];l.ah=[];l.wr.length=i}toast(all?'Your spike broke off at the base.':'Your spike broke where it was struck.')}
@@ -1680,7 +1739,7 @@ function expel(c){const i=nestAt(c.x,c.y,c.R*.5);if(i<0||c.gone)return;const n=S
  const o=nestBounds(n),a=atan2(c.y-o.cy,c.x-o.cx);for(let k=0;k<90&&nestAt(c.x,c.y,c.R+12)==i;k++){c.x+=cos(a)*12;c.y+=sin(a)*12}
  if(c.y>floorY(c.x)||c.y<0)c.gone=true}
 function fight(c){if(c.gone||c.hide||dead||sheltered())return;const spots=c.k=='crab'?c.arms.flatMap(m=>m.p.map(p=>[p[0],p[1],8*c.sc])):[];spots.push([c.x,c.y,c.R]);
- S.limbs.forEach((l,n)=>{if(!l.w||l.bud||resting(l))return;if(l.d=='thorn')return spikeHit(c,l,n,spots);if((c['l'+n]||0)>time)return;for(let i=healthy(l)-1,low=isArm(l)?endStart(l):0;i>=low;i--){const sw=swept(l.pw?.[i],l.w[i],spots);if(sw){const w=sw[0];c['l'+n]=time+.35;if(l.d!='paddle')resist(c);const cracking=l.d=='tentacle'&&l.lash>0&&l.lash<LASH-.4&&l.lash>LASH-.95;hurt(c,power(l)*(cracking?1.5:1)*heft(),w[0],w[1],true,hardness(l));if(cracking)pop(w[0],w[1],4,'#fff',90);const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')&&!HARD[c.k]){c.venom=4;c.vd=5*mult(l)}if(l.d=='blade'&&star(l)&&!HARD[c.k]){c.venom=3;c.vd=max(c.vd||0,4)}if(A.includes('hook'))c.slow=1.5;if(l.d=='tentacle'&&star(l))c.slow=.9;break}}});
+ S.limbs.forEach((l,n)=>{if(!l.w||l.bud||resting(l))return;if(l.d=='thorn')return spikeHit(c,l,n,spots);if(l.d=='tentacle')return whipHit(c,l,n,spots);if((c['l'+n]||0)>time)return;for(let i=healthy(l)-1,low=isArm(l)?endStart(l):0;i>=low;i--){const sw=swept(l.pw?.[i],l.w[i],spots);if(sw){const w=sw[0];c['l'+n]=time+.35;if(l.d!='paddle')resist(c);const cracking=l.d=='tentacle'&&l.lash>0&&l.lash<LASH-.4&&l.lash>LASH-.95;hurt(c,power(l)*(cracking?1.5:1)*heft(),w[0],w[1],true,hardness(l));if(cracking)pop(w[0],w[1],4,'#fff',90);const A=(l.ad||[]).slice(0,addSlots(l));if(A.includes('venom')&&!HARD[c.k]){c.venom=4;c.vd=5*mult(l)}if(l.d=='blade'&&star(l)&&!HARD[c.k]){c.venom=3;c.vd=max(c.vd||0,4)}if(A.includes('hook'))c.slow=1.5;if(l.d=='tentacle'&&star(l))c.slow=.9;break}}});
  const d=dist(c.x,c.y,P.x,P.y);if(S.mouth){const all=mouthPts(),mi=all.findIndex(M=>dist(c.x,c.y,M[0],M[1])<c.R+mouthR()+2*(M[4]||0)),M=all[mi],mm=mouthFor(mi,all);if(M&&(c.pt||0)<time){c.pt=time+.35;const soft=!(hideMult(tooth('h',mm),mobH(c))>0);if(soft&&(c.said||0)<time){c.said=time+1.2;float(M[0],M[1]-18,'Too hard!','#ffe278');note(900,.07,.06,'square',500);pop(M[0],M[1],4,'#ffe278',70)}if(!soft){hurt(c,heft()*biteDmg(mm)*(1+.4*(M[4]||0))*(1+.5*(shp().f-1))*(1+.15*bsize()),M[0],M[1],true,tooth('h',mm));pop(M[0],M[1],3,'#fff',80)}}}
  if(P.dash>0&&d<c.R+rad()&&(c.dt||0)<time){c.dt=time+.4;hurt(c,6*(1+.15*bsize()),P.x,P.y)}
  {
@@ -2672,10 +2731,11 @@ function benchOpen(){if(BN)return;close();save();const real=JSON.stringify(pack(
  const d=document.createElement('div');d.id='bench';d.innerHTML=`<div id="bn-info" role="status"></div><div id="bn-bar"><div><select id="bn-pick" aria-label="Creature">${Object.keys(BEAST).filter(k=>!['mhead','mheart'].includes(k)).map(k=>`<option value="${k}">${esc(BEAST[k].n)}</option>`).join('')}</select><button data-b="add">Add</button><button data-b="place">Tap to place</button></div>
   <div><button data-b="rate"></button><button data-b="step">Step</button><button data-b="still"></button></div>
   <div><button data-b="show"></button><button data-b="night"></button><button data-b="heal">Heal me</button></div>
+  <div><button data-b="mood"></button><button data-b="focus"></button></div>
   <div><button data-b="clear">Clear tank</button><button data-b="exit">Leave the bench</button></div></div>`;
  document.body.appendChild(d);$('#bn-pick').value='ram';d.querySelector('#bn-bar').onclick=e=>{const b=e.target.closest('button');if(b)benchDo(b.dataset.b)};benchLabels();benchAdd()}
-function benchLabels(){const t=(k,v)=>{$(`#bench [data-b="${k}"]`).textContent=v};t('rate',BN.rate==1?'Speed 1×':BN.rate?'Speed ¼×':'Frozen');t('still',BN.still?'Creatures still':'Creatures acting');t('show',['Lines off','Ranges only','All lines'][BN.show]);t('night',BN.night?'Night stats':'Day stats');t('place',BN.placing?'Now tap water':'Tap to place');$('#bench [data-b="step"]').disabled=!!BN.rate}
-function benchDo(a){if(a=='exit')return benchClose();if(a=='add')benchAdd();if(a=='place')BN.placing=!BN.placing;if(a=='rate')BN.rate=BN.rate==1?.25:BN.rate?0:1;if(a=='step'&&!BN.rate)tick(1/20);if(a=='still')BN.still=!BN.still;if(a=='show')BN.show=(BN.show+2)%3;
+function benchLabels(){const t=(k,v)=>{$(`#bench [data-b="${k}"]`).textContent=v};t('rate',BN.rate==1?'Speed 1×':BN.rate?'Speed ¼×':'Frozen');t('still',BN.still?'Creatures still':'Creatures acting');t('show',['Lines off','Ranges only','All lines'][BN.show]);t('night',BN.night?'Night stats':'Day stats');const T_=S.limbs.find(l=>l.d=='tentacle');t('mood',T_?`Attack: ${MOODS[moodOf(T_)]}`:'No tentacle');t('focus',T_?.focus?'Focus on':'Focus off');$('#bench [data-b="mood"]').disabled=$('#bench [data-b="focus"]').disabled=!T_;t('place',BN.placing?'Now tap water':'Tap to place');$('#bench [data-b="step"]').disabled=!!BN.rate}
+function benchDo(a){if(a=='exit')return benchClose();if(a=='add')benchAdd();if(a=='mood'||a=='focus'){const all=S.limbs.filter(l=>l.d=='tentacle'),K=Object.keys(MOODS),m=K[(K.indexOf(moodOf(all[0]))+1)%3],f=all[0].focus?0:1;for(const l of all){if(a=='mood')l.mood=m;else l.focus=f;l.wp=null}}if(a=='place')BN.placing=!BN.placing;if(a=='rate')BN.rate=BN.rate==1?.25:BN.rate?0:1;if(a=='step'&&!BN.rate)tick(1/20);if(a=='still')BN.still=!BN.still;if(a=='show')BN.show=(BN.show+2)%3;
  if(a=='night'){BN.night=!BN.night;const old=crit;crit=[];for(const c of old)benchPut(c.k,c.x,c.y)}if(a=='heal')benchHeal();if(a=='clear'){crit=[];food=[];bits=[];shots=[];BN.log=[]}benchLabels()}
 function benchClose(){const d=JSON.parse(BN.real);BN=null;$('#bench').remove();document.body.classList.remove('bench');crit=[];RX=FL=null;useSave(d);toast('Back to your own game.',1)}
 function benchTap(e){const m=BN.tf;if(!m)return;const r=cv.getBoundingClientRect(),k=cv.width/r.width;benchPut($('#bn-pick').value,((e.clientX-r.left)*k-m.e)/m.a,((e.clientY-r.top)*k-m.f)/m.d);BN.placing=false;benchLabels()}
@@ -2708,7 +2768,7 @@ function benchInfo(){let c,bd=1e9;for(const q of crit){const d=dist(q.x,q.y,P.x,
  if(BN.log.length)h+=`<p class="lg">${BN.log.map(q=>esc(q.t)+(q.n>1?` ×${q.n}`:'')).join('<br>')}</p>`;
  const e=$('#bn-info');if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
 const save=()=>{if(BN||!S||!P)return;if(!dead){S.x=P.x;S.y=P.y}S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}};
-const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,pair:l.pair,bud:l.bud,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pm:l.pm,pose:l.pose,ad:l.ad||[],al:l.al||[],ah:l.ah,aat:l.aat,aside:l.aside,sm:l.sm,rest:l.rest,mm:l.mm,dm:l.dm,am:l.am,br:l.br,molt:l.molt,gr:l.gr,ja:l.ja}))});
+const pack=()=>({...S,limbs:S.limbs.map(l=>({id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,pair:l.pair,bud:l.bud,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pm:l.pm,pose:l.pose,mood:l.mood,focus:l.focus,ad:l.ad||[],al:l.al||[],ah:l.ah,aat:l.aat,aside:l.aside,sm:l.sm,rest:l.rest,mm:l.mm,dm:l.dm,am:l.am,br:l.br,molt:l.molt,gr:l.gr,ja:l.ja}))});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s?.v==7?s:null}catch(e){return null}}
 
 /* ---------- Drawing ---------- */
@@ -3425,7 +3485,7 @@ function segStrip(l){const n=pCount(l),icon=k=>`<svg class="pi" viewBox="0 0 24 
  for(const t of mounted(l))on[min(n-1,pOf(l,round((t.at??1)*(l.s.length-1))))]+=icon('one');
  let h=on.map((a,p)=>{const m=fleshMax(l,p),v=max(0,m-l.dm[p]);return`<div style="--k:${p}"><span class="on">${a}</span><i><u style="height:${round(100*v/m)}%;background:${hpCol(round(100*v/m))}"></u></i><b>${round(v)}</b></div>`}).join('');
  if(l.s.length<MAXSEG){const t=growTime(l),g_=min(1,(l.gr||0)/t);h+=`<div class="next" style="--k:${n}"><span class="on"></span><i><u style="height:${round(100*g_)}%"></u></i><b>${!fitToGrow(l)?'wait':t-(l.gr||0)>99?ceil((t-(l.gr||0))/60)+'m':ceil(t-(l.gr||0))+'s'}</b></div>`}
- return`<div class="tsegs" role="img" aria-label="${n} segments">${h}</div><p class="sm">Press and hold the tentacle to see where it can bend.</p>`}
+ return`<div class="tsegs" role="img" aria-label="${n} segments">${h}</div><p class="sm">Press and hold the tentacle to see where it can bend.</p>`+(l.d=='tentacle'?`<div class="pose"><span>Attack</span>${Object.entries(MOODS).map(([k,v])=>`<button data-a="mood:${k}" class="${moodOf(l)==k?'on':''}">${v}</button>`).join('')}</div><div class="pose"><span>Focus</span>${[['on','On'],['off','Off']].map(([k,v])=>`<button data-a="focus:${k}" class="${(l.focus?'on':'off')==k?'on':''}">${v}</button>`).join('')}</div><p class="sm">${{careful:'Only swings when nothing should hurt it back.',neutral:'Accepts a little hurt to land a hit.',aggressive:'Swings at anything it can damage.'}[moodOf(l)]} ${l.focus?'Stays on one target.':'Trades blows between two targets.'}</p>`:'')}
 function pieceStatus(l){fixPieces(l);let h='',hurt=0;
  const left=p=>{const f=max(0,fleshMax(l,p)-l.dm[p]),a=l.d=='shell'&&!l.molt?shellMax(l,p)-l.am[p]:0,m=fleshMax(l,p)+(l.d=='shell'?shellMax(l,p):0);return{f:round(f),a:round(a),v:round(100*(f+a)/m)}};
  if(isArm(l)){const n=pCount(l),one=n<2?0:ws?.seg!=null&&ws.seg<n?ws.seg:null;
@@ -3711,7 +3771,7 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='unplan'){unplan(+b.dataset.i);wsUI()}
  else if(a=='reshape'){S.reshape=0;S.shape=S.shape||{f:1,b:1,w:1};wsMode('shape');save()}
  else if(a=='flip'){const l=ws.draft?.l||ws.sel;l.side=-(l.side||1);if((l.at??1)>.95)l.at=.7;l.w=null;moveLimbs(0);save();wsUI()}
- else if(a=='molt'){if(!l.molt&&spend(moltCost(l))){l.molt=MOLT;l.am=[];pop(P.x,P.y,14,'#e8e2d0',160);done()}}else if(a=='pose'){if(l.ja&&sure!=id){ws.sure=id;return wsUI()}delete l.ja;l.pose=k;l.aim=0;moveLimbs(0);done()}else if(a=='tsp')addTentSpikes(l,k);else if(a=='pm'){l.pm=k;holds.delete(l);done()}
+ else if(a=='molt'){if(!l.molt&&spend(moltCost(l))){l.molt=MOLT;l.am=[];pop(P.x,P.y,14,'#e8e2d0',160);done()}}else if(a=='pose'){if(l.ja&&sure!=id){ws.sure=id;return wsUI()}delete l.ja;l.pose=k;l.aim=0;moveLimbs(0);done()}else if(a=='mood'){l.mood=k;l.wp=null;done()}else if(a=='focus'){l.focus=k=='on'?1:0;l.wp=null;done()}else if(a=='tsp')addTentSpikes(l,k);else if(a=='pm'){l.pm=k;holds.delete(l);done()}
  else if(a=='rest'){if(l.rest&&overCap(limbCal(l)))return wsSay(capSay(limbCal(l)));l.rest=l.rest?0:1;moveLimbs(0);done()}
  else if(a=='adup'){const j=+k;if(l.ad?.[j]&&!(S.plan||[]).some(o=>o.job.t=='adup'&&o.job.id===l.id&&o.job.k===j&&l.id)&&order(`better ${AD_NAME[l.ad[j]].toLowerCase()}`,adCost(l,j),{t:'adup',id:lid(l),k:j}))done()}
  else if(a=='adhd'){const j=+k;if(l.ad?.[j]&&order(`${hardAd(l.ad[j])?'harder':'more HP for'} ${AD_NAME[l.ad[j]].toLowerCase()}`,adHdCost(l,j),{t:'adhd',id:lid(l),k:j}))done()}
@@ -3869,7 +3929,7 @@ function menu(tab){const how=tab==='how',dev=tab==='dev',tabs=`<div class="mtabs
  if(dev)return sheet(`${tabs}<h2>Dev</h2><p>For testing. The bench never changes your save.</p><div class="row"><button class="go" data-a="bench">Test bench</button>${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button data-a="close">Keep swimming</button></div>`);const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
  if(how)return sheet(`${tabs}<h2>How it works</h2><h3>Moving</h3><p>Drag to swim. Drag further to go fast, which uses stamina, the blue bar. Run it out and you are winded until you catch your breath. There is no tap or button to dash. Let go and you stay put. Inside a nest you always move at full speed, for free.</p><p>Pinch to zoom out and back. Grow eyes to see further.</p><h3>A life</h3><p>A life is about three hours of play. Keep one egg waiting at a nest. When you die, or return to the tide, a grown creature picks three traits and the egg gets two of them. With no egg you come back with none.</p><h3>Eating</h3><p>Food only goes in at your mouth. Your mouths and teeth set what you can bite, and your body turns it into calories. Every part burns them, and at zero you lose life. Each body level can only burn so much a second: that is your calorie cap, and you choose what fits inside it. Resting limbs burn nothing. At a nest you eat by yourself. Diet sets what gets eaten first and how your belly is shared.</p><h3>Growing</h3><p>At a nest, tap Grow. Tap a price for details, press and hold it to buy. Growth takes time and food. Hurt limbs heal faster if you rest them.</p><h3>Fighting</h3><p>Shelled creatures only give way to hard teeth, a spike or a hard knock. Spikes hurt with speed: ram, spin, or let something charge you. Pincers grab: lift your finger to throw, or set them to feed your mouth.</p><h3>Digging</h3><p>Swim into the ground to chew through it. Darker layers and harder rocks need harder crushing teeth, and give more calcium.</p><h3>Nests</h3><p>To start another, swim well away and carry the price, then stay still and press and hold your creature. Confirm to build. It comes with an egg if you have none. While laying a tube, a button at the bottom builds the nest at its end. Predators can break sections of the wall, so watch their health and fight what gets in. In the Nest panel, add layers, armour plating and wall spikes, or tap Repair now to mend faster. Repair costs half what the wall cost to build, for the part that is damaged. Eggs hatch at dawn, and you carry on as one of your babies if you die.</p><h3>Garden</h3><p>At body size 3 you can grow a Brain. Then eating plants turns up seeds. Swim down to open sea bed and tap Plant. Kelp and berry bushes give fibre, coral calcium.</p><h3>Tubes</h3><p>A level 3 nest can build a quick tube: swim it out to lay it, and end it at another nest or a new one. Joined nests share one store. Swim out of a nest through a tube mouth, or tap Enter tube beside one, then steer along it. An unfinished tube is amber and can’t be entered until it joins a second nest. Buy Fast travel at a level 3 nest to jump from there using the map.</p><h3>The sea</h3><p>The shore is to the left. To the right the floor drops away, and it gets more dangerous the further and deeper you go. Nights are worse, and a new moon is the worst.</p><div class="row"><button class="go" data-a="close">Keep swimming</button></div>`);
  sheet(`${tabs}<h2>Life ${S.life}, day ${S.day}</h2><p>Furthest from land: ${landM(max(S.best*10,0))} m. ${S.babies.length?'An egg is waiting':'No egg waiting'}.</p><p>${ageSay()}. Traits: ${traitList()}.</p><h3>Your nests</h3><p>${S.nests.map((n,i)=>`${esc(nestName(i))}: ${way(n)}`).join('<br>')}</p>
- <div class="row"><button class="go" data-a="close">Keep swimming</button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button>${saveRows()}<button data-a="tide">Return to the tide</button><button class="tiny" data-a="wipe">Start over</button><small class="ver">Version: 30 Dec, 8.34am</small></div>`)}
+ <div class="row"><button class="go" data-a="close">Keep swimming</button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button>${saveRows()}<button data-a="tide">Return to the tide</button><button class="tiny" data-a="wipe">Start over</button><small class="ver">Version: 30 Dec, 8.54am</small></div>`)}
 $('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a?.startsWith('pick:')){const act=d.a.slice(5);close();if(ws){ws.picked=act;$('#w-body').onclick({target:{closest:()=>({dataset:{a:act}})}})}return}if(d.a=='tabhow'||d.a=='tabgame'||d.a=='tabdev')return menu(d.a=='tabhow'?'how':d.a=='tabdev'?'dev':'');if(d.a=='bench')return benchOpen();if(d.a=='nsave')return saveName();if(moveAct(d.a))return;if(d.a=='noft'){const t=$('#box .sm');t.innerHTML='<b>Too far to jump.</b> A nest on the way has no fast travel. Buy it there, on a level 3 nest.';note(150,.15,.05,'square',110);return}if(d.a?.startsWith('go:')){close();begin();return ride(+d.a.slice(3))}if(d.baby!=null)become(+d.baby);else if(d.a=='reborn')become(-1);else if(d.a=='traitgo'||d.a?.startsWith('trait:'))traitAct(d.a);else if(d.a=='tide')tideSheet();else if(d.a=='tideyes'){close();die();if(S.pend){S.pend.tide=1;save()}}else if(d.a=='admin')adminSwap();else if(d.a=='testmid'){close();adminSwap(1)}else if(d.a=='close')close();else if(d.a=='mute'){S.mute=!S.mute;save();menu()}else if(d.a=='tips'){S.noTips=S.noTips?0:1;save();menu()}else if(b.dataset.a=='burnw'){S.noBurnWarn=S.noBurnWarn?0:1;save();menu()}
  else if(d.a=='wipe')sheet(`<h2>Start over?</h2><p>This erases your creature, nests and stores. It can't be undone from this menu.</p><div class="row"><button class="go" data-a="keep">Keep playing</button></div><button class="tiny" data-a="reset">Yes, erase and start over</button>`);else if(d.a=='keep')menu();else if(d.a=='reset'){S=fresh();if(CL.ready)S.linked=1;started=false;enter();close();toast('A new line begins.')}};
 $('#sheet').onclick=e=>{if(e.target.id=='sheet'&&!$('#sheet').dataset.locked)close()};
