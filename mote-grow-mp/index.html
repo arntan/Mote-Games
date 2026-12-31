@@ -4927,6 +4927,7 @@ function draw(dt){topTint();const nd=dc?0:shade(),v=max(.55,sqrt(W*H)/600),n=S.n
  if(QN&&!ws&&!dc&&!dead){const intro=QN.st=='intro';tz=min(tz,W/(intro?1050:1000));tx=clamp(intro?QN.x:(P.x+QN.x)/2,P.x-W*.36/tz,P.x+W*.36/tz);ty=clamp(QA.fl-H*.22/tz,P.y-H*.3/tz,P.y+H*.3/tz)}
  if(MT&&!RX&&!ws&&!dc&&!dead&&dist(P.x,P.y,MTX,mtBase()-150)<700){tz=min(tz,W/1150);tx=(P.x+MTX)/2;ty=min(P.y,mtBase()-150)}
  if(dead&&corpse&&!ws&&!dc){tz=W/300;tx=corpse.x;ty=corpse.y+30}
+ if(STAGE()&&!ws&&!dc&&S.tut.s<5){tz*=1.65;ty-=30}
  if(VIEW)[tx,ty,tz,oy]=tvCam(dt,v);
  if(ws?.man){Z=ws.man.z;cam.x=ws.man.x;cam.y=ws.man.y}else{Z+=(tz-Z)*min(1,dt*(zf?.on?14:4));const k=min(1,dt*(ws||dc?6:12));cam.x+=(tx-cam.x)*k;cam.y+=(ty+oy/Z-cam.y)*k}
  const[c1,c2]=sea();g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle=c1;g.fillRect(0,0,W,H);
@@ -4957,6 +4958,7 @@ function draw(dt){topTint();const nd=dc?0:shade(),v=max(.55,sqrt(W*H)/600),n=S.n
   const k=rad(),w=k*.3;g.lineWidth=5;g.strokeStyle=INK;g.fillStyle='#fff6e0';for(const s of[-1,1])for(const o of[-.7,0,.7]){g.beginPath();g.moveTo(P.x+o*k-w,P.y+s*k*1.3);g.lineTo(P.x+o*k+w,P.y+s*k*1.3);g.lineTo(P.x+o*k,P.y+s*k*.55);g.closePath();g.stroke();g.fill()}}
  if(!ws&&!dc){for(const q of ink)dot(q.x,q.y,q.r,`rgba(12,6,26,${min(.55,q.l/2)})`);for(const p of parts)dot(p.x,p.y,p.r*min(1,p.l*3),p.c)}
  g.setTransform(DPR,0,0,DPR,0,0);
+ if(STAGE()&&!ws&&!dc)stageNight();
  if(!VIEW&&!STAGE()&&nd>.02&&!rapBusy()&&!(ws&&ws.mode!='nest'))night(nd);
  if(!VIEW&&!STAGE()&&!(ws&&ws.mode!='nest'))deepDark();
  if(!dc&&!VIEW)lowPulse();
@@ -5933,7 +5935,7 @@ function menu(tab){const how=tab==='how',dev=tab==='dev',tabs=`<div class="mtabs
  if(dev)return sheet(`${tabs}<h2>Dev</h2><p>For testing. The bench never changes your save.</p><h3>Sucker grabbing</h3><p>Your weight is ${round(myWt())} (body ${round(sizeWt(rad()))}, parts ${round(bulk())}). A grazer is ${round(sizeWt(11))}, a crab ${round(sizeWt(26))}, a turtle ${round(sizeWt(32))}.</p>${['extra','solo'].map(k=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">${grabSays(k)}</span><button style="width:52px;flex:none" data-a="grab:${k}:-1" aria-label="Less">−</button><button style="width:52px;flex:none" data-a="grab:${k}:1" aria-label="More">+</button></div>`).join('')}<div class="row"><button class="go" data-a="bench">Test bench</button><button data-a="retut">Play the tutorial (your game is kept)</button>${localStorage.getItem(KEY+'-beforeTutorial')?'<button data-a="untut">Back to my game from before it</button>':''}${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button><button data-a="testqueen">Test the Queen fight</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button data-a="close">Keep swimming</button></div>`);const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
  if(how)return sheet(`${tabs}<h2>How it works</h2><h3>Moving</h3><p>Drag to swim. Drag further to go fast, which uses stamina, the blue bar. Run it out and you are winded until you catch your breath. There is no tap or button to dash. Let go and you stay put. Inside a nest you always move at full speed, for free.</p><p>Pinch to zoom out and back. Grow eyes to see further.</p><h3>A life</h3><p>A life is about three hours of play. Keep one egg waiting at a nest. When you die, or return to the tide, a grown creature picks three traits and the egg gets two of them. With no egg you come back with none.</p><h3>Eating</h3><p>Food only goes in at your mouth. Your mouths and teeth set what you can bite, and your body turns it into calories. Every part burns them, and at zero you lose life. Each body level can only burn so much a second: that is your calorie cap, and you choose what fits inside it. Resting limbs burn nothing. At a nest you eat by yourself. Diet sets what gets eaten first and how your belly is shared.</p><h3>Growing</h3><p>At a nest, tap Grow. Tap a price for details, press and hold it to buy. Growth takes time and food. Hurt limbs heal faster if you rest them.</p><h3>Fighting</h3><p>Shelled creatures only give way to tough teeth, a spike or a hard knock. Spikes hurt with speed: ram, spin, or let something charge you. Pincers grab: lift your finger to throw, or set them to feed your mouth.</p><h3>Digging</h3><p>Swim into the ground to chew through it. Darker layers and tougher rocks need tougher crushing teeth, and give more calcium.</p><h3>Nests</h3><p>To start another, swim well away and carry the price, then stay still and press and hold your creature. Confirm to build. It comes with an egg if you have none. While laying a tube, a button at the bottom builds the nest at its end. Predators can break sections of the wall, so watch their health and fight what gets in. In the Nest panel, add layers, armour plating and wall spikes, or tap Repair now. Walls do not mend by themselves. Repair costs half what the wall cost to build, for the part that is damaged. Eggs hatch at dawn, and you carry on as one of your babies if you die.</p><h3>Garden</h3><p>At body size 3 you can grow a Brain. Then eating plants turns up seeds. Swim down to open sea bed and tap Plant. Kelp and berry bushes give fibre, coral calcium.</p><h3>Tubes</h3><p>A level 3 nest can build a quick tube: swim it out to lay it, and end it at another nest or a new one. Joined nests share one store. Swim out of a nest through a tube mouth, or tap Enter tube beside one, then steer along it. An unfinished tube is amber and can’t be entered until it joins a second nest. Buy Fast travel at a level 3 nest to jump from there using the map.</p><h3>The sea</h3><p>The shore is to the left. To the right the floor drops away, and it gets more dangerous the further and deeper you go. Nights are worse, and a new moon is the worst.</p><div class="row"><button class="go" data-a="close">Keep swimming</button></div>`);
  sheet(`${tabs}<h2>Life ${S.life}, day ${S.day}</h2><p>Furthest from land: ${landM(max(S.best*10,0))} m. ${S.babies.length?'An egg is waiting':'No egg waiting'}.</p><p>${ageSay()}. Traits: ${traitList()}.</p><h3>Your nests</h3><p>${S.nests.map((n,i)=>`${esc(nestName(i))}: ${way(n)}`).join('<br>')}</p>
- <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 31 Dec, 4.36pm</small></div>`)}
+ <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 31 Dec, 4.41pm</small></div>`)}
 $('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a?.startsWith('pick:')){const act=d.a.slice(5);close();if(ws){ws.picked=act;$('#w-body').onclick({target:{closest:()=>({dataset:{a:act}})}})}return}if(d.a=='tabdev')return toast('Press and hold to open Dev.');if(d.a=='tabhow'||d.a=='tabgame')return menu(d.a=='tabhow'?'how':'');if(d.a=='mp'){close();return openMenu()}if(d.a=='bench')return benchOpen();if(d.a=='untut'){const o=JSON.parse(localStorage.getItem(KEY+'-beforeTutorial')||'null');if(!o||MPON)return toast('Leave the room first.',1);localStorage.removeItem(KEY+'-beforeTutorial');TUT=null;tutHide();return useSave(o)}if(d.a=='retut'){if(GUEST||MPON)return toast('Leave the room first.',1);save();libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}S=fresh();S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.tut={c:'wake',s:0};TUT=null;started=false;enter();close();return save()}if(d.a?.startsWith('grab:')){const[,k,v]=d.a.split(':');grabSet(k,+v);return menu('dev')}if(d.a=='nsave')return saveName();if(moveAct(d.a))return;if(d.a=='noft'){const t=$('#box .sm');t.innerHTML='<b>Too far to jump.</b> A nest on the way has no fast travel. Buy it there, on a level 3 nest.';note(150,.15,.05,'square',110);return}if(d.a?.startsWith('go:')){close();begin();return ride(+d.a.slice(3))}if(d.baby!=null)become(+d.baby);else if(d.a=='reborn')become(-1);else if(d.a=='traitgo'||d.a?.startsWith('trait:'))traitAct(d.a);else if(d.a=='tide')tideSheet();else if(d.a=='tideyes'){close();die();if(S.pend){S.pend.tide=1;save()}}else if(d.a=='admin')adminSwap();else if(d.a=='testmid'){close();adminSwap(1)}else if(d.a=='testqueen'){close();adminSwap(1);if(S.admin){S.queenDead=0;qnReset();P.in=-1;P.x=QBERRY.x-160;P.y=QBERRY.y-110;P.vx=P.vy=0;for(const q of P.trail){q.x=P.x;q.y=P.y}S.hp=hpMax();S.cal=calMax();save();toast('Test creature. Touch the Royal Berry to wake her.',1)}}else if(d.a=='close')close();else if(d.a=='mute'){S.mute=!S.mute;save();menu()}else if(d.a=='tips'){S.noTips=S.noTips?0:1;save();menu()}else if(d.a?.startsWith('show:')){const k=d.a.slice(5);S[k]=S[k]?0:1;save();menu()}else if(b.dataset.a=='burnw'){S.noBurnWarn=S.noBurnWarn?0:1;save();menu()}
  else if(d.a=='wipe')sheet(`<h2>Start over?</h2><p>This erases your creature, nests and stores. It can't be undone from this menu.</p><div class="row"><button class="go" data-a="keep">Keep playing</button></div><button class="tiny" data-a="reset">Yes, erase and start over</button>`);else if(d.a=='keep')menu();else if(d.a=='reset'){S=fresh();if(CL.ready)S.linked=1;started=false;enter();close();toast('A new line begins.')}};
 {let t;const off=()=>clearTimeout(t),B=$('#box');B.addEventListener('pointerdown',e=>{if(e.target.closest('[data-a=tabdev]')){off();t=setTimeout(()=>menu('dev'),900)}});for(const k of['pointerup','pointercancel','pointerleave'])B.addEventListener(k,off);B.addEventListener('contextmenu',e=>{if(e.target.closest('[data-a=tabdev]'))e.preventDefault()})}
@@ -6071,17 +6073,18 @@ const goNest=btn=>()=>!atHome()?null:!ws?'#b-nest':ws.mode!='nest'?'#w-done':ws.
 const shut=()=>ws?'#w-done':null;
 const TUTS={
  wake:[
-  {say:'Hi little one.',tap:1,dark:1,flat:1,enter(){if(!GUEST)tutPlace()}},
-  {say:'You’re hungry.',tap:1,dark:1,flat:1},
+  {say:'Hi little one.',tap:1,flat:1,enter(){if(!GUEST)tutPlace()}},
+  {say:'You’re hungry.',tap:1,flat:1},
   /* the first swim is side to side only: one thing to learn at a time */
-  {say:'Touch and drag to swim left and right.',dark:1,flat:1,done:()=>TUT.moved>200},
+  {say:'Touch and drag to swim.',flat:1,done:()=>TUT.moved>60},
   {say:'A dead fish. Eat it.',flat:1,enter(){TUT.fish=deadFishSpot();TUT.bites=0;TUT.next=0},
     tick(){const f=TUT.fish;if(time<TUT.next||dist(P.x,P.y,f[0],f[1])>rad()+34)return;TUT.next=time+.45;TUT.bites++;take('p',4);chomp('p');pop(f[0],f[1],8,'#f0325f',90)},done:()=>TUT.bites>=6,mark:()=>TUT.fish},
   /* the angler comes from your left and bites as the raptor does: down to a fifth of your life and flung on your way, never worse */
-  {say:'Run! Run!',guestEnd:1,flat:1,mark:()=>[home().x,bedY(P.x)],enter(){const c=spawnCrit('angler',P.x-250,P.y,0);c.a=0;crit.splice(crit.indexOf(c),1);/* drawn and moved by the tutorial alone */TUT.chase=c;TUT.snap=0;TUT.bitten=0},
-    tick(dt){const c=TUT.chase;if(!c)return;const a=atan2(P.y-c.y,P.x-c.x),d=dist(P.x,P.y,c.x,c.y),v=TUT.bitten?vel()*.55:vel()*1.6;c.a=a;if(d>rad()+c.R+4){c.x+=cos(a)*v*dt;c.y+=sin(a)*v*dt}
+  {say:'Run! Run!',guestEnd:1,flat:1,mark:()=>[home().x,bedY(P.x)],enter(){const[x,y]=lurkSpot();TUT.chase={x,y,a:0,R:MONSTER};TUT.snap=0;TUT.bitten=0;TUT.wait=.55;note(48,.9,.3,'sawtooth',26);shake=max(shake,.6);navigator.vibrate?.(120)},
+    tick(dt){const c=TUT.chase;if(!c)return;/* it heaves itself up over the rock first */if(TUT.wait>0){TUT.wait-=dt;c.y-=70*dt;return}
+     const a=atan2(P.y-c.y,P.x-c.x),d=dist(P.x,P.y,c.x,c.y),v=TUT.bitten?vel()*.5:vel()*1.7;c.a=a;if(d>rad()+c.R*1.15){c.x+=cos(a)*v*dt;c.y+=sin(a)*v*dt}
      else if(!TUT.bitten){TUT.bitten=1;const dmg=max(0,S.hp-hpMax()*.2);S.hp-=dmg;flash(max(30,dmg*.5));shake=1;shoveMe(0,520);note(70,.5,.2,'square',40);navigator.vibrate?.(200);pop(P.x,P.y,30,RED,220)}
-     c.x=min(c.x,home().x-hr(home())-c.R);/* it will not follow you in */if(time>TUT.snap){TUT.snap=time+.55;note(90,.09,.09,'square',50)}},done:()=>inside(),leave(){TFOE=TUT.chase}},
+     c.x=min(c.x,home().x-hr(home())-c.R*1.2);/* it will not follow you in */if(time>TUT.snap){TUT.snap=time+.55;note(90,.09,.09,'square',50)}},done:()=>inside(),leave(){TFOE=TUT.chase}},
   {say:'Safe… for now.',tap:1},
   {say:'Grow, grow, my little mote.',tap:1},
   {say:'Here you grow. Tap a button to see it, then press and hold to take it. Grow a bigger belly.',away:'Swim home.',tick(){if(!(S.stomach>0))stockUp(bellyCost(0))},sel:goGrow('organs','organs','stomach'),done(){if(queued('stomach'))tutGrow('stomach');return S.stomach>0}},
@@ -6111,16 +6114,37 @@ let TFOE=null;/* the hunter, leaving once you are safe */
 /* you wake on the sea bed, out to the left of home */
 const bedY=x=>floorY(x)-rad()*.6-6,startX=()=>home().x-hr(home())-420;
 function tutPlace(){P.x=startX();P.y=bedY(P.x);P.in=-1;P.vx=P.vy=P.kx=P.ky=0;P.a=0;P.trail.forEach((q,i)=>{q.x=P.x-i*3;q.y=P.y});P.sm=null;cam.x=P.x;cam.y=P.y;moveLimbs(0)}
-function deadFishSpot(){const x=startX()+160;return[x,floorY(x)-16]}
+function deadFishSpot(){const x=startX()+95;return[x,floorY(x)-16]}
 /* small until the first thing you grow */
 const babySize=()=>S?.tut?.c=='wake'&&!GUEST&&!(S.stomach>0)?.6:1;
 const tutFlat=()=>!!S?.tut&&!!tutStep()?.flat;
 function deadFish([x,y],left){const k=.55+.45*left;g.save();g.translate(x,y+sin(time*1.6)*2);g.scale(k,-k);/* belly up */g.lineWidth=4;g.strokeStyle=INK;g.fillStyle='#b9c6c9';
  g.beginPath();g.moveTo(-18,0);g.lineTo(-40,-15);g.lineTo(-40,15);g.closePath();g.fill();g.stroke();g.beginPath();g.ellipse(2,0,26,14,0,0,T);g.fill();g.stroke();
  g.lineWidth=3;g.beginPath();g.moveTo(10,-7);g.lineTo(18,1);g.moveTo(18,-7);g.lineTo(10,1);g.stroke();g.restore()}
-/* jaws opening and clapping shut in front of the hunter */
-function snapJaws(c){const open=.15+.65*abs(sin(time*5.7)),R=c.R;g.save();g.translate(c.x+cos(c.a)*R*1.05,c.y+sin(c.a)*R*1.05);g.rotate(c.a);g.lineWidth=3;g.strokeStyle=INK;g.fillStyle='#fff';
- for(const u of[-1,1]){g.save();g.rotate(u*open);g.beginPath();g.moveTo(-4,u*9);g.lineTo(R*.95,u*2);g.lineTo(-4,0);g.closePath();g.fill();g.stroke();g.restore()}g.restore()}
+/* the horror from behind the rock: all mouth and needle teeth, a dead eye and a light to draw you in */
+const MONSTER=54,rockSpot=()=>[startX()-72,stageFloor()],lurkSpot=()=>[startX()-150,stageFloor()-62];
+const lureAt=c=>{const u=cos(c.a)<0?-1:1,x=c.R*1.55,y=-c.R*.95*u,co=cos(c.a),si=sin(c.a);return[c.x+x*co-y*si,c.y+x*si+y*co+sin(time*2.6)*4]},eyeAt=c=>{const u=cos(c.a)<0?-1:1,x=c.R*.42,y=-c.R*.42*u,co=cos(c.a),si=sin(c.a);return[c.x+x*co-y*si,c.y+x*si+y*co]};
+function monster(c,open){const R=c.R,u=cos(c.a)<0?-1:1;g.save();g.translate(c.x,c.y);g.rotate(c.a);g.scale(1,u);g.lineJoin='round';g.strokeStyle=INK;g.lineWidth=5;
+ const shape=(pts,col)=>{g.beginPath();pts.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x*R,y*R));g.closePath();g.fillStyle=col;g.fill();g.stroke()},w=sin(time*5)*.12;
+ shape([[-1,0],[-1.85,-.6+w],[-1.6,w],[-1.85,.55+w]],'#140c24');/* ragged back fin */shape([[-.9,-.6],[-.75,-1.35],[-.45,-.85],[-.2,-1.45],[.05,-.95],[.35,-1.3],[.4,-.7]],'#140c24');
+ g.beginPath();g.ellipse(-.25*R,0,R*1.05,R*.95,0,0,T);g.fillStyle='#241638';g.fill();g.stroke();
+ /* the maw */shape([[.1,-.2],[1.2,-.55-open*.3],[1.45,.75+open*.35],[.3,.55]],'#3d0614');
+ shape([[.0,-.75],[.9,-.72-open*.3],[1.25,-.5-open*.3],[.15,-.16]],'#241638');/* the jaw that juts under it */shape([[-.3,.35],[.35,.5],[1.5,.72+open*.35],[1.05,1.15+open*.35],[.2,1.05],[-.5,.7]],'#2d1b46');
+ g.lineWidth=2;g.fillStyle='#eef0d8';const fang=(x,y,dx,dy)=>{g.beginPath();g.moveTo((x-.07)*R,y*R);g.lineTo((x+dx)*R,(y+dy)*R);g.lineTo((x+.07)*R,y*R);g.closePath();g.fill();g.stroke()};
+ for(let i=0;i<7;i++){const k=i/6,x=.25+k*.95,l=.24+(i%2?.3:.1);fang(x,-.18-k*(.34+open*.3),.03,l)}
+ for(let i=0;i<7;i++){const k=i/6,x=.35+k*1.02,l=.28+(i%2?.14:.4);fang(x,.55+k*(.2+open*.35),.05,-l)}
+ /* scars */g.lineWidth=2.5;g.beginPath();for(const[x,y]of[[-.7,-.25],[-.55,.15],[-.95,.1]]){g.moveTo(x*R,y*R);g.lineTo((x+.3)*R,(y+.18)*R)}g.stroke();
+ g.restore();
+ const[lx_,ly_]=lureAt(c),[ex,ey]=eyeAt(c),bx=c.x+cos(c.a)*R*.2-sin(c.a)*-R*.9*u,by=c.y+sin(c.a)*R*.2+cos(c.a)*-R*.9*u;g.strokeStyle=INK;g.lineWidth=5;g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo((bx+lx_)/2,min(by,ly_)-R*.6,lx_,ly_);g.stroke();monsterGlow(c)}
+/* what still shows when the rest of it is lost in the dark */
+function monsterGlow(c){const[x,y]=lureAt(c),[ex,ey]=eyeAt(c),p=1+.12*sin(time*4);g.fillStyle='rgba(255,226,120,.18)';g.beginPath();g.arc(x,y,20*p,0,T);g.fill();dot(x,y,8*p,'#ffe278');dot(x,y,4,'#fff');
+ dot(ex,ey,c.R*.15,'#f4f1c8');dot(ex+c.R*.04,ey,c.R*.055,'#12060a')}
+/* night over the stage: you carry a little light, and so does what you are eating */
+let SN=null;function stageNight(){const k=4,w=ceil(W/k),h=ceil(H/k);SN??=document.createElement('canvas');if(SN.width!=w||SN.height!=h){SN.width=w;SN.height=h}const q=SN.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,w,h);q.fillStyle=`rgba(1,4,14,${S.tut.s>4?.55:.9})`;q.fillRect(0,0,w,h);q.globalCompositeOperation='destination-out';
+ const lamp=(x,y,r,a=1)=>{const X=(W/2+(x-cam.x)*Z)/k,Y=(H/2+(y-cam.y)*Z)/k,R=r*Z/k,G=q.createRadialGradient(X,Y,R*.25,X,Y,R);G.addColorStop(0,`rgba(0,0,0,${a})`);G.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=G;q.fillRect(X-R,Y-R,R*2,R*2)};
+ lamp(P.x,P.y,S.tut.s<2?55:105);const n=S.nests[0];if(S.tut.s>=4)lamp(n.x,n.y,hr(n)*1.25,.85);if(TUT?.fish&&S.tut.s==3)lamp(...TUT.fish,48,.75);if(TUT?.chase)lamp(TUT.chase.x,TUT.chase.y,TUT.chase.R*2.4,.8);
+ g.drawImage(SN,0,0,W,H);
+ g.save();g.translate(W/2-cam.x*Z,H/2-cam.y*Z);g.scale(Z,Z);const c=TUT?.chase;if(c)monsterGlow(c);else if(S.tut.s<4){const[x,y]=lurkSpot();monsterGlow({x,y:y+sin(time*1.3)*5,a:-.12,R:MONSTER})}g.restore()}
 function hurt_(){if(S.hp>hpMax()*.5){S.hp-=2;hurtFx=.5;note(140,.12,.08,'square',80);navigator.vibrate?.(15)}}
 function tutNext(){const t=S.tut,L=TUTS[t.c],st=L[t.s];st.leave?.();TUT=null;t.s++;if(t.s>=L.length||GUEST&&L[t.s].guestEnd){if(t.c=='wake'){t.c=GUEST?'done':'free';t.s=0}else t.c='done'}tutHide();save()}
 /* skip does everything the chapter would have had you do, and pays for it */
@@ -6142,16 +6166,20 @@ function stageTick(dt){time+=dt;idle+=dt;const n=S.nests[0];
  for(const k of['inv','dash','dcd','stiff','gulp','drag'])P[k]=max(0,(P[k]||0)-dt);
  const[sx,sy]=started&&!dead?steer():[0,0],spd=vel()*(inside()?1.7:1),[ax,ay]=swimAim(sx*spd,sy*spd,abs(spd)),k=1-Math.exp(-dt*6);
  P.air=false;P.tube=P.ride=P.entering=null;P.vx+=(ax-P.vx)*k;P.vy+=(ay-P.vy)*k;swimTo(P.x+P.vx*dt,P.y+P.vy*dt,dt);knockStep(dt);
- P.x=clamp(P.x,n.x-hr(n)-620,n.x+hr(n)+260);P.y=max(P.y,n.y-hr(n)-160);P.in=nestAt(P.x,P.y);
+ P.x=clamp(P.x,rockSpot()[0]+56,n.x+hr(n)+260);/* the rock */P.y=max(P.y,n.y-hr(n)-160);P.in=nestAt(P.x,P.y);
  if(sx||sy||hypot(P.vx,P.vy)>12)P.a+=norm((sx||sy?atan2(sy,sx):atan2(P.vy,P.vx))-P.a)*min(1,dt*8);
  moveLimbs(dt);moveSack(dt);
  if(started){S.cal=max(60,S.cal-dt*upkeep());S.hp=min(hpMax(),S.hp+dt*(inside()?NESTBASE+2:.3));digest(dt)}
  growTick(dt);mendTick(dt);regenShow(dt);if(inside())homeTick(dt);
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;p.l-=dt}parts=parts.filter(p=>p.l>0)}
 function stageDraw(x0,x1,y0,y1){const f=stageFloor(),n=S.nests[0];g.lineCap='round';
+ if(S.tut.s<4){const[x,y]=lurkSpot();monster({x,y:y+sin(time*1.3)*5,a:-.12,R:MONSTER},.15+.1*sin(time*1.7))}
  for(let i=floor(x0/90)-1;i<=x1/90+1;i++){const r=rng(7,i,31);if(r()<.5)continue;const x=i*90+r()*60,h=34+r()*60,sw=sin(time*1.3+i)*7;for(const[w,c]of[[9,INK],[4,r()<.5?'#3fae6a':'#6fc04a']]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,f+4);g.quadraticCurveTo(x-sw,f-h*.5,x+sw,f-h);g.stroke()}}
  g.fillStyle='#f0d38f';g.fillRect(x0,f,x1-x0,y1-f+40);g.strokeStyle=INK;g.lineWidth=5;g.beginPath();g.moveTo(x0,f);g.lineTo(x1,f);g.stroke();
- for(let i=floor(x0/34);i<=x1/34;i++){const r=rng(11,i,5);dot(i*34+r()*30,f+8+r()*46,2+r()*3,r()<.4?'#dcae62':'#fff0c4')}}
+ for(let i=floor(x0/34);i<=x1/34;i++){const r=rng(11,i,5);dot(i*34+r()*30,f+8+r()*46,2+r()*3,r()<.4?'#dcae62':'#fff0c4')}
+ /* one stone, no more. It only seems big because you are so small */
+ {const[x]=rockSpot(),pts=[[-46,2],[-50,-26],[-32,-54],[-2,-66],[26,-56],[44,-30],[48,2]];g.lineJoin='round';g.beginPath();pts.forEach(([u,v],i)=>g[i?'lineTo':'moveTo'](x+u,f+v));g.closePath();g.fillStyle='#5d6578';g.fill();g.strokeStyle=INK;g.lineWidth=5;g.stroke();
+  g.fillStyle='#737b8c';g.beginPath();[[-34,-30],[-22,-50],[0,-58],[14,-48],[-8,-36]].forEach(([u,v],i)=>g[i?'lineTo':'moveTo'](x+u,f+v));g.closePath();g.fill();g.lineWidth=3;g.beginPath();g.moveTo(x+10,f-30);g.lineTo(x+22,f-18);g.lineTo(x+18,f-6);g.stroke()}}
 function tutTick(dt){
  if(TFOE){const c=TFOE,side=c.x<home().x?-1:1;c.a=side>0?0:PI;c.x+=side*150*dt;if(abs(c.x-P.x)>W)TFOE=null}
  /* a first game goes straight from black to the first words, with no title in the way */
@@ -6178,8 +6206,8 @@ function tutSpot(el,box,dk){const D=$('#tutdark'),r=el?.getBoundingClientRect(),
  const hole=(q,m)=>{const x=q.left-m,y=q.top-m,w=q.width+m*2,h=q.height+m*2,c=18;return`M${x+c} ${y}H${x+w-c}Q${x+w} ${y} ${x+w} ${y+c}V${y+h-c}Q${x+w} ${y+h} ${x+w-c} ${y+h}H${x+c}Q${x} ${y+h} ${x} ${y+h-c}V${y+c}Q${x} ${y} ${x+c} ${y}Z`};
  D.hidden=false;D.style.background='rgba(2,8,16,.45)';/* and whatever it tells you about the lit thing stays in the light */const i=$('#info'),info=i&&!i.hidden?i.getBoundingClientRect():null;D.style.clipPath=`path(evenodd,"M0 0H${innerWidth}V${innerHeight}H0Z${hole(r,10)}${hole(box.getBoundingClientRect(),4)}${info?hole(info,2):''}")`}
 /* the chaser, a way marker, and the berry you are towing */
-function tutDraw(){const st=S.tut&&tutStep();if(S.tut?.held&&!ws&&!dead){const q=P.trail[P.trail.length-1]||P;qnBerry(q.x,q.y+sin(time*3)*2,QBR*.6,P.x,P.y)}if(!ws&&TFOE)critBody(TFOE,1);if(!st||!TUT||ws)return;
- if(TUT.fish)deadFish(TUT.fish,1-TUT.bites/6);if(TUT.chase){critBody(TUT.chase,1);snapJaws(TUT.chase)}const m=st.mark?.();if(!m)return;const d=dist(P.x,P.y,m[0],m[1]);if(d<90)return;const a=atan2(m[1]-P.y,m[0]-P.x),r=min(d-50,rad()+70+6*sin(time*5));g.save();g.translate(P.x+cos(a)*r,P.y+sin(a)*r);g.rotate(a);g.beginPath();g.moveTo(16,0);g.lineTo(-8,-13);g.lineTo(-8,13);g.closePath();g.fillStyle='#ffd166';g.strokeStyle=INK;g.lineWidth=4;g.stroke();g.fill();g.restore()}
+function tutDraw(){const st=S.tut&&tutStep();if(S.tut?.held&&!ws&&!dead){const q=P.trail[P.trail.length-1]||P;qnBerry(q.x,q.y+sin(time*3)*2,QBR*.6,P.x,P.y)}if(!ws&&TFOE)monster(TFOE,.3);if(!st||!TUT||ws)return;
+ if(TUT.fish)deadFish(TUT.fish,1-TUT.bites/6);if(TUT.chase)monster(TUT.chase,abs(sin(time*5.7)));const m=st.mark?.();if(!m)return;const d=dist(P.x,P.y,m[0],m[1]);if(d<90)return;const a=atan2(m[1]-P.y,m[0]-P.x),r=min(d-50,rad()+70+6*sin(time*5));g.save();g.translate(P.x+cos(a)*r,P.y+sin(a)*r);g.rotate(a);g.beginPath();g.moveTo(16,0);g.lineTo(-8,-13);g.lineTo(-8,13);g.closePath();g.fillStyle='#ffd166';g.strokeStyle=INK;g.lineWidth=4;g.stroke();g.fill();g.restore()}
 /* while you are being walked through a menu, only the button that is lit answers, so nothing else gets spent */
 for(const ev of['pointerdown','click'])addEventListener(ev,e=>{if(!S?.tut)return;const lit=document.querySelector('.tutg');if(!lit||lit.offsetParent===null)return;const b=e.target.closest?.('#ws button,#acts button,#w-res');if(!b&&!(ws&&e.target===cv))return;if(b&&(b===lit||b.closest('#tut')))return;e.stopImmediatePropagation();e.preventDefault()},true);
 {const sk=$('#tut-skip');let tm=0;const stop=()=>{clearTimeout(tm);sk.classList.remove('buying')};
