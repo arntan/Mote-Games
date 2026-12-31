@@ -606,7 +606,7 @@ const CELL=18,ck=(x,y)=>floor(x/CELL)+','+floor(y/CELL),dug=(x,y)=>!!S?.tun?.[ck
 function floorY(x,ref){if(STAGE())return stageFloor(x);if(inLX(x)){const r=ref??P?.y??LNY;if(r<=LY1)return lvFloor(x,r)}const y=baseY(x);if(!dug(x,y))return y;let j=floor(y/CELL);const i=floor(x/CELL);while(dug((i+.5)*CELL,(j+.5)*CELL))j++;return j*CELL}
 const under=()=>!inBox(P.x,P.y)&&P.y>baseY(P.x)+40;
 /* ---------- Level 1: a block of reef with holes in it. Drawn in a 1400 x 900 plan, 3.2 world units to one ---------- */
-const LK=3.2,LDOWN=480,lx=s=>(s-470)*LK,ly=s=>1000+LDOWN+(s-100)*LK,LX0=lx(-30),LX1=lx(1700),LY0=ly(-140)-LDOWN,/* the rooms sit LDOWN lower than the top of the reef: a thick coral roof over them */LY1=ly(1120),LFLOOR=ly(636),LNX=0,LNY=LFLOOR-165-52,LG=18,LHARD=lx(290);
+let LNX=0,LNY=0,MAP=null;const LK=3.2,LDOWN=480,lx=s=>(s-470)*LK,ly=s=>1000+LDOWN+(s-100)*LK,LX0=lx(-30),LX1=lx(1700),LY0=ly(-140)-LDOWN,/* the rooms sit LDOWN lower than the top of the reef: a thick coral roof over them */LY1=ly(1120),LFLOOR=ly(636),LG=18,LHARD=lx(290);LNY=LFLOOR-165-52;
 const L1=()=>!BN&&S?.lv==1,inLX=x=>L1()&&x>LX0&&x<LX1,inBox=(x,y)=>inLX(x)&&y>LY0&&y<LY1;
 /* rooms: start-side hard rocks s a b, feeding f, coral pocket c, d, snapper sn, e, g, h, ram arena ar, dip, nest recess n */
 const LR={s:[160,430,112],a:[340,330,82],b:[340,540,84],f:[500,420,100],c:[520,225,55],d:[650,270,84],sn:[680,560,108],e:[820,390,94],g:[960,250,76],h:[940,540,86],ar:[1322,420,270],low:[840,660,52],n:[470,578,70],deep:[860,780,96],dk1:[640,790,54],dk2:[470,845,48],dk3:[565,720,34],dk4:[315,790,48],dk5:[1065,745,56],dk6:[1235,825,48],dk7:[1045,880,38],dk8:[960,962,34],dk9:[850,915,32],dk10:[755,988,34],dk11:[640,940,32],dk12:[530,995,34],dk13:[420,940,32],dk14:[310,992,44],top:[470,-12,98]}; // top: the fruit's own chamber, up a tunnel above the nest
@@ -625,7 +625,7 @@ const LPLUG=[[-710,1737,14],[315,2406,36],[883,3090,45],[230,3222,14]]; // world
 const LBOULDER=[[190,475,22],[132,372,16]];
 const segD=(x,y,ax,ay,bx,by)=>{const vx=bx-ax,vy=by-ay,t=clamp(((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy||1),0,1);return hypot(x-ax-vx*t,y-ay-vy*t)};
 let lvG=null,lvKey=-1;
-function lvBuild(){lvTop.clear();lvBed.clear();lvKey=S.ramDead?1:0;lvD=null;lvSwarm=null;const W_=Math.ceil((LX1-LX0)/LG),H_=Math.ceil((LY1-LY0)/LG),G=new Uint8Array(W_*H_),necks=[...LNECK.map(([a,b])=>[a,b,neckW(a,b)]),[LSHAFT[0],LSHAFT[1],24],...(lvKey?[[LEXIT[0],LEXIT[1],44]]:[])];
+function lvBuild(){if(MAP){lvTop.clear();lvBed.clear();lvKey=S.ramDead?1:0;lvD=null;lvSwarm=null;lvG={G:MAP.g.map(v=>v?1:0),W_:MW,H_:MH};return}lvTop.clear();lvBed.clear();lvKey=S.ramDead?1:0;lvD=null;lvSwarm=null;const W_=Math.ceil((LX1-LX0)/LG),H_=Math.ceil((LY1-LY0)/LG),G=new Uint8Array(W_*H_),necks=[...LNECK.map(([a,b])=>[a,b,neckW(a,b)]),[LSHAFT[0],LSHAFT[1],24],...(lvKey?[[LEXIT[0],LEXIT[1],44]]:[])];
  for(let j=0;j<H_;j++)for(let i=0;i<W_;i++){const x=LX0+(i+.5)*LG,y=LY0+(j+.5)*LG;let open=false;
   for(const q of Object.values(LR)){if(q==LR.ar){if(qnInOval(x,y)){open=true;break}continue}const dx=x-lx(q[0]),dy=y-ly(q[1]),d=hypot(dx,dy);if(d<q[2]*LK*1.11&&d<lrad(q,atan2(dy,dx))&&!(q==LR.n&&y>LFLOOR)){open=true;break}}
   if(!open)for(const[a,b,w]of necks)if(segD(x,y,lx(a[0]),ly(a[1]),lx(b[0]),ly(b[1]))<w*LK){open=true;break}
@@ -644,7 +644,7 @@ function penTick(){if(!PEN)return;
  const D=disco();let n=crit.filter(c=>c.pen).length;
  for(const c of crit){if(c.gone)continue;if(!c.pen){if(!pennable(c))continue;const x=D.x+(n%5-2)*52,y=BEAST[c.k].floor?lvFloor(x,D.y+200)-c.R:D.top+80+floor(n/5)%4*48;c.pen={x:c.x,y:c.y,hx:c.hx,hy:c.hy,st:c.st,px:x,py:y,n:n++};c.kx=c.ky=0;c.heldAt=0;if(c.st=='charge'||c.st=='hunt')c.st='wander'}
   c.x=c.pen.px+sin(time*.9+c.pen.n)*7;c.y=c.pen.py+(BEAST[c.k].floor?0:cos(time*1.3+c.pen.n*2)*5);c.a=cos(time*.9+c.pen.n)>0?0:Math.PI;c.t+=1/60}}
-function isleAt(x,y){if(!ISLES)return 0;const B=ISLES.box;if(x<B[0]||x>B[1]||y<B[2]||y>B[3])return 0;const u=(floor(x/CELL)+.5)*CELL,v=(floor(y/CELL)+.5)*CELL;let k=0;for(const o of ISLES.l){if(o.off||(u-o.x)**2+(v-o.y)**2>o.r*o.r)continue;if(o.core)return'core';k='sand'}return k}
+function isleAt(x,y){if(MAP){const v=mapCell(floor(x/CELL)*CELL+CELL/2,floor(y/CELL)*CELL+CELL/2);return v==3?'core':v==2?'sand':0}if(!ISLES)return 0;const B=ISLES.box;if(x<B[0]||x>B[1]||y<B[2]||y>B[3])return 0;const u=(floor(x/CELL)+.5)*CELL,v=(floor(y/CELL)+.5)*CELL;let k=0;for(const o of ISLES.l){if(o.off||(u-o.x)**2+(v-o.y)**2>o.r*o.r)continue;if(o.core)return'core';k='sand'}return k}
 function lvSolid(x,y){return!!(lvRaw(x,y)||isleAt(x,y))&&!S?.reef?.[ck(x,y)]}
 /* the floor under a given height, since there can be several floors above one another */
 function lvFloor(x,ref){let y=clamp(ref,LY0-20,LY1);while(y>LY0-20&&lvSolid(x,y))y-=9;while(y<LY1&&!lvSolid(x,y+9))y+=9;return floor((y+9-LY0)/LG)*LG+LY0}
@@ -652,7 +652,7 @@ function lvFloor(x,ref){let y=clamp(ref,LY0-20,LY1);while(y>LY0-20&&lvSolid(x,y)
 const LSPAWN=[['fry',250,390,4],['fry',520,420,4],['fry',350,520,4],['fry',650,260,4],['fry',760,450,4],['fry',960,260,4],['fry',940,520,4],['shrimp',340,320,4],['anchovy',500,370,6],['shrimp',960,260,4],['snail',340,575,2],['snail',160,500,1],['seahorse',520,230,2],['hermit',500,480,1],['urchin',330,580,1],['urchin',820,455,1],['grazer',500,400,2],['grazer',820,400,2],['grazer',940,540,2],['jelly',820,350,1],['pack',960,300,3],['wolf',950,520,1],['guard',900,790,1],['lantern',960,260,1],['gloom',640,790,2],['gloom',470,845,2],['gloom',315,790,1],['gloom',640,800,1],['gloom',1065,745,2],['gloom',1235,825,2],['gloom',1045,880,2],['gloom',960,962,2],['gloom',850,915,2],['gloom',755,988,2],['gloom',640,940,2],['gloom',530,995,2],['gloom',420,940,2],['gloom',310,992,3],['fry',640,940,4],['anchovy',310,995,5],['bullet',170,420,1],['bullet',820,400,1],['bullet',940,540,1],['fry',640,800,5],['shrimp',470,850,4],['fry',1065,750,5],['anchovy',320,790,6],['shrimp',1235,830,3],['fry',330,300,5],['fry',600,330,5],['fry',850,520,5],['anchovy',780,330,6],['shrimp',430,520,3],['grazer',650,270,2],['pack',860,780,3],['pack',300,330,2]];
 const LPLANT=[['bush',300,590],['coral',520,250],['bush',640,330],['bush',700,625],['coral',760,440],['bush',955,590],['bush',235,505],['bush',420,400],['bush',545,500],['bush',760,470],['bush',990,590],['bush',880,265],['bush',300,385],['coral',985,300],['bush',175,515],['bush',610,455],['coral',880,590]];
 let lvSeen={},lvT=0;
-function lvSpawn(dt){if((lvT-=dt)>0)return;lvT=.5;const v=view();LSPAWN.forEach(([k,sx,sy,n],id)=>{const x=lx(sx),y=ly(sy),d=dist(P.x,P.y,x,y),was=lvSeen[id];
+function lvSpawn(dt){if(MAP)return mapSpawn(dt);if((lvT-=dt)>0)return;lvT=.5;const v=view();LSPAWN.forEach(([k,sx,sy,n],id)=>{const x=lx(sx),y=ly(sy),d=dist(P.x,P.y,x,y),was=lvSeen[id];
   if(hush()&&BEAST[k].bite>0||crit.some(c=>c.sp===id)||d<(k=='lantern'?500:300)||d>v+900||was&&(time-was<60||d<v+80))return;lvSeen[id]=time;
   for(let i=0;i<n;i++){const c=spawnCrit(k,x,y,1,false);c.sp=id;c.x=x+(n>1?random()*80-40:0);c.y=y+(n>1?random()*50-25:0);if(lvSolid(c.x,c.y)){c.x=x;c.y=y}for(let q=0;q<40&&lvSolid(c.x,c.y);q++)c.y-=12;const fy=lvFloor(c.x,c.y);if(BEAST[k].floor)c.y=fy-c.R;if(k=='ambush')c.y=fy-30;c.hx=c.x;c.hy=c.y;if(['lantern','redeye','fry','guard','gloom'].includes(k)){c.hp=c.m=BEAST[k].hp;c.R=BEAST[k].R;c.dmg=BEAST[k].bite;c.v=BEAST[k].v;c.cd=k=='lantern'?4:1}
    if(k=='wolf'){c.R*=2.3;c.hp=c.m=c.m*2.4}if(k=='ambush'){c.R*=1.8;c.hp=c.m=c.m*2.2}if(k=='guard'){[c.hx,c.hy]=HIVE()}}})
@@ -789,7 +789,7 @@ function lvBankChew(){if(!L1()||dead||inside()||time<lvBite3)return;const all=mo
   lvBite3=time+max(.22,1/biteRate(mm));near.sort((a,b)=>dist(a.x,a.y,M[0],M[1])-dist(b.x,b.y,M[0],M[1]));const out=near.slice(0,3+(tooth('h',mm)-BANKT)*2);S.sand=(S.sand||[]).concat(out.map(q=>q.id));lvBankL=lvBankL.filter(q=>!out.includes(q));for(const q of out)pop(q.x,q.y,5,SAND.col,110);nom();return}}
 /* ---------- the sand: one smooth layer lying on every floor, the same as the raptor's beach ---------- */
 const lvTop=new Map;
-function beachCol(i){let a=lvTop.get(i);if(a)return a;a=[];const x=i*14;let was=lvRaw(x,LY0);for(let y=LY0+9;y<=ly(1090);y+=9){const sol=lvRaw(x,y);if(sol&&!was){let t=y;while(lvRaw(x,t-3))t-=3;a.push(t)}was=sol}lvTop.set(i,a);return a}
+function beachCol(i){if(MAP)return[];let a=lvTop.get(i);if(a)return a;a=[];const x=i*14;let was=lvRaw(x,LY0);for(let y=LY0+9;y<=ly(1090);y+=9){const sol=lvRaw(x,y);if(sol&&!was){let t=y;while(lvRaw(x,t-3))t-=3;a.push(t)}was=sol}lvTop.set(i,a);return a}
 function lvBeach(x0,x1,y0,y1){const runs=[];let live=[];for(let i=floor(x0/14)-5;i<=Math.ceil(x1/14)+5;i++){const next=[];for(const y of beachCol(i)){let k=live.findIndex(r=>abs(r[r.length-1][1]-y)<=45),r;if(k>=0)r=live.splice(k,1)[0];else runs.push(r=[]);r.push([i*14,y]);next.push(r)}live=next}
  for(const r of runs){const n=r.length;if(n<5||r.every(p=>p[1]<y0-50||p[1]>y1+50))continue;const ys=r.map((p,i)=>{let s=0,c=0;for(let k=max(0,i-3);k<=min(n-1,i+3);k++){s+=r[k][1];c++}return s/c}),th=i=>.3+.7*min(1,i/3,(n-1-i)/3);
   const bank_=(x,y)=>clamp(1.6*(1-dist(x,y,LNX,LNY)/NESTFAR),0,1); // thick by the nest, thin beyond it
@@ -861,7 +861,7 @@ function lvRockDraw(x0,x1,y0,y1){
 /* ---------- the Lure Fish: buried in the sand with only its berry showing. Touch the berry with your mouth and it comes up ---------- */
 let LURES=null;
 const lvLureList=()=>LURES??=[[500,225],[145,430],[840,660]].map(([a,b],i)=>({i,x:lx(a),y:lvFloor(lx(a),ly(b)),c:null,back:0}));
-function lvLureTick(dt){if(!L1()||dead)return;const Ls=lvLureList(),M=mouthPts();
+function lvLureTick(dt){if(MAP)return;if(!L1()||dead)return;const Ls=lvLureList(),M=mouthPts();
  for(const L of Ls){if(L.c){if(L.c.gone||!crit.includes(L.c)){L.back=time+(L.c.sank?6:90);L.c=null}continue}
   if(time<L.back||inside()||dist(P.x,P.y,L.x,L.y)>260)continue;const bx=L.x+sin(time*2.4+L.i*2)*5,by=L.y-30;
   if(!M.some((m,i)=>dist(m[0],m[1],bx,by)<mouthR(mouthFor(i,M))+10))continue;
@@ -1004,7 +1004,7 @@ function lvDugDraw(x0,x1,y0,y1,water){if(!S.reef)return;const cells=[];for(let i
  for(const[pad,col]of[[3,INK],[0,water]]){const r=CELL*.8+pad;g.fillStyle=g.strokeStyle=col;g.beginPath();for(const[i,j]of cells){const x=(i+.5)*CELL,y=(j+.5)*CELL;g.moveTo(x+r,y);g.arc(x,y,r,0,T)}g.fill();
   for(const[x,y,t]of open){const top=pad?t-10:t-28;if(y>top)g.fillRect(x-r,top,r*2,y-top)}
   g.lineCap='butt';g.lineWidth=r*2;g.beginPath();for(const[i,j]of cells){const x=(i+.5)*CELL,y=(j+.5)*CELL;for(const[di,dj]of[[1,0],[0,1],[1,1],[1,-1]])if(S.reef[(i+di)+','+(j+dj)]){g.moveTo(x,y);g.lineTo(x+di*CELL,y+dj*CELL)}}g.stroke()}}
-function lvDraw(x0,x1,y0,y1){if(!L1()||x1<LX0||x0>LX1||y1<LY0-60||y0>LY1)return;if(!lvG)lvBuild();if(!lvD)lvDecorate();
+function lvDraw(x0,x1,y0,y1){if(MAP)return L1()?mapDraw(x0,x1,y0,y1):void 0;if(!L1()||x1<LX0||x0>LX1||y1<LY0-60||y0>LY1)return;if(!lvG)lvBuild();if(!lvD)lvDecorate();
  const poly=pts=>{g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.closePath()},top=x=>LY0+sin(x*.021)*9+sin(x*.0073)*12,water=sea()[0];
  const edge=[[LX0,LY1]];for(let x=LX0;x<=LX1;x+=60)edge.push([x,top(x)]);edge.push([LX1,top(LX1)],[LX1,LY1]);poly(edge);g.fillStyle='#4b3f6b';g.fill();g.strokeStyle=INK;g.lineWidth=7;g.stroke();
  roofCoral(x0,x1,y0,y1,top);
@@ -1500,7 +1500,7 @@ function qnHazards(dt){qnSink=S.queenDead?min(1,qnSink+dt*.6):0;
   if(b.y>QA.fl-8){qnPools.push({x:b.x,w:130,l:5.5});gone=1}else if(QROCK.some(o=>!o.off&&!o.isle&&dist(b.x,b.y,o.x,o.y)<o.r))gone=1;else if(b.glob&&inBox(b.x,b.y)&&lvSolid(b.x,b.y)){qnEat(b.x,b.y);gone=1}else if(!inBox(b.x,b.y))gone=1;
   if(gone){qnFx(b.x,b.y,7,'#9dff6b',160);qnShots.splice(i,1)}}
  for(let i=qnPools.length-1;i>=0;i--)if((qnPools[i].l-=dt)<=0)qnPools.splice(i,1)}
-function qnTick(dt){if(!started||BN||!mpAny(qnNear)){if(QN&&!BN)qnReset();return}
+function qnTick(dt){if(MAP)return;if(!started||BN||!mpAny(qnNear)){if(QN&&!BN)qnReset();return}
  qnHazards(dt);qnPlayer(dt);
  /* the chamber is hers: nothing else stays in it, and while she is up nothing hangs about outside it either */
  if(!S.queenDead||QN){const m=QN?520:40;for(const c of crit)if(c!==QN?.c&&c.k!='queen'&&((c.x-QA.x)/(QA.rx+m))**2+((c.y-QA.y)/(QA.ry+m))**2<1)c.gone=true}
@@ -1601,7 +1601,7 @@ for(let i=0;i<60;i++){const a=i/60*T+(i%2)*.03,d=i%3==0?.955:.968,x=QA.x+cos(a)*
 const QSOFT=.75,BERRYHP={wall:8,isle:25,head:15,small:20,crown:40};
 function berryMend(k){P.snackHp=(P.snackHp||0)+BERRYHP[k];tip('berrymend','Chamber berries give protein and also heal you over a few seconds.')}
 function mendBerry(dt){if(dead){P.snackHp=0;return}if(!(P.snackHp>0))return;const h=min(P.snackHp,dt*10);P.snackHp-=h;S.hp=min(hpMax(),S.hp+h);if(random()<dt*9)pop(P.x+random()*36-18,P.y+random()*36-18,3,'#8be36a',60)}
-function wberryTick(){if(!L1()||dead||ws)return;for(const o of WBERRY){if(time<o.next||abs(o.x-P.x)>300||abs(o.y-P.y)>300||!biting(o.x,o.y,11))continue;o.next=time+240;gain('meat',2);berryMend('wall');pop(o.x,o.y,7,'#f0325f',140);nom()}}
+function wberryTick(){if(MAP)return;if(!L1()||dead||ws)return;for(const o of WBERRY){if(time<o.next||abs(o.x-P.x)>300||abs(o.y-P.y)>300||!biting(o.x,o.y,11))continue;o.next=time+240;gain('meat',2);berryMend('wall');pop(o.x,o.y,7,'#f0325f',140);nom()}}
 /* her own berry, left lying where she fell: five big mouthfuls */
 function crownTick(dt){const c=S.crown;if(!c||!L1()||dead||ws)return;c.y=min(QA.fl-QBR+4,c.y+120*dt);
  /* the first time, you carry her berry home instead of eating it where it fell */
@@ -1615,10 +1615,10 @@ function isleDraw(list){const cells=new Map();for(const o of list){if(o.off)cont
  const R=CELL*.74;g.fillStyle=INK;g.beginPath();for(const[x,y]of cells.values()){g.moveTo(x+R+5,y);g.arc(x,y,R+5,0,T)}g.fill();
  for(const core of[0,1]){g.fillStyle=core?'#e8687c':SAND.col;g.beginPath();for(const[x,y,c]of cells.values())if(!!c==!!core){g.moveTo(x+R,y);g.arc(x,y,R,0,T)}g.fill()}
  for(const[x,y,c,i,j]of cells.values()){const h=(i*7+j*13)%9;if(h<4)dot(x+h*3-5,y+(h%2)*7-3,c?4:2+h%3,c?'#ffb0ac':h%2?'#dcae62':'#fff0c4')}}
-function bisleTick(dt){if(!L1()||dead||ws)return;for(const o of BISLE){if(o.gone||abs(o.x-P.x)>600||abs(o.y-P.y)>700)continue;
+function bisleTick(dt){if(MAP)return;if(!L1()||dead||ws)return;for(const o of BISLE){if(o.gone||abs(o.x-P.x)>600||abs(o.y-P.y)>700)continue;
   if(time<o.next||!biting(...bisleBerry(o))){o.nib=max(0,o.nib-dt);continue}
   if((o.nib+=dt)>.3){o.nib=0;o.next=time+300;const[x,y]=bisleBerry(o);gain('meat',12);berryMend('isle');pop(x,y,14,'#f0325f',170);note(520,.1,.08,'triangle',760)}}}
-function bisleDraw(x0,x1,y0,y1){if(!L1())return;for(const o of BISLE){if(o.gone||o.x<x0-90||o.x>x1+90||o.y<y0-90||o.y>y1+90)continue;isleDraw(BISLEC.filter(c=>abs(c.x-o.x)<40&&abs(c.y-o.y)<40));
+function bisleDraw(x0,x1,y0,y1){if(MAP)return;if(!L1())return;for(const o of BISLE){if(o.gone||o.x<x0-90||o.x>x1+90||o.y<y0-90||o.y>y1+90)continue;isleDraw(BISLEC.filter(c=>abs(c.x-o.x)<40&&abs(c.y-o.y)<40));
   if(time>=o.next){const[bx,by,r]=bisleBerry(o);qnBerry(bx+(o.nib?sin(time*44)*3:0),by+sin(time*1.3+o.x)*3,r,o.x,o.y-24)}}}
 /* which way a catfish's whole body points. It swings round to it, rolling over so the belly stays down */
 function fishTurn(o,want,k=.16){o.da??=want;o.da=norm(o.da+norm(want-o.da)*k);const up=cos(o.da)<0?-1:1;o.roll??=up;if(abs(cos(o.da))>.12)o.roll+=(up-o.roll)*.2;return o.da}
@@ -2469,7 +2469,7 @@ function digging(dt){seeing();if(S.dig){S.tun=S.tun||{};for(const k in S.dig){co
  let did=null,hard=null,n=0;const crush=(.17+.43*(1-Math.exp(-(h-1)/3)))*(1+.2*(max(1,mouthPts().length)-1));const lift=abs(sin(P.a))<.7&&bandAt(bx,by+13).h>h;
  for(let i=floor((bx-br)/CELL);i<=(bx+br)/CELL;i++)for(let j=floor((by-br-(lift?15:0))/CELL);j<=(by+br)/CELL;j++){const x=(i+.5)*CELL,y=(j+.5)*CELL,k=i+','+j;
   if(inBox(x,y)){/* inside the reef: the sand digs like any sand, the reef itself is toughness 12 */
-   if(inside()||lvSandAt(x,y)||S.reef?.[k])continue;const near=dist(x,y,bx,by)<=br;
+   if(inside()||lvSandAt(x,y)||S.reef?.[k]||MAP&&isleAt(x,y)=='core')continue;const near=dist(x,y,bx,by)<=br;
    if(lvInSand(x,y)){if(!push||!lvSolid(x,y)||!near&&!(dist(x,y,P.x,P.y)<=R+11&&(x-P.x)*cos(P.a)+(y-P.y)*sin(P.a)>-5))continue;did=SAND;crumb[k]=(crumb[k]||0)+dt*crush*(1+.2*min(10,h-SAND.h))*SAND.rate*clamp(1.7-dist(x,y,bx,by)/br,.6,1.6);
      if(crumb[k]>=1){delete crumb[k];(S.reef=S.reef||{})[k]=1;n++;lvTumble(x,y);/* the loose sand lying on top falls in with it */for(let u=1;u<=2;u++)if(!lvSolid(x,y-u*CELL)&&lvInSand(x,y-u*CELL))S.reef[i+','+(j-u)]=1}continue}
    if(!near)continue;
@@ -2912,7 +2912,7 @@ BEAST.bee={n:'Reef Bee',hp:14,R:6,v:88,bite:4,
   const[x,y]=lvWay(c,tx,ty);turn(to(x,y)+sin(c.t*6+c.f)*.35,6);go(c.v);
   if(dist(c.x,c.y,tx,ty)<22){if(home){if(c.full&&++lvH.work>=4){lvH.work=0;lvH.honey=min(5,lvH.honey+1)}c.full=0;c.job='out';c.f++;c.tm=random()*2}else{c.job='sip';c.tm=1.8}}},
  look:(c,q)=>{const{R,b,t,l,d}=q,f=sin(time*34+c.f);for(const k of[-1,1])d(-R*.1,k*R*(1.05+.35*f),R*.75,'rgba(235,250,255,.75)');b([[R*.45,0,R*.7],[-R*.45,0,R*.85]],c.st=='hunt'?'#ff8a3d':'#ffd23f');l([[-R*.15,-R*.7],[-R*.15,R*.7]],INK,R*.35);l([[-R*.75,-R*.55],[-R*.75,R*.55]],INK,R*.35);t([[-R*1.25,-R*.2],[-R*2,0],[-R*1.25,R*.2]],INK);d(R*.75,-R*.25,R*.2,c.st=='hunt'?RED:INK),q.m(R*.75,-R*.25,R*.22);if(c.full)d(0,R*1.05,R*.45,'#ff9f1c')}};
-function lvHiveTick(dt){if(!L1()||dead)return;const[x,y]=HIVE(),d=dist(P.x,P.y,x,y);if(d>1500)return;
+function lvHiveTick(dt){if(MAP)return;if(!L1()||dead)return;const[x,y]=HIVE(),d=dist(P.x,P.y,x,y);if(d>1500)return;
  if(d>850)lvH.mad=0;
  const bees=crit.filter(c=>c.k=='bee'&&!c.gone),want=lvH.mad>time?22:9;
  if((lvH.wait-=dt)<=0&&bees.length<want){lvH.wait=lvH.mad>time?.12:.6;const c=spawnCrit('bee',x,y,1,false);c.x=x+random()*20-10;c.y=y+46;c.hx=x;c.hy=y+50;c.hp=c.m=BEAST.bee.hp;c.R=BEAST.bee.R;c.dmg=BEAST.bee.bite;c.v=BEAST.bee.v;c.a=1.57;c.f=floor(random()*4);c.tm=random()}
@@ -3061,6 +3061,7 @@ function finCut(c){if(c.gone||c.dawn||(c.finT||0)>time||dead||sheltered())return
   for(const l of S.limbs){if(!l.w||resting(l)||hardness(l)>=FINSAFE)continue;const i=l.w.findIndex(w=>dist(x,y,w[0],w[1])<5+c.R*.2);if(i<0||i>=healthy(l)&&!pieced(l))continue;biteLimb(l,i,6,'A Razorfin fin');cut(x,y);return}
   if(dist(x,y,P.x,P.y)>edgeAt(x,y)+c.R*.3||bodyTough(x,y)>=FINSAFE)continue;const before=S.hp;hurtMe(6,x,y);if(S.hp<before){cut(x,y);return}}}
 function think(c,dt){if(c.k=='queen')return;if(c.k=='razor')finCut(c);const B=BEAST[c.k],ox=c.x,oy=c.y;if(c.kx||c.ky){c.x+=c.kx*dt;c.y+=c.ky*dt;const f=Math.exp(-6*dt);c.kx*=f;c.ky*=f}c.t+=dt;c.cd-=dt;c.tm-=dt;c.hit-=dt;
+ if(MAP){const f=!B.floor&&!B.root&&flowAt(c.x,c.y);if(f&&!lvSolid(c.x+f[0]*dt,c.y+f[1]*dt)){c.x+=f[0]*dt;c.y+=f[1]*dt}if(c.beh&&mapThink(c,dt))return}
  if(c.calm){c.st='wander';c.y=floorY(c.x,c.y)-c.R*.75;const tilt=clamp(atan2(floorY(c.x+30,c.y)-floorY(c.x-30,c.y),60),-.6,.6);c.a=cos(c.a)<0?Math.PI+tilt:tilt;return}
  /* night hunters start heading off before the light: some to a hole in the rock, some just swim hard for open water */
  if(!c.dawn&&c.sp==null&&(c.night||c.nocturnal)&&(S.t>LEN-LEAVE+(c.R*7+c.t)%6||!isNight()))c.dawn=time;
@@ -3309,7 +3310,7 @@ function liftTick(dt){for(const l of lifts(P.x))if(abs(P.x-l.x)<l.w&&P.y<l.y0+20
 function chasmBubbles(x0,x1,y0,y1){for(let i=floor(x0/SEG)-1;i<=x1/SEG+1;i++){const c=feat(i);if(c.t!='chasm'||calm_(c.c)<1||c.c<x0-100||c.c>x1+100)continue;const a=baseY(c.c),b=max(150,rawY(c.c)-500);
   for(let k=0;k<22;k++){const u=(time*.16+k/22)%1,y=a-(a-b)*u,x=c.c+sin(k*2.4+time*2)*50;if(y>y0&&y<y1){g.strokeStyle=`rgba(255,255,255,${.7*(1-u)})`;g.lineWidth=2.5;g.beginPath();g.arc(x,y,4+(k%4)*2,0,T);g.stroke()}}}}
 const CORAL=['#ff6b8a','#ff9f43','#b980ff','#ff5d5d','#4ecdc4'];
-function makeFlora(j,at){if(!at&&L1()&&(j+1)*240>LX0&&j*240<LX1){const q=LPLANT.find(q=>floor(lx(q[1])/240)==j);if(!q)return null;const x=lx(q[1]);at={type:q[0],x,y:lvFloor(x,ly(q[2])),len:200,id:j}}const r=rng(S.seed,j,123);let x=j*240+r()*150;if(at)x=at.x;else if(x<SHORE+100)return null;const q=r();let y=at?at.y:floorY(x);
+function makeFlora(j,at){if(!at&&L1()&&(j+1)*240>LX0&&j*240<LX1){const q=!MAP&&LPLANT.find(q=>floor(lx(q[1])/240)==j);if(!q)return null;const x=lx(q[1]);at={type:q[0],x,y:lvFloor(x,ly(q[2])),len:200,id:j}}const r=rng(S.seed,j,123);let x=j*240+r()*150;if(at)x=at.x;else if(x<SHORE+100)return null;const q=r();let y=at?at.y:floorY(x);
  const steep=abs(floorY(x+25)-floorY(x-25))>60,sg=feat(floor(x/SEG)),b=biome(x);
  let type=at?at.type:j==1||j==-3?'giant':j==-2?'bush':j==2?'coral':null;
  if(!type){if(steep||q>(b=='sand'||b=='shallows'?.45:.8))return null;const u=r(),up=sg.t=='mesa'&&abs(x-sg.c)<380;
@@ -3974,6 +3975,7 @@ function tick(dt){if(STAGE())return stageTick(dt);if(S.party&&!GUEST&&!BN)for(co
  /* one velocity: the water pushes and holds you; in the air there is gravity, and a tenth of your move speed to steer with.
     The stick only tops you up to that tenth, so it never takes away the speed you left the water with */
  if(P.air){const a=sx*spd*.1;if(a>0&&P.vx<a||a<0&&P.vx>a)P.vx+=(a-P.vx)*k;P.vy+=700*dt}else{P.vx+=(ax+gx-P.vx)*k;P.vy+=(ay+gy-P.vy)*k}let nx=P.x+P.vx*dt,ny=P.y+P.vy*dt;
+ if(MAP&&!inside()){const f=flowAt(P.x,P.y);if(f){nx+=f[0]*dt;ny+=f[1]*dt}}
  nx=max(SHORE,nx);
  /* the surface is not a wall or a launcher: you carry exactly your speed through it, both ways */
  const splash=()=>{if(abs(P.vy)<120)return;for(let i=0;i<18;i++)pop(P.x+random()*40-20,4,2,'#fff',180);note(300,.15,.07,'sine',120)};
@@ -4555,7 +4557,7 @@ function benchInfo(){let c,bd=1e9;for(const q of crit){const d=dist(q.x,q.y,P.x,
  if(c){const B=BEAST[c.k];h+=`<p><b>${esc(B.n)}</b> · ${ST_SAY[c.st]||c.st||'idle'} · HP ${ceil(c.hp)}/${ceil(c.m)} · ATK ${round(B.bite?c.dmg:B.sting||0)}<br>Distance ${round(bd)}${B.bite&&!B.ai&&c.td?`, notices you at ${c.td} (${bd<c.td?'it sees you':'too far'})`:B.bite?', own rules':', never attacks'}${B.bite&&c.cd>0?`, can bite in ${c.cd.toFixed(1)}s`:''}<br>${bnRule(c)}</p>`}else h+='<p>The tank is empty. Add a creature.</p>';
  if(BN.log.length)h+=`<p class="lg">${BN.log.map(q=>esc(q.t)+(q.n>1?` ×${q.n}`:'')).join('<br>')}</p>`;
  const e=$('#bn-info');if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
-const save=()=>{if(BN||!S||!P)return;if(!dead){S.x=P.x;S.y=P.y}S.at=Date.now();try{localStorage.setItem(MP.saveKey(),JSON.stringify(MP.toSave(pack())))}catch(e){}};
+const save=()=>{if(MAP||BN||!S||!P)return;if(!dead){S.x=P.x;S.y=P.y}S.at=Date.now();try{localStorage.setItem(MP.saveKey(),JSON.stringify(MP.toSave(pack())))}catch(e){}};
 const pack=()=>({...S,limbs:S.limbs.map(l=>({placed:l.placed,id:l.id,on:l.on,at:l.at,side:l.side,set:l.set,pair:l.pair,bud:l.bud,fan:l.fan,wr:l.wr,sk:l.sk,d:l.d,a:+l.a.toFixed(3),s:l.s.map(v=>+v.toFixed(3)),t:l.t,e:l.e||0,k:l.k,pm:l.pm,pose:l.pose,sp:l.sp,su:l.su,rg:l.rg,wl:l.wl,hd:l.hd,mood:l.mood,focus:l.focus,ad:l.ad||[],al:l.al||[],ah:l.ah,aat:l.aat,aside:l.aside,sm:l.sm,rest:l.rest,mm:l.mm,dm:l.dm,am:l.am,br:l.br,molt:l.molt,gr:l.gr,ja:l.ja}))});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s?.v==7?s:null}catch(e){return null}}
 
@@ -5964,11 +5966,11 @@ function hud(){if(!P)return;requestAnimationFrame(dockPanels);chanceHud();wallHu
 function sheet(h,locked){paused=true;stick=null;keys={};$('#box').innerHTML=h;$('#sheet').hidden=false;$('#sheet').dataset.locked=locked?1:'';$('#box').scrollTop=0}
 function close(){paused=false;$('#sheet').hidden=true;hud();save()}
 function menu(tab){const how=tab==='how',dev=tab==='dev',tabs=`<div class="mtabs"><button data-a="tabgame" aria-pressed="${!how&&!dev}">Game</button><button data-a="tabhow" aria-pressed="${how}">How it works</button><button data-a="tabdev" aria-pressed="${dev}">Dev</button></div>`;
- if(dev)return sheet(`${tabs}<h2>Dev</h2><p>For testing. The bench never changes your save.</p><h3>Sucker grabbing</h3><p>Your weight is ${round(myWt())} (body ${round(sizeWt(rad()))}, parts ${round(bulk())}). A grazer is ${round(sizeWt(11))}, a crab ${round(sizeWt(26))}, a turtle ${round(sizeWt(32))}.</p>${['extra','solo'].map(k=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">${grabSays(k)}</span><button style="width:52px;flex:none" data-a="grab:${k}:-1" aria-label="Less">−</button><button style="width:52px;flex:none" data-a="grab:${k}:1" aria-label="More">+</button></div>`).join('')}<div class="row"><button class="go" data-a="bench">Test bench</button><button data-a="retut">Play the tutorial (your game is kept)</button><button data-a="tut2">Tutorial stage 2 (your game is kept)</button>${localStorage.getItem(KEY+'-beforeTutorial')?'<button data-a="untut">Back to my game from before it</button>':''}${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button><button data-a="testqueen">Test the Queen fight</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button data-a="close">Keep swimming</button></div>`);const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
+ if(dev)return sheet(`${tabs}<h2>Dev</h2><p>For testing. The bench never changes your save.</p><h3>Sucker grabbing</h3><p>Your weight is ${round(myWt())} (body ${round(sizeWt(rad()))}, parts ${round(bulk())}). A grazer is ${round(sizeWt(11))}, a crab ${round(sizeWt(26))}, a turtle ${round(sizeWt(32))}.</p>${['extra','solo'].map(k=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">${grabSays(k)}</span><button style="width:52px;flex:none" data-a="grab:${k}:-1" aria-label="Less">−</button><button style="width:52px;flex:none" data-a="grab:${k}:1" aria-label="More">+</button></div>`).join('')}<div class="row"><button class="go" data-a="bench">Test bench</button><button class="go" data-a="mapedit">Map builder</button><button data-a="retut">Play the tutorial (your game is kept)</button><button data-a="tut2">Tutorial stage 2 (your game is kept)</button>${localStorage.getItem(KEY+'-beforeTutorial')?'<button data-a="untut">Back to my game from before it</button>':''}${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button><button data-a="testqueen">Test the Queen fight</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button data-a="close">Keep swimming</button></div>`);const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
  if(how)return sheet(`${tabs}<h2>How it works</h2><h3>Moving</h3><p>Drag to swim. Drag further to go fast, which uses stamina, the blue bar. Run it out and you are winded until you catch your breath. There is no tap or button to dash. Let go and you stay put. Inside a nest you always move at full speed, for free.</p><p>Pinch to zoom out and back. Grow eyes to see further.</p><h3>A life</h3><p>A life is about three hours of play. Keep one egg waiting at a nest. When you die, or return to the tide, a grown creature picks three traits and the egg gets two of them. With no egg you come back with none.</p><h3>Eating</h3><p>Food only goes in at your mouth. Your mouths and teeth set what you can bite, and your body turns it into calories. Every part burns them, and at zero you lose life. Each body level can only burn so much a second: that is your calorie cap, and you choose what fits inside it. Resting limbs burn nothing. At a nest you eat by yourself. Diet sets what gets eaten first and how your belly is shared.</p><h3>Growing</h3><p>At a nest, tap Grow. Tap a price for details, press and hold it to buy. Growth takes time and food. Hurt limbs heal faster if you rest them.</p><h3>Fighting</h3><p>Shelled creatures only give way to tough teeth, a spike or a hard knock. Spikes hurt with speed: ram, spin, or let something charge you. Pincers grab: lift your finger to throw, or set them to feed your mouth.</p><h3>Digging</h3><p>Swim into the ground to chew through it. Darker layers and tougher rocks need tougher crushing teeth, and give more calcium.</p><h3>Nests</h3><p>To start another, swim well away and carry the price, then stay still and press and hold your creature. Confirm to build. It comes with an egg if you have none. While laying a tube, a button at the bottom builds the nest at its end. Predators can break sections of the wall, so watch their health and fight what gets in. In the Nest panel, add layers, armour plating and wall spikes, or tap Repair now. Walls do not mend by themselves. Repair costs half what the wall cost to build, for the part that is damaged. Eggs hatch at dawn, and you carry on as one of your babies if you die.</p><h3>Garden</h3><p>At body size 3 you can grow a Brain. Then eating plants turns up seeds. Swim down to open sea bed and tap Plant. Kelp and berry bushes give fibre, coral calcium.</p><h3>Tubes</h3><p>A level 3 nest can build a quick tube: swim it out to lay it, and end it at another nest or a new one. Joined nests share one store. Swim out of a nest through a tube mouth, or tap Enter tube beside one, then steer along it. An unfinished tube is amber and can’t be entered until it joins a second nest. Buy Fast travel at a level 3 nest to jump from there using the map.</p><h3>The sea</h3><p>The shore is to the left. To the right the floor drops away, and it gets more dangerous the further and deeper you go. Nights are worse, and a new moon is the worst.</p><div class="row"><button class="go" data-a="close">Keep swimming</button></div>`);
  sheet(`${tabs}<h2>Life ${S.life}, day ${S.day}</h2><p>Furthest from land: ${landM(max(S.best*10,0))} m. ${S.babies.length?'An egg is waiting':'No egg waiting'}.</p><p>${ageSay()}. Traits: ${traitList()}.</p><h3>Your nests</h3><p>${S.nests.map((n,i)=>`${esc(nestName(i))}: ${way(n)}`).join('<br>')}</p>
- <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 31 Dec, 6.55pm</small></div>`)}
-$('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a?.startsWith('pick:')){const act=d.a.slice(5);close();if(ws){ws.picked=act;$('#w-body').onclick({target:{closest:()=>({dataset:{a:act}})}})}return}if(d.a=='tabdev')return;/* holding opens it: not something to tell players */if(d.a=='tabhow'||d.a=='tabgame')return menu(d.a=='tabhow'?'how':'');if(d.a=='mp'){close();return openMenu()}if(d.a=='bench')return benchOpen();if(d.a=='untut'){const o=JSON.parse(localStorage.getItem(KEY+'-beforeTutorial')||'null');if(!o||MPON)return toast('Leave the room first.',1);localStorage.removeItem(KEY+'-beforeTutorial');TUT=null;tutHide();return useSave(o)}if(d.a=='tut2'){if(GUEST||MPON)return toast('Leave the room first.',1);save();if(!(S.devTut&&S.tut&&S.tut.c!='done')){libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}}S=fresh();S.devTut=1;S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.stomach=1;S.tut={c:'free',s:0};TUT=null;started=false;enter();close();begin();
+ <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 31 Dec, 7.36pm</small></div>`)}
+$('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a=='mapedit')return mapOpen();if(d.a?.startsWith('pick:')){const act=d.a.slice(5);close();if(ws){ws.picked=act;$('#w-body').onclick({target:{closest:()=>({dataset:{a:act}})}})}return}if(d.a=='tabdev')return;/* holding opens it: not something to tell players */if(d.a=='tabhow'||d.a=='tabgame')return menu(d.a=='tabhow'?'how':'');if(d.a=='mp'){close();return openMenu()}if(d.a=='bench')return benchOpen();if(d.a=='untut'){const o=JSON.parse(localStorage.getItem(KEY+'-beforeTutorial')||'null');if(!o||MPON)return toast('Leave the room first.',1);localStorage.removeItem(KEY+'-beforeTutorial');TUT=null;tutHide();return useSave(o)}if(d.a=='tut2'){if(GUEST||MPON)return toast('Leave the room first.',1);save();if(!(S.devTut&&S.tut&&S.tut.c!='done')){libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}}S=fresh();S.devTut=1;S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.stomach=1;S.tut={c:'free',s:0};TUT=null;started=false;enter();close();begin();
  P.x=QA.x-160;P.y=QA.y;P.in=-1;P.trail.forEach(q=>{q.x=P.x;q.y=P.y});cam.x=P.x;cam.y=P.y;moveLimbs(0);qnReset();QN={x:QA.x,y:QA.y,by:QA.y,st:"dead",c:null};qnWon();return}if(d.a=='retut'){if(GUEST||MPON)return toast('Leave the room first.',1);save();if(!(S.devTut&&S.tut&&S.tut.c!='done')){libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}}S=fresh();S.devTut=1;S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.tut={c:'wake',s:0};TUT=null;started=false;enter();close();return save()}if(d.a?.startsWith('grab:')){const[,k,v]=d.a.split(':');grabSet(k,+v);return menu('dev')}if(d.a=='nsave')return saveName();if(moveAct(d.a))return;if(d.a=='noft'){const t=$('#box .sm');t.innerHTML='<b>Too far to jump.</b> A nest on the way has no fast travel. Buy it there, on a level 3 nest.';note(150,.15,.05,'square',110);return}if(d.a?.startsWith('go:')){close();begin();return ride(+d.a.slice(3))}if(d.baby!=null)become(+d.baby);else if(d.a=='reborn')become(-1);else if(d.a=='traitgo'||d.a?.startsWith('trait:'))traitAct(d.a);else if(d.a=='tide')tideSheet();else if(d.a=='tideyes'){close();die();if(S.pend){S.pend.tide=1;save()}}else if(d.a=='admin')adminSwap();else if(d.a=='testmid'){close();adminSwap(1)}else if(d.a=='testqueen'){close();adminSwap(1);if(S.admin){S.queenDead=0;qnReset();P.in=-1;P.x=QBERRY.x-160;P.y=QBERRY.y-110;P.vx=P.vy=0;for(const q of P.trail){q.x=P.x;q.y=P.y}S.hp=hpMax();S.cal=calMax();save();toast('Test creature. Touch the Royal Berry to wake her.',1)}}else if(d.a=='close')close();else if(d.a=='mute'){S.mute=!S.mute;save();menu()}else if(d.a=='tips'){S.noTips=S.noTips?0:1;save();menu()}else if(d.a?.startsWith('show:')){const k=d.a.slice(5);S[k]=S[k]?0:1;save();menu()}else if(b.dataset.a=='burnw'){S.noBurnWarn=S.noBurnWarn?0:1;save();menu()}
  else if(d.a=='wipe')sheet(`<h2>Start over?</h2><p>This erases your creature, nests and stores. It can't be undone from this menu.</p><div class="row"><button class="go" data-a="keep">Keep playing</button></div><button class="tiny" data-a="reset">Yes, erase and start over</button>`);else if(d.a=='keep')menu();else if(d.a=='reset'){S=fresh();if(CL.ready)S.linked=1;started=false;enter();close();toast('A new line begins.')}};
 {let t;const off=()=>clearTimeout(t),B=$('#box');B.addEventListener('pointerdown',e=>{if(e.target.closest('[data-a=tabdev]')){off();t=setTimeout(()=>menu('dev'),900)}});for(const k of['pointerup','pointercancel','pointerleave'])B.addEventListener(k,off);B.addEventListener('contextmenu',e=>{if(e.target.closest('[data-a=tabdev]'))e.preventDefault()})}
@@ -6267,6 +6269,7 @@ for(const ev of['pointerdown','click'])addEventListener(ev,e=>{if(!S?.tut)return
 /* a line that only needs reading moves on with a tap anywhere, so there is nothing to reach for. The short wait stops one tap eating two lines */
 addEventListener('pointerdown',e=>{const st=started&&!dc&&!dead&&(ws||!paused)&&tutStep();if(!st?.tap||!TUT||st.away&&!inside()||e.target.closest?.('#tut-skip,#menu'))return;e.stopImmediatePropagation();e.preventDefault();wake();if(performance.now()-TUT.at>450)tutNext()},true);
 let last=0,sv=0,hu=0;function frame(t){requestAnimationFrame(frame);const dt=min(.034,(t-last)/1000||0);last=t;
+ if(ED)return;
  if(VIEW){time+=dt;mpTick(dt);P.x=cam.x;P.y=cam.y;shake=max(0,shake-dt);hurtFx=0;for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.l-=dt}parts=parts.filter(q=>q.l>0);floats=[];draw(dt);return}
  if(ws){tick(dt);if(dead&&ws)closeWork()}else if(dc){time+=dt;moveLimbs(dt);moveSack(dt)}else if(dead){time+=dt;deadTick(dt);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}parts=parts.filter(p=>p.l>0)}else if((!paused||MPON)&&!MP.hold){if(BN){if(BN.rate)tick(dt*BN.rate)}else{const w=slow>0?(STAGE()?.12:.25):1;slow=max(0,slow-dt);tick(dt*w)}}
  tutTick(dt);shake=max(0,shake-dt);hurtFx=max(0,hurtFx-dt*1.5);draw(dt);lastWords();if((hu+=dt)>.15){hu=0;hud()}if((sv+=dt)>5){sv=0;if(!paused){if(started)S.play=(S.play||0)+5;save()}}}
@@ -6283,11 +6286,12 @@ async function cloudRead(){const c=window.claude;if(!c?.use)return null;const[db
 /* the cloud copy wins unless this device has synced before and has played since */
 const far=d=>(d.gen||0)*1000+(d.size||0);
 const newer=(c,l)=>{const use=c&&(!l||(l.linked?(c.at||0)>(l.at||0):far(c)>=far(l)));if(use&&l)try{localStorage.setItem(KEY+'-backup',JSON.stringify(l))}catch(e){}return use};
-async function cloudPush(){if(BN||S?.admin||!CL.ready||!CL.col||CL.busy||!S||!(started||S.linked))return;S.linked=1;save();const data=pack(),sig=JSON.stringify({...data,at:0});if(sig==CL.last)return;CL.busy=true;spin(true);
+async function cloudPush(){if(MAP||BN||S?.admin||!CL.ready||!CL.col||CL.busy||!S||!(started||S.linked))return;S.linked=1;save();const data=pack(),sig=JSON.stringify({...data,at:0});if(sig==CL.last)return;CL.busy=true;spin(true);
  try{const text=JSON.stringify(data),slot=1-CL.slot,n=Math.ceil(text.length/PART);for(let i=0;i<n;i++)await CL.col.doc('part'+slot+'-'+i).set({s:text.slice(i*PART,(i+1)*PART)});
   await CL.col.doc('save').set({at:data.at,n,slot});CL.slot=slot;CL.last=sig;CL.at=Date.now();CL.err=''}catch(e){CL.err=e?.code||'could not save'}CL.busy=false;spin(false)}
 const cloudText=()=>!CL.ready?'Cloud save: '+(CL.err||'connecting…'):CL.err?'Cloud save failing: '+CL.err:CL.at?`Cloud saved ${Math.max(0,Math.round((Date.now()-CL.at)/1000))}s ago`:'Cloud save on';
-async function boot(d){if(d?.v==7){start(d);cloudRead().catch(()=>{CL.err='not reachable'});return}
+async function boot(d){let T_=false;try{T_=sessionStorage.getItem('mmtest')=='1'}catch(e){}if(T_){MAP=mapStored();if(MAP){[LNX,LNY]=MAP.nest;mapFlowBuild();start(mapState());mapBar();setTimeout(mpPlay,150);return}}
+ try{if(sessionStorage.getItem('mmopen')){sessionStorage.removeItem('mmopen');setTimeout(mapOpen,400)}}catch(e){}if(d?.v==7){start(d);cloudRead().catch(()=>{CL.err='not reachable'});return}
  const local=load();const reading=cloudRead().catch(()=>{CL.err='not reachable';return null});
  let got=await Promise.race([reading,wait(local?4000:8000)]);
  if(got!=='late'){start(newer(got,local)?got:undefined);cloudPush();return}
@@ -6351,7 +6355,7 @@ function thumb(){const c=document.createElement('canvas');c.width=c.height=112;c
   g.translate(56,56);g.scale(56/far,56/far);g.rotate(-Math.PI/2-P.a);g.translate(-P.x,-P.y);mpTint(MP.col);for(const l of backFirst(S.limbs))if(l.w)limbDraw(g,l,l.w,false);body(P.x,P.y,P.a);mouthDraw(P.x,P.y,P.a,S.mouth);if(S.m2!=null)mouthDraw(P.x,P.y,P.a+S.m2,mouthFor(1),rAt(S.m2));return c.toDataURL('image/png')}catch(e){return''}finally{mpTint();g=old}}
 function worldTag(){S.wid??='w'+(S.seed||0).toString(36);if(!S.wname){const L=libList(),had=L.find(e=>e.wid==S.wid);S.wname=had?.wname||'World '+(new Set(L.map(e=>e.wid)).size+1)}}
 /* keep a point you can come back to. Each world keeps its last few; it is never the only one that goes */
-function libKeep(why){if(VIEW||BN||!S||!P||S.admin||dead)return;worldTag();nameWorld();if(!away()){S.fname=MP.name;S.fcol=MP.col}
+function libKeep(why){if(MAP||VIEW||BN||!S||!P||S.admin||dead)return;worldTag();nameWorld();if(!away()){S.fname=MP.name;S.fcol=MP.col}
  const d=away()?mpClone(MP.toSave(pack())):pack(),visit=away()&&MP.choice=='new';d.fname=MP.name;d.fcol=MP.col;if(visit){d.wid='v'+d.wid;d.wname=(d.wname||'World').replace(/ \(visit\)$/,'')+' (visit)'}
  const sig=JSON.stringify({...d,at:0,play:0,t:0,cal:0,x:0,y:0}),n=sig.length;let h=0;for(let i=0;i<n;i++)h=(h*31+sig.charCodeAt(i))|0;
  let L=libList();const prev=L.find(e=>e.wid==d.wid),mode=d.party?'Party':MPON?'Multiplayer':'Solo';if(prev&&prev.h==h&&prev.mode==mode)return;
@@ -6437,7 +6441,7 @@ async function settle(a){const c=clash;if(!c)return close();clash=null;const pre
  catch(e){GD.err=e.message||'could not reach Drive';if(mine)GD.seen=prev;
   sheet(`<h2>That did not go through</h2><p>${esc(GD.err)}. Nothing was lost.</p><div class="row">${gdLive()?'<button class="go" data-a="gd">Try again</button>':'<button class="go" data-a="gd">Reconnect Google Drive</button>'}<button data-a="close">Not now</button></div>`)}
  GD.busy=false;gdChip()}
-async function gdSync(say){if(clash&&!document.querySelector('[data-a=keepmine]'))clash=null;if(!gdLive()||GD.busy||BN||!S||S.admin||clash){gdChip();return}GD.busy=true;
+async function gdSync(say){if(MAP)return;if(clash&&!document.querySelector('[data-a=keepmine]'))clash=null;if(!gdLive()||GD.busy||BN||!S||S.admin||clash){gdChip();return}GD.busy=true;
  try{const f=await gdFind(),at=f.save?.appProperties?.at,mineNew=GD.seen?(S.play||0)-GD.play>30:started||!!S.linked||(S.play||0)>0;
   if(f.save&&at!==GD.seen){const d=await(await gdBody(f.save.id)).json();if(d?.v!=7)throw Error('the Drive save could not be read');
    if(mineNew)await askClash(d,f);else{took(d,at);toast('Loaded your game from Google Drive.')}}
@@ -6636,7 +6640,7 @@ const mpCtl=o=>{if(MP.ws?.readyState==1)MP.ws.send('r\n'+JSON.stringify(o))};
 const SESSION='mote2mp-room',session=()=>{try{const t=JSON.parse(localStorage.getItem(SESSION));return t&&Date.now()-t.at<3*3600e3?t:null}catch(e){return null}},
  sessionKeep=()=>{try{localStorage.setItem(SESSION,JSON.stringify({code:MP.code,at:Date.now(),watch:!!MP.watch}))}catch(e){}},sessionDrop=()=>{try{localStorage.removeItem(SESSION)}catch(e){}};
 const PID=(()=>{let v='';try{v=localStorage.getItem('mote2mp-pid')||''}catch(e){}if(!v){v='p'+Math.random().toString(36).slice(2,12);try{localStorage.setItem('mote2mp-pid',v)}catch(e){}}return v})();
-function mpConnect(code,role){MP.code=code;MP.in=false;MP.heard=Date.now();const ws=MP.ws=new WebSocket(`${RELAY}/r/${code}?pid=${PID}${role=='host'?'&host=1':''}${MP.watch?'&view=1':''}`);if(!MP.role)MP.note='Connecting…';mpUi();
+function mpConnect(code,role){if(MAP)return toast('Not while testing a map.');MP.code=code;MP.in=false;MP.heard=Date.now();const ws=MP.ws=new WebSocket(`${RELAY}/r/${code}?pid=${PID}${role=='host'?'&host=1':''}${MP.watch?'&view=1':''}`);if(!MP.role)MP.note='Connecting…';mpUi();
  ws.onmessage=e=>{if(MP.ws!==ws)return;MP.heard=Date.now();const i=e.data.indexOf('\n'),from=e.data.slice(0,i);let o;try{o=JSON.parse(e.data.slice(i+1))}catch(x){return}if(from=='s')mpSys(o);else netGot(from,o)};
  ws.onclose=()=>{if(MP.ws!==ws)return;MP.ws=null;if(!MP.role){if(!MP.note||MP.note=='Connecting…')MP.note='Could not reach the room.';mpUi();return}mpLost()}}
 function mpClear(){for(const c of MP.rtc.values())c.pc.close();MP.rtc.clear();MP.peers.clear();MP.viewers.clear();MP.lookSent=''}
@@ -6935,6 +6939,215 @@ function useSaveMp(d){close();on=false;dead=false;started=false;start(d)}
 const mpOpener=setInterval(()=>{if(!S||!P)return;clearInterval(mpOpener);let n='';try{n=sessionStorage.getItem('mp-note')||'';sessionStorage.removeItem('mp-note')}catch(e){}MP.note=n;const q=new URLSearchParams(location.search),room=(q.get('room')||q.get('watch')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
  if(q.has('watch')){MP.watch=true;mpJoining=room;openMenu();if(room.length==4)mpConnect(room,'guest')}else if(room.length==4){mpJoining=room;openMenu()}else if(n)setTimeout(openMenu,300);else mpUi()},100);
 mpUi();
+
+/* ---------- map builder (under Dev). A map is a grid of cells over the Level 1 area plus lists of things.
+   Play reloads into a test game: nothing in it is ever saved. ---------- */
+const MW=Math.ceil((LX1-LX0)/LG),MH=Math.ceil((LY1-LY0)/LG),MKEY='mote-map';
+const MMAT=[{n:'Water',c:'#1d6f8c'},{n:'Rock',c:'#4b3f6b'},{n:'Sand',c:'#e6c583'},{n:'Hard rock',c:'#8b93a3'}];
+const MBEH={normal:'Normal',still:'Stays put',patrol:'Patrols',guard:'Guards',circle:'Circles',hunt:'Hunts you',drift:'Harmless'};
+const MWHEN={any:'Any time',day:'Day',night:'Night'},MRE=[0,30,60,180,600],MRANGE=[500,900,1500];
+const MPLANT={kelp:'Kelp',berry:'Berry bush',coral:'Coral',trap:'Flytrap'};
+const mapKinds=()=>Object.keys(BEAST).filter(k=>!['queen','ram','mhead','mheart','lurefish','bee','dancer'].includes(k));
+const rleEnc=a=>{let out=[],p=a[0],n=0;for(const v of a){if(v==p)n++;else{out.push(n.toString(36)+':'+p);p=v;n=1}}out.push(n.toString(36)+':'+p);return out.join(',')},
+ rleDec=s=>{const a=new Uint8Array(MW*MH);let i=0;for(const q of s.split(',')){const[n,v]=q.split(':'),m=parseInt(n,36);a.fill(+v,i,i+m);i+=m}return a};
+const mapPack=m=>JSON.stringify({v:1,w:MW,h:MH,name:m.name||'',cells:rleEnc(m.g),mobs:m.mobs,plants:m.plants,cur:m.cur,start:m.start,nest:m.nest});
+const mapUnpack=t=>{const d=JSON.parse(t);if(d?.v!=1||d.w!=MW||d.h!=MH)throw Error('not a map');return{name:d.name||'',g:rleDec(d.cells),mobs:d.mobs||[],plants:d.plants||[],cur:d.cur||[],start:d.start,nest:d.nest}};
+const mapStored=()=>{try{return mapUnpack(localStorage.getItem(MKEY))}catch(e){return null}};
+/* the level as it is today */
+function mapFromLevel(){const g_=new Uint8Array(MW*MH);lvBuild();for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const x=LX0+(i+.5)*LG,y=LY0+(j+.5)*LG,s=isleAt(x,y);g_[j*MW+i]=s=='core'?3:s=='sand'?2:lvRaw(x,y)?(lvInSand(x,y)?2:1):0}
+ const m={name:'',g:g_,mobs:LSPAWN.map(([k,x,y,n])=>({k,x:round(lx(x)),y:round(ly(y)),n,beh:'normal',when:'any',re:60,range:900,path:[]})),plants:[],cur:[],start:[LNX,LNY],nest:[LNX,LNY]};
+ m.plants=LPLANT.map(([t,x,y])=>[t=='coral'?'coral':'berry',round(lx(x)),round(lvFloor(lx(x),ly(y)))]);return m}
+const mapBlank=()=>{const g_=new Uint8Array(MW*MH).fill(1),cx=(LNX-LX0)/LG,cy=(LNY-LY0)/LG;for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if((i-cx)**2+(j-cy)**2<26*26)g_[j*MW+i]=0;return{name:'',g:g_,mobs:[],plants:[],cur:[],start:[LNX,LNY],nest:[LNX,LNY]}};
+/* smooth outlines from cells: walk each little square between four cell centres */
+function mapShape(q,solid,i0,j0,i1,j1,sz,ox,oy,fill,line,lw){const fillP=new Path2D,edge=new Path2D;
+ for(let j=j0;j<j1;j++){let run=null;for(let i=i0;i<i1;i++){const a=solid(i,j),b=solid(i+1,j),c=solid(i+1,j+1),d=solid(i,j+1),n=a+b+c+d,x=ox+(i+.5)*sz,y=oy+(j+.5)*sz;
+   if(n==4){if(run==null)run=x;continue}if(run!=null){fillP.rect(run,y,x-run+.6,sz+.6);run=null}if(!n)continue;
+   const C=[[x,y,a],[x+sz,y,b],[x+sz,y+sz,c],[x,y+sz,d]],pts=[];for(let k=0;k<4;k++){const[px,py,s]=C[k],[qx,qy,t]=C[(k+1)%4];if(s)pts.push([px,py,0]);if(s!=t)pts.push([(px+qx)/2,(py+qy)/2,1])}
+   pts.forEach((p,k)=>{fillP[k?'lineTo':'moveTo'](p[0],p[1]);const r=pts[(k+1)%pts.length];if(p[2]&&r[2]){edge.moveTo(p[0],p[1]);edge.lineTo(r[0],r[1])}});fillP.closePath()}
+  if(run!=null)fillP.rect(run,oy+(j+.5)*sz,ox+(i1+.5)*sz-run+.6,sz+.6)}
+ q.fillStyle=fill;q.fill(fillP);if(line){q.strokeStyle=line;q.lineWidth=lw;q.lineCap='round';q.stroke(edge)}}
+function mapGround(q,M,at,i0,j0,i1,j1,sz,ox,oy,lw){const out=(i,j)=>i<0||j<0||i>=MW||j>=MH;
+ mapShape(q,(i,j)=>out(i,j)||at(i,j)>0?1:0,i0,j0,i1,j1,sz,ox,oy,MMAT[1].c,INK,lw);
+ for(const t of[2,3])mapShape(q,(i,j)=>!out(i,j)&&at(i,j)==t?1:0,i0,j0,i1,j1,sz,ox,oy,MMAT[t].c,INK,lw*.6)}
+
+/* ----- playing a map ----- */
+const mapCell=(x,y)=>{const i=floor((x-LX0)/LG),j=floor((y-LY0)/LG);return i<0||j<0||i>=MW||j>=MH?0:MAP.g[j*MW+i]};
+let mapTiles=new Map,mapDug=-1,mapDugT=0,mapT=0,mapLive=[],FLOW=null;const FC=72;
+function mapFlowBuild(){FLOW=new Map;for(const c of MAP.cur){for(let s=1;s<c.pts.length;s++){const[ax,ay]=c.pts[s-1],[bx,by]=c.pts[s],l=hypot(bx-ax,by-ay);if(l<1)continue;const ux=(bx-ax)/l,uy=(by-ay)/l;
+   for(let i=floor((min(ax,bx)-c.w)/FC);i<=(max(ax,bx)+c.w)/FC;i++)for(let j=floor((min(ay,by)-c.w)/FC);j<=(max(ay,by)+c.w)/FC;j++){const x=(i+.5)*FC,y=(j+.5)*FC,d=segD(x,y,ax,ay,bx,by);if(d>c.w)continue;const k=i+','+j,o=FLOW.get(k);if(!o||d<o[2])FLOW.set(k,[ux*c.s,uy*c.s,d])}}}}
+const flowAt=(x,y)=>FLOW?.get(floor(x/FC)+','+floor(y/FC));
+function mapSpawn(dt){if((mapT-=dt)>0)return;mapT=.5;const v=view();
+ MAP.mobs.forEach((m,i)=>{const id='m'+i,q=mapLive[i]??={},d=dist(P.x,P.y,m.x,m.y),alive=crit.some(c=>c.sp===id&&!c.gone);
+  if(alive){q.on=1;return}
+  if(q.on){q.on=0;/* gone while you were near means it was killed */if(d<v+700){q.dead=1;q.at=time}}
+  if(q.dead&&(!m.re||time-q.at<m.re))return;
+  if(m.when=='day'&&isNight()||m.when=='night'&&!isNight()||d>m.range||d<(q.dead?v*.7:120))return;
+  q.dead=0;q.on=1;
+  for(let k=0;k<m.n;k++){const c=spawnCrit(m.k,m.x,m.y,1,false),B=BEAST[m.k];c.sp=id;c.x=m.x+(m.n>1?random()*80-40:0);c.y=m.y+(m.n>1?random()*50-25:0);if(lvSolid(c.x,c.y)){c.x=m.x;c.y=m.y}for(let r=LG;r<400&&lvSolid(c.x,c.y);r+=LG)for(let t=0;t<8;t++){const x=m.x+cos(t*T/8-1.57)*r,y=m.y+sin(t*T/8-1.57)*r;if(!lvSolid(x,y)){c.x=x;c.y=y;break}}if(B.floor||m.k=='ambush')c.y=lvFloor(c.x,c.y)-(m.k=='ambush'?30:c.R);c.hx=c.x;c.hy=c.y;c.night=m.when=='night';
+    if(m.beh!='normal'){c.beh=m.beh;c.path=m.path||[];c.pi=0;c.range=m.range}}})}
+/* true when the set behaviour has done the moving, so the animal's own mind is skipped */
+function mapThink(c,dt){const B=BEAST[c.k],dP=dist(c.x,c.y,P.x,P.y),go=(tx,ty,v)=>{const d=dist(c.x,c.y,tx,ty);if(d<2)return d;const a=atan2(ty-c.y,tx-c.x);c.a+=clamp(norm(a-c.a),-4*dt,4*dt);const s=min(v*dt,d),x=c.x+cos(c.a)*s,y=c.y+sin(c.a)*s;if(!lvSolid(x,y)){c.x=x;c.y=y}else if(!lvSolid(x,c.y))c.x=x;else if(!lvSolid(c.x,y))c.y=y;return d};
+ const bite=()=>{if(B.bite&&!dead&&!sheltered())tryBite(c)};
+ if(c.beh=='still'){if(!B.floor){go(c.hx,c.hy,c.v*.5);if(dP<200)c.a=atan2(P.y-c.y,P.x-c.x)}c.st='wait';bite();return true}
+ if(c.beh=='patrol'){const p=[[c.hx,c.hy],...c.path];if(go(...p[c.pi%p.length],c.v*.6)<c.R+14)c.pi++;c.st='wander';bite();return true}
+ if(c.beh=='circle'){const a=c.t*c.v*.6/130;go(c.hx+cos(a)*130,c.hy+sin(a)*130,c.v);c.st='wander';bite();return true}
+ if(c.beh=='guard'){if(B.bite&&!sheltered()&&!dead&&dist(P.x,P.y,c.hx,c.hy)<320){c.st='hunt';go(P.x,P.y,c.v);bite()}else{c.st='wander';go(c.hx+cos(c.t*.5)*40,c.hy+sin(c.t*.7)*30,c.v*.4)}return true}
+ if(c.beh=='hunt'){if(sheltered()||dead){go(c.hx,c.hy,c.v*.5);c.st='wander'}else{c.st='hunt';go(P.x,P.y,c.v);bite()}return true}
+ if(c.beh=='drift'){c.st='wander';go(c.hx+cos(c.t*.35+c.R)*110,c.hy+sin(c.t*.5+c.R)*60,c.v*.4);return true}
+ return false}
+function mapDraw(x0,x1,y0,y1){const a=max(x0,LX0),b=min(x1,LX1),c=max(y0,LY0),d=min(y1,LY1);if(b<=a||d<=c)return;
+ g.fillStyle=sea()[0];g.fillRect(a,c,b-a,d-c);
+ if(time-mapDugT>.15){mapDugT=time;let n=0;for(const k in S.reef||{})n++;if(n!=mapDug){mapDug=n;mapTiles.clear()}}
+ const N=32,S_=N*LG,at=(i,j)=>MAP.g[j*MW+i]&&!S.reef?.[ck(LX0+(i+.5)*LG,LY0+(j+.5)*LG)]?MAP.g[j*MW+i]:0;
+ for(let u=floor((a-LX0)/S_);u<=(b-LX0)/S_;u++)for(let v=floor((c-LY0)/S_);v<=(d-LY0)/S_;v++){const key=u+','+v;let t=mapTiles.get(key);
+   if(!t){t=document.createElement('canvas');t.width=t.height=S_;const q=t.getContext('2d');mapGround(q,MAP,at,u*N-1,v*N-1,u*N+N,v*N+N,LG,-u*S_,-v*S_,5);mapTiles.set(key,t);if(mapTiles.size>24)mapTiles.delete(mapTiles.keys().next().value)}
+   g.drawImage(t,LX0+u*S_,LY0+v*S_)}
+ /* currents: dashes that travel the way the water goes */
+ g.save();g.lineCap='round';g.setLineDash([14,46]);g.strokeStyle='rgba(220,250,255,.4)';g.lineWidth=4;
+ for(const k of MAP.cur){g.lineDashOffset=-time*k.s;for(const o of[-.5,0,.5]){g.beginPath();k.pts.forEach(([x,y],i)=>{const[px,py]=k.pts[i-1]||[x,y],[nx,ny]=k.pts[i+1]||[x,y],l=hypot(nx-px,ny-py)||1;g[i?'lineTo':'moveTo'](x-(ny-py)/l*k.w*o,y+(nx-px)/l*k.w*o)});g.stroke()}}
+ g.restore()}
+function mapState(){const mine=mpWithout(mpClone(load()||fresh()),WORLD),f=fresh(),[sx,sy]=MAP.start,[nx,ny]=MAP.nest;
+ return{...f,...mine,wid:'wmap',wname:'Map test',seed:1,t:0,day:1,reef:{},tun:{},tut:undefined,br0:1,ramDead:true,queenDead:true,sandfix:1,crown:null,party:undefined,traps:[],
+  nests:[{...newNest(0),x:nx,y:ny,store:{p:200,f:200,c:50}}],home:0,x:sx,y:sy,plan:[],
+  plants:MAP.plants.map(([k,x,y],i)=>({id:i+1,k,x,y,age:GROWFULL})).filter(q=>q.k!='trap'),seedId:999}}
+function mapBar(){const b=document.createElement('button');b.id='mapback';b.textContent='Back to the map builder';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 92px);z-index:40;background:#07263acc;color:#fff;border:2px solid #8ff0cf;border-radius:18px;padding:8px 14px;font:700 13px system-ui,sans-serif;white-space:nowrap;text-decoration:underline';
+ b.onclick=()=>{try{sessionStorage.removeItem('mmtest');sessionStorage.setItem('mmopen','1')}catch(e){}location.reload()};document.body.appendChild(b)}
+
+/* ----- versions: kept on this phone, and in your Google Drive when it is connected ----- */
+const VKEY='mote-map-v',VMAX=30,mapVers=()=>{try{return JSON.parse(localStorage.getItem(VKEY))||[]}catch(e){return[]}},
+ mapKeepVers=L=>{L.sort((a,b)=>a.at-b.at);L=L.slice(-VMAX);for(;;){try{localStorage.setItem(VKEY,JSON.stringify(L));return L}catch(e){if(L.length<2)return L;L.shift()}}};
+function mapAddVer(M){const L=mapVers(),map=mapPack(M);if(L.at(-1)?.map==map)return L;return mapKeepVers([...L,{at:Date.now(),map}])}
+let mapDriveBusy=false,mapDriveSaid='';
+/* both ways: what either side has, both end up with */
+async function mapDrive(){if(!gdLive()||mapDriveBusy)return false;mapDriveBusy=true;try{const{mote}=await gdDirs(),f=(await gdList(`name='mote-maps.json' and '${mote}' in parents`))[0],far_=f?(await(await gdBody(f.id)).json()).versions||[]:[],all=new Map([...far_,...mapVers()].map(v=>[v.at,v])),L=mapKeepVers([...all.values()]);
+  if(L.length&&JSON.stringify(L)!=JSON.stringify(far_))await gdPut(f?.id,f?{}:{name:'mote-maps.json',parents:[mote]},'application/json',JSON.stringify({versions:L}));mapDriveSaid='Saved to Drive';return true}
+ catch(e){mapDriveSaid='Drive did not answer';return false}finally{mapDriveBusy=false}}
+
+/* ----- the editor ----- */
+let ED=null;
+function mapOpen(){if(ED)return;if(GUEST||MPON)return toast('Leave the room first.');close();
+ const el=document.createElement('div');el.id='med';
+ el.innerHTML=`<style>#med{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#07263a;color:#fff;font-size:13px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}#med .r{display:flex;flex-wrap:wrap;gap:6px;padding:4px 8px;align-items:center;flex:none;max-height:30vh;overflow-y:auto}#med .r>span{white-space:nowrap}#med button,#med select{flex:none;min-height:38px;padding:0 11px;border-radius:12px;border:2px solid #ffffff44;background:#12304a;color:#fff;font:700 13px system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}#med button.on{background:#fff;color:#07263a}#med canvas{flex:1;min-height:0;width:100%;touch-action:none;display:block}#med label{display:flex;gap:6px;align-items:center;white-space:nowrap}#med input[type=range]{width:130px}</style>
+ <div class="r"><button data-e="close">Close</button><button data-e="undo">Undo</button><button data-e="play">▶ Play</button><button data-e="more">File</button></div>
+ <div class="r" id="mver"></div>
+ <div class="r"><button data-e="zout">−</button><button data-e="zin">+</button><button data-e="fit">Whole map</button><button data-e="me">Creature view</button><span id="mz" style="white-space:nowrap;opacity:.7"></span></div>
+ <canvas></canvas><div class="r" id="mopt"></div>
+ <div class="r" id="mtools">${['move','paint','fill','current','mob','plant','start','nest','erase'].map(t=>`<button data-t="${t}">${{move:'Move',paint:'Paint',fill:'Fill',current:'Current',mob:'Creature',plant:'Plant',start:'Start',nest:'Nest',erase:'Erase'}[t]}</button>`).join('')}</div>`;
+ document.body.appendChild(el);
+ let M=mapStored();if(!M)M=mapFromLevel();
+ const cv=el.querySelector('canvas'),q=cv.getContext('2d'),bm=document.createElement('canvas');bm.width=MW;bm.height=MH;const bq=bm.getContext('2d');
+ ED={M,el,cv,tool:'move',mat:1,size:3,kind:'fry',plant:'berry',cw:140,cs:90,sel:null,path:false,undo:[],file:false,z:0.05,cx:(LX0+LX1)/2,cy:(LY0+LY1)/2,pts:new Map,draw:0};
+ const E=ED,at=(i,j)=>E.M.g[j*MW+i];
+ const cellPx=(i,j)=>{bq.fillStyle=MMAT[at(i,j)].c;bq.fillRect(i,j,1,1)},allPx=()=>{for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)cellPx(i,j)};
+ const dirty=()=>{if(!E.draw)E.draw=requestAnimationFrame(render)};
+ let st_=0;const store=()=>{if(!E.changed){E.changed=true;setTimeout(()=>ED&&vers())}clearTimeout(st_);st_=setTimeout(keep,500)},keep=()=>{try{localStorage.setItem(MKEY,mapPack(E.M))}catch(e){toast('No room to keep the map on this phone.')}};E.keep=keep;
+ const size_=()=>{const r=cv.getBoundingClientRect(),k=Math.min(2,devicePixelRatio||1);cv.width=round(r.width*k);cv.height=round(r.height*k);E.k=k;E.W=r.width;E.H=r.height;if(E.draw)cancelAnimationFrame(E.draw);E.draw=0;render()};
+ const toW=(px,py)=>[E.cx+(px-E.W/2)/E.z,E.cy+(py-E.H/2)/E.z];
+ const zoomTo=(z,px=E.W/2,py=E.H/2)=>{const[wx,wy]=toW(px,py);E.z=clamp(z,.04,2);E.cx=wx-(px-E.W/2)/E.z;E.cy=wy-(py-E.H/2)/E.z;dirty()};
+ function render(){E.draw=0;if(!ED)return;const{z,k}=E,W_=E.W,H_=E.H;q.setTransform(k,0,0,k,0,0);q.fillStyle='#03101a';q.fillRect(0,0,W_,H_);
+  q.setTransform(k*z,0,0,k*z,k*(W_/2-E.cx*z),k*(H_/2-E.cy*z));
+  const x0=E.cx-W_/2/z,x1=E.cx+W_/2/z,y0=E.cy-H_/2/z,y1=E.cy+H_/2/z,simple=LG*z<5;
+  q.fillStyle=MMAT[0].c;q.fillRect(LX0,LY0,MW*LG,MH*LG);
+  if(simple){q.imageSmoothingEnabled=false;q.drawImage(bm,LX0,LY0,MW*LG,MH*LG)}
+  else{const i0=max(-1,floor((x0-LX0)/LG)-1),i1=min(MW,Math.ceil((x1-LX0)/LG)+1),j0=max(-1,floor((y0-LY0)/LG)-1),j1=min(MH,Math.ceil((y1-LY0)/LG)+1);mapGround(q,E.M,at,i0,j0,i1,j1,LG,LX0,LY0,max(3,1.4/z))}
+  const px=1/z,dot_=(x,y,r,c)=>{q.beginPath();q.arc(x,y,r,0,T);q.fillStyle=c;q.fill();q.lineWidth=1.5*px;q.strokeStyle=INK;q.stroke()},text=(t,x,y)=>{q.font=`700 ${11*px}px system-ui,sans-serif`;q.textAlign='center';q.lineWidth=3*px;q.strokeStyle=INK;q.strokeText(t,x,y);q.fillStyle='#fff';q.fillText(t,x,y)};
+  for(const c of E.M.cur){q.lineCap=q.lineJoin='round';q.beginPath();c.pts.forEach(([x,y],i)=>q[i?'lineTo':'moveTo'](x,y));q.strokeStyle='rgba(143,240,255,.28)';q.lineWidth=c.w*2;q.stroke();q.strokeStyle='#bff6ff';q.lineWidth=2*px;q.stroke();
+    for(let i=1;i<c.pts.length;i+=3){const[ax,ay]=c.pts[i-1],[bx,by]=c.pts[i],a=atan2(by-ay,bx-ax),r=max(14,7*px);q.beginPath();q.moveTo(bx+cos(a)*r,by+sin(a)*r);q.lineTo(bx+cos(a+2.5)*r,by+sin(a+2.5)*r);q.lineTo(bx+cos(a-2.5)*r,by+sin(a-2.5)*r);q.fillStyle='#bff6ff';q.fill()}}
+  for(const[t,x,y]of E.M.plants){dot_(x,y,max(12,3.5*px),t=='coral'?'#ff8fa3':t=='trap'?'#c86bfa':'#7ee07e');if(z>.3)text(MPLANT[t],x,y-22)}
+  E.M.mobs.forEach((m,i)=>{const B=BEAST[m.k],r=max(B.R,4.5*px),sel=E.sel===i;
+    if(sel){q.beginPath();q.arc(m.x,m.y,m.range,0,T);q.setLineDash([8*px,8*px]);q.strokeStyle='#ffe278';q.lineWidth=1.5*px;q.stroke();q.setLineDash([])}
+    if(m.path?.length&&(m.beh=='patrol')){q.beginPath();q.moveTo(m.x,m.y);m.path.forEach(p=>q.lineTo(...p));q.closePath();q.strokeStyle='#ffe278';q.lineWidth=2*px;q.stroke();m.path.forEach(p=>dot_(p[0],p[1],3*px,'#ffe278'))}
+    dot_(m.x,m.y,sel?r+3*px:r,sel?'#ffe278':B.bite?'#ff5470':'#9be8ff');if(z>.22||sel)text(`${B.n}${m.n>1?' ×'+m.n:''}`,m.x,m.y-r-6*px)});
+  const[nx,ny]=E.M.nest,[sx,sy]=E.M.start;q.beginPath();q.arc(nx,ny,HR,0,T);q.strokeStyle='#ffd58a';q.lineWidth=3*px;q.stroke();text('Nest',nx,ny-HR-6*px);
+  dot_(sx,sy,max(rad(),5*px),'#8ff0cf');text('Start',sx,sy+rad()+14*px);
+  el.querySelector('#mz').textContent=simple?'Simple view':'';}
+ function opts(){const o=el.querySelector('#mopt'),b=(a,v,t,on)=>`<button data-${a}="${v}" class="${on?'on':''}">${t}</button>`,sel=(a,list,cur)=>`<select data-s="${a}">${list.map(([v,t])=>`<option value="${v}"${v==cur?' selected':''}>${t}</option>`).join('')}</select>`,rng_=(a,l,min_,max_,v,step=1)=>`<label>${l}<input type="range" data-r="${a}" min="${min_}" max="${max_}" step="${step}" value="${v}"></label>`,mats=MMAT.map((m,i)=>b('m',i,m.n,E.mat==i)).join('');
+  let h='';const m=E.sel!=null?E.M.mobs[E.sel]:null;
+  if(E.file)h=b('e','level','Load today’s level')+b('e','blank','Blank map')+b('e','copy','Copy map')+b('e','paste','Paste map')+b('e','send','Send map');
+  else if(E.tool=='paint')h=rng_('size','Brush',0,20,E.size)+mats;
+  else if(E.tool=='fill')h=mats;
+  else if(E.tool=='erase')h=rng_('size','Size',0,20,E.size);
+  else if(E.tool=='current')h=rng_('cw','Width',60,300,E.cw,10)+rng_('cs','Strength',30,260,E.cs,10)+'<span>Drag the way it flows</span>';
+  else if(E.tool=='plant')h=Object.entries(MPLANT).filter(([k])=>k!='trap').map(([k,t])=>b('p',k,t,E.plant==k)).join('');
+  else if((E.tool=='mob'||E.tool=='move')&&m)h=(E.path?b('e','pathdone','Done with path',1)+'<span>Tap the map to add points</span>':
+     sel('k',mapKinds().map(k=>[k,BEAST[k].n]),m.k)+sel('n',[1,2,3,4,5,6,8,10].map(n=>[n,'×'+n]),m.n)+sel('beh',Object.entries(MBEH),m.beh)+(m.beh=='patrol'?b('e','path','Draw path'):'')+sel('when',Object.entries(MWHEN),m.when)+sel('re',MRE.map(v=>[v,v?'Back after '+v+'s':'Never comes back']),m.re)+sel('range',MRANGE.map((v,i)=>[v,['Wakes close','Wakes mid','Wakes far'][i]]),m.range)+b('e','del','Delete'));
+  else if(E.tool=='mob')h=sel('kind',mapKinds().map(k=>[k,BEAST[k].n]),E.kind)+'<span>Tap to place. Tap one to set it.</span>';
+  else if(E.tool=='move')h='<span>Drag to move. Pinch to zoom.</span>';
+  else h=`<span>Tap where the ${E.tool=='start'?'creature starts':'nest goes'}.</span>`;
+  o.innerHTML=h;el.querySelectorAll('#mtools button').forEach(x=>x.classList.toggle('on',x.dataset.t==E.tool));el.querySelector('[data-e=more]').classList.toggle('on',E.file)}
+ function vers(){const L=mapVers(),n=L.length,i=E.vi,v=L[i];el.querySelector('#mver').innerHTML=`<button data-e="vprev" aria-label="Older version">◀</button><span style="white-space:nowrap">${v?`v${i+1}/${n}${E.changed?' *':''} ${new Date(v.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:'No versions'}</span><button data-e="vnext" aria-label="Newer version">▶</button><button data-e="vsave">Save</button>${HOSTED?gdLive()?`<span style="white-space:nowrap;opacity:.7">${mapDriveSaid}</span>`:'<button data-e="drive">Drive</button>':''}`}
+ const sync=()=>mapDrive().then(ok=>{if(!ED)return;if(ok&&!E.changed){const L=mapVers(),i=L.findIndex(v=>v.map==mapPack(E.M));E.vi=i>=0?i:L.length-1}vers()});
+ const saveVer=()=>{const L=mapAddVer(E.M);E.vi=L.length-1;E.changed=false;vers();sync()};
+ /* flipping never loses work: an edited map is kept as a version first */
+ const flip=d=>{if(E.changed)mapAddVer(E.M);const L=mapVers();if(!L.length)return;const i=clamp(E.vi+d,0,L.length-1);E.vi=i;load_(mapUnpack(L[i].map));E.changed=false;vers()};
+ /* ----- editing ----- */
+ const snap=()=>JSON.stringify([E.M.mobs,E.M.plants,E.M.cur,E.M.start,E.M.nest]);
+ const push=u=>{E.undo.push(u);if(E.undo.length>40)E.undo.shift()};
+ const set=(i,j,v,ch)=>{if(i<0||j<0||i>=MW||j>=MH)return;const n=j*MW+i;if(E.M.g[n]==v)return;if(!ch.has(n))ch.set(n,E.M.g[n]);E.M.g[n]=v;cellPx(i,j)};
+ const brush=(wx,wy,v,ch)=>{const ci=floor((wx-LX0)/LG),cj=floor((wy-LY0)/LG),r=E.size;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(i*i+j*j<=r*r+r*.5)set(ci+i,cj+j,v,ch)};
+ const flood=(wx,wy,v)=>{const ci=floor((wx-LX0)/LG),cj=floor((wy-LY0)/LG);if(ci<0||cj<0||ci>=MW||cj>=MH)return;const from=at(ci,cj);if(from==v)return;const ch=new Map,todo=[cj*MW+ci];while(todo.length){const n=todo.pop();if(E.M.g[n]!=from)continue;const i=n%MW,j=(n-i)/MW;set(i,j,v,ch);if(i>0)todo.push(n-1);if(i<MW-1)todo.push(n+1);if(j>0)todo.push(n-MW);if(j<MH-1)todo.push(n+MW)}push({ch})};
+ const nearMob=(x,y)=>{let best=null,bd=max(34,22/E.z);E.M.mobs.forEach((m,i)=>{const d=dist(x,y,m.x,m.y);if(d<bd){bd=d;best=i}});return best};
+ const eraseAt=(x,y)=>{const r=max((E.size+1)*LG,16/E.z),was=E.M.mobs.length+E.M.plants.length+E.M.cur.length;E.M.mobs=E.M.mobs.filter(m=>dist(x,y,m.x,m.y)>r);E.M.plants=E.M.plants.filter(p=>dist(x,y,p[1],p[2])>r);E.M.cur=E.M.cur.filter(c=>!c.pts.some(p=>dist(x,y,...p)<r));if(E.M.mobs.length+E.M.plants.length+E.M.cur.length!=was)E.sel=null};
+ let A=null; // the finger now down
+ const xy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ const undoOne=()=>{const u=E.undo.pop();if(!u)return;if(u.ch)for(const[n,v]of u.ch){E.M.g[n]=v;cellPx(n%MW,(n-n%MW)/MW)}if(u.o){[E.M.mobs,E.M.plants,E.M.cur,E.M.start,E.M.nest]=JSON.parse(u.o);E.sel=null;E.path=false}store();opts();dirty()};
+ cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}E.pts.set(e.pointerId,xy(e));
+  if(E.pts.size==2){/* a second finger: that was a pinch, not a stroke */if(A?.u)undoOne();const[a,b]=[...E.pts.values()];A={pinch:1,d:dist(...a,...b)||1,z:E.z,m:toW((a[0]+b[0])/2,(a[1]+b[1])/2)};return}
+  if(E.pts.size>2)return;const p=xy(e),[x,y]=toW(...p);A={p,last:p,w:[x,y],moved:0};const t=E.tool;
+  if(t=='paint'){A.u={ch:new Map};push(A.u);brush(x,y,E.mat,A.u.ch)}
+  else if(t=='erase'){A.u={ch:new Map,o:snap()};push(A.u);eraseAt(x,y)}
+  else if(t=='current'){A.u={o:snap()};push(A.u);A.c={pts:[[round(x),round(y)]],w:E.cw,s:E.cs};E.M.cur.push(A.c)}
+  else if((t=='mob'||t=='move')&&!E.path){const i=nearMob(x,y);if(i!=null){A.u={o:snap()};push(A.u);A.drag=i;E.sel=i;opts()}}
+  dirty()};
+ cv.onpointermove=e=>{if(!E.pts.has(e.pointerId))return;const p=xy(e);E.pts.set(e.pointerId,p);if(!A)return;
+  if(A.pinch){if(E.pts.size<2)return;const[a,b]=[...E.pts.values()],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];E.z=clamp(A.z*dist(...a,...b)/A.d,.04,2);E.cx=A.m[0]-(m[0]-E.W/2)/E.z;E.cy=A.m[1]-(m[1]-E.H/2)/E.z;return dirty()}
+  const[x,y]=toW(...p);if(dist(...p,...A.p)>8)A.moved=1;const t=E.tool;
+  if(t=='paint'||t=='erase'){const[ax,ay]=toW(...A.last),n=Math.ceil(dist(x,y,ax,ay)/LG)||1;for(let k=1;k<=n;k++){const u=ax+(x-ax)*k/n,v=ay+(y-ay)*k/n;t=='paint'?brush(u,v,E.mat,A.u.ch):eraseAt(u,v)}}
+  else if(A.c){if(dist(x,y,...A.c.pts.at(-1))>40)A.c.pts.push([round(x),round(y)])}
+  else if(A.drag!=null&&A.moved){const m=E.M.mobs[A.drag],dx=round(x)-m.x,dy=round(y)-m.y;m.x+=dx;m.y+=dy;for(const q_ of m.path||[]){q_[0]+=dx;q_[1]+=dy}}
+  else if(t!='fill'&&A.moved){E.cx-=(p[0]-A.last[0])/E.z;E.cy-=(p[1]-A.last[1])/E.z}
+  A.last=p;dirty()};
+ const up=e=>{if(!E.pts.delete(e.pointerId))return;if(!A)return;if(A.pinch){if(!E.pts.size)A=null;return}
+  const[x,y]=toW(...A.last),X=round(x),Y=round(y),t=E.tool,tap=!A.moved&&e.type=='pointerup';
+  if(A.c&&A.c.pts.length<2){E.M.cur.pop();E.undo.pop()}
+  if(A.drag!=null&&!A.moved)E.undo.pop();
+  if(tap){const before=snap(),mark=()=>push({o:before});
+   if(t=='fill')flood(x,y,E.mat);
+   else if(E.path&&E.sel!=null){mark();E.M.mobs[E.sel].path.push([X,Y])}
+   else if(t=='mob'&&A.drag==null){if(E.sel!=null)E.sel=null;else{mark();E.M.mobs.push({k:E.kind,x:X,y:Y,n:1,beh:'normal',when:'any',re:60,range:900,path:[]});E.sel=E.M.mobs.length-1}}
+   else if(t=='move'&&A.drag==null)E.sel=null;
+   else if(t=='plant'){mark();E.M.plants.push([E.plant,X,round(floorUnder(x,y))])}
+   else if(t=='start'){mark();E.M.start=[X,Y]}
+   else if(t=='nest'){mark();E.M.nest=[X,Y]}
+   opts()}
+  A=null;store();dirty()};
+ cv.onpointerup=up;cv.onpointercancel=up;
+ /* the first floor under a spot */
+ const floorUnder=(x,y)=>{const i=floor((x-LX0)/LG);let j=clamp(floor((y-LY0)/LG),0,MH-1);if(i<0||i>=MW)return y;while(j>0&&at(i,j))j--;while(j<MH-1&&!at(i,j+1))j++;return LY0+(j+1)*LG};
+ const fit=()=>{E.cx=(LX0+LX1)/2;E.cy=(LY0+LY1)/2;E.z=min(E.W/(LX1-LX0),E.H/(LY1-LY0))*.96;dirty()};
+ const load_=m=>{E.M=m;E.undo=[];E.sel=null;E.path=false;allPx();keep();E.file=false;opts();fit()};
+ const replace_=m=>{if(E.changed)mapAddVer(E.M);load_(m);E.changed=true;vers()};
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,a=d.e;
+  if(d.t){E.tool=d.t;E.file=false;E.path=false;if(d.t!='mob'&&d.t!='move')E.sel=null;opts();return dirty()}
+  if(d.m){E.mat=+d.m;return opts()}if(d.p){E.plant=d.p;return opts()}
+  if(a=='close'){keep();ED=null;el.remove();return}
+  if(a=='undo')return undoOne();if(a=='vsave')return saveVer();if(a=='vprev')return flip(-1);if(a=='vnext')return flip(1);if(a=='drive'){gdConnect();let n=0;const w=setInterval(()=>{if(!ED||++n>60)return clearInterval(w);if(gdLive()){clearInterval(w);sync()}},1000);return}
+  if(a=='zin')return zoomTo(E.z*1.6);if(a=='zout')return zoomTo(E.z/1.6);if(a=='fit')return fit();
+  if(a=='me'){[E.cx,E.cy]=E.M.start;E.z=max(.55,sqrt(innerWidth*innerHeight)/600);return dirty()}
+  if(a=='more'){E.file=!E.file;return opts()}
+  if(a=='play'){keep();try{sessionStorage.setItem('mmtest','1')}catch(x){}location.reload();return}
+  if(a=='path'){E.path=true;push({o:snap()});E.M.mobs[E.sel].path=[];opts();return dirty()}
+  if(a=='pathdone'){E.path=false;store();return opts()}
+  if(a=='del'){push({o:snap()});E.M.mobs.splice(E.sel,1);E.sel=null;store();opts();return dirty()}
+  if(a=='level'||a=='blank'){if(!b.classList.contains('on')){b.classList.add('on');b.textContent='Tap again to replace your map';return}return replace_(a=='level'?mapFromLevel():mapBlank())}
+  if(a=='copy'){const t=mapPack(E.M);navigator.clipboard?.writeText(t).then(()=>toast('Map copied. Paste it in the chat.'),()=>prompt('Copy this map',t));return}
+  if(a=='paste'){const t=prompt('Paste a map here');if(t)try{replace_(mapUnpack(t))}catch(x){toast('That is not a map.')}return}
+  if(a=='send'){mapSend(E.M,keep);return saveVer()}};
+ el.oninput=e=>{const d=e.target.dataset;if(d.r){E[d.r]=+e.target.value;dirty()}};
+ el.onchange=e=>{const d=e.target.dataset,v=e.target.value;if(!d.s)return;if(d.s=='kind'){E.kind=v;return}const m=E.M.mobs[E.sel];if(!m)return;push({o:snap()});m[d.s]=d.s=='k'||d.s=='beh'||d.s=='when'?v:+v;if(d.s=='k')E.kind=v;store();opts();dirty()};
+ new ResizeObserver(()=>{if(ED)size_()}).observe(cv);allPx();{let L=mapVers();if(!L.length)L=mapAddVer(M);const i=L.findIndex(v=>v.map==mapPack(M));E.vi=i>=0?i:L.length-1;E.changed=i<0}opts();vers();size_();fit();dirty();sync()}
+async function mapSend(M,keep){const name=prompt('Name this map',M.name||'');if(!name)return;M.name=name.trim().slice(0,24);keep();
+ try{const r=await fetch((window.MAPS_URL||'https://mote-maps.arntan.workers.dev')+'/map/'+encodeURIComponent(M.name),{method:'PUT',body:mapPack(M)});if(!r.ok)throw Error(await r.text());toast(`Sent “${M.name}”. Tell Claude the name.`,1)}catch(e){toast('Could not send it. Use Copy map and paste it in the chat.',1)}}
 
 const hr_=window.claude?.hot;hr_?.snapshot?.(()=>S?pack():{});hr_?.ready?hr_.ready(boot):boot(hr_?.data);
 }
