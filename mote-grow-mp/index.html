@@ -2351,15 +2351,36 @@ const sackR=()=>sackFood()>0?max(min(34,9+sqrt(sackFood())*1.5),min(52,beadPack(
 function digest(dt){} // nothing turns into calories out in the water: you eat at a nest
 function spill(n,x,y){const have=sackFood();n=min(n,have);if(n<=0)return;const share=n/total(S.pouch),lost=zero();for(const q in lost){lost[q]=S.pouch[q]*share;S.pouch[q]-=lost[q]}
  const k=min(40,ceil(n/4));for(let i=0;i<k;i++){const a=random()*T,v=60+random()*170;food.push({k:'bag',m:{p:lost.p/k,f:lost.f/k,c:lost.c/k},x,y,vx:cos(a)*v,vy:sin(a)*v,v:1,r:4,l:14+random()*8,wait:1.1})}}
-/* a loaded pouch has momentum of its own: it swings on the tether, and when it snatches the line taut it drags you with it */
-function swingSack(dt,R,link){const n=P.trail.length,len=rad()+4+link*(n-1)+R,end=P.trail[n-1],M=P.sm??={x:end.x,y:end.y,vx:0,vy:0},drag=Math.exp(-.7*dt),share=pouchLoad()/(1+pouchLoad());
- M.vx*=drag;M.vy=M.vy*drag+120*dt;M.x+=M.vx*dt;M.y+=M.vy*dt;
- let dx=M.x-P.x,dy=M.y-P.y,d=hypot(dx,dy)||1;
- if(d>len){const nx=dx/d,ny=dy/d,out=(M.vx-(P.vx||0))*nx+(M.vy-(P.vy||0))*ny;M.x=P.x+nx*len;M.y=P.y+ny*len;
-  if(out>0){M.vx-=nx*out;M.vy-=ny*out;/* the line tugs you as hard as the load is heavy and fast *//* steady towing is free: the load already slows you. Only a real snatch counts */const tug=max(0,out-25)*share*3;P.kx=(P.kx||0)+nx*tug;P.ky=(P.ky||0)+ny*tug}}
- const before={x:M.x,y:M.y};[M.x,M.y]=side(M.x,M.y,nestAt(P.x,P.y),R);if(M.x!=before.x)M.vx*=.5;if(M.y!=before.y)M.vy=0;
- dx=M.x-P.x;dy=M.y-P.y;const slack=max(0,len-hypot(dx,dy));
- P.trail.forEach((q,i)=>{const u=(i+1)/n;q.x=P.x+dx*u;q.y=P.y+dy*u+sin(u*Math.PI)*min(slack*.5,40);if(i<n-1)[q.x,q.y]=side(q.x,q.y,nestAt(P.x,P.y),2)})}
+/* a towed pouch is a second body. Its weight pulls straight down, the water drags at it, and a stretchy, well damped tether joins the two.
+   Slowing, sinking, swinging and tugging all come out of that */
+const pouchDrag=()=>sackFood()>0?.3*(sackR()/20)**2*10.4/myWt():0;
+function swingSack(dt,R,link){const n=P.trail.length,len=rad()+4+link*(n-1)+R,end=P.trail[n-1],M=P.sm??={x:end.x,y:end.y,vx:P.vx||0,vy:P.vy||0};
+ if(dist(M.x,M.y,P.x,P.y)>len*3){M.x=P.x;M.y=P.y+len*.9;M.vx=M.vy=0}
+ const mp=max(.1,sackFood()*FOODWT),m=myWt(),mu=m*mp/(m+mp),grav=6*abs(vel()),drag=6*m*pouchDrag()/mp,free=!(inside()||P.tube||P.ride||P.air||dead||ws||dc),held=crit.filter(c=>{if(!(c.latch>time))return false;if(!free||c.gone||c.hit>0){delete c.latch;return false}return true}),W=10,steps=ceil(dt*120)||1,h=dt/steps;let px=0,py=0;
+ for(let k=0;k<steps;k++){M.vy+=grav*h;const f=Math.exp(-drag*h);M.vx*=f;M.vy*=f;
+  /* whatever has hold of it pulls with its own weight and speed */for(const c of held){const r=min(60,6*preyWt(c)/mp)*h;M.vx+=(cos(c.a)*c.v-M.vx)*r;M.vy+=(sin(c.a)*c.v-M.vy)*r}
+  const dx=M.x-P.x,dy=M.y-P.y,d=hypot(dx,dy)||1;
+  if(d>len){const nx=dx/d,ny=dy/d,out=(M.vx-(free?P.vx:0))*nx+(M.vy-(free?P.vy:0))*ny,F=max(0,mu*(W*W*(d-len)+2*W*out));
+   M.vx-=nx*F/mp*h;M.vy-=ny*F/mp*h;if(free){P.vx+=nx*F/m*h;P.vy+=ny*F/m*h;px+=nx*F/m/steps;py+=ny*F/m/steps}}
+  M.x+=M.vx*h;M.y+=M.vy*h}
+ /* what it pulled you with this frame, for your strokes to answer */M.px=px;M.py=py;
+ pouchWalls(M,R);for(const c of held){c.x=M.x+cos(c.a)*(R+c.R*.6);c.y=M.y+sin(c.a)*(R+c.R*.6)}if(free)pouchHits(M,R);
+ const dx=M.x-P.x,dy=M.y-P.y,slack=max(0,len-hypot(dx,dy));
+ P.trail.forEach((q,i)=>{const u=(i+1)/n;q.x=P.x+dx*u;q.y=P.y+dy*u+sin(u*Math.PI)*min(slack*.5,40)})}
+/* rock, sand and walls are solid to it */
+function pouchWalls(M,R){const r=R*.9,hit=(x,y)=>earth(x,y)||!!rockAt(x,y);
+ for(let i=0;i<10;i++){let ox=0,oy=0,n=0;for(let k=0;k<12;k++){const a=k*T/12;if(hit(M.x+cos(a)*r,M.y+sin(a)*r)){ox-=cos(a);oy-=sin(a);n++}}if(!n)break;
+  const d=hypot(ox,oy);if(d<.01){M.x+=(P.x-M.x)*.15;M.y+=(P.y-M.y)*.15;continue}const nx=ox/d,ny=oy/d;M.x+=nx*2.5;M.y+=ny*2.5;const vn=M.vx*nx+M.vy*ny;if(vn<0){M.vx-=nx*vn*1.2;M.vy-=ny*vn*1.2}}}
+/* and it hits what it runs into: momentum is shared by weight, the harm goes by speed and weight, and hide is judged as for any other hit */
+function pouchHits(M,R){const mp=sackFood()*FOODWT;for(const c of crit){if(c.gone||c.hide||c.sink||c.pen||c.disco||c.latch>time||dist(c.x,c.y,M.x,M.y)>R+c.R*4+20)continue;
+  for(const[X,Y,r]of bodyOf(c)){const dx=X-M.x,dy=Y-M.y,d=hypot(dx,dy)||1,o=R+r*.9-d;if(o<=0)continue;
+   const nx=dx/d,ny=dy/d,mc=max(.05,preyWt(c)),fixed=BEAST[c.k].root,share=fixed?0:mp/(mp+mc),vn=(M.vx-(c.kx||0))*nx+(M.vy-(c.ky||0))*ny;
+   M.x-=nx*o*(1-share);M.y-=ny*o*(1-share);c.x+=nx*o*share;c.y+=ny*o*share;
+   if(vn>0){const j=1.3*vn*(fixed?mp:mp*mc/(mp+mc));M.vx-=nx*j/mp;M.vy-=ny*j/mp;const push=fixed?0:min(400,j/mc);c.kx=(c.kx||0)+nx*push;c.ky=(c.ky||0)+ny*push;
+    const harm=(vn-40)*mp/30;if(vn>60&&harm>=1&&(c.bonk||0)<time){c.bonk=time+.5;if(push>150)knock(c,nx*push,ny*push);hurt(c,harm,X-nx*r,Y-ny*r,undefined,1+(S.pskin||0))}}
+   break}}}
+/* you swim toward where you steer, or hold still, with no more than your full strength. Whatever the tether is pulling comes out of that same strength */
+function swimAim(tx,ty,max_){const M=P.sm,px=M?.px||0,py=M?.py||0;let x=tx-px/6,y=ty-py/6;const v=hypot(x,y);if(v>max_){x*=max_/v;y*=max_/v}return[x,y]}
 /* what you tow weighs: a piece of food is a tenth of a creature's weight unit. Load is that against your own weight; at 1 you cannot swim */
 const FOODWT=.1,pouchLoad=()=>hasPouch()?min(1,sackFood()*FOODWT/myWt()):0;
 /* the tether is long enough for the pouch to trail clear of whatever hangs off your back end */
@@ -2529,7 +2550,7 @@ function leaveTick(c,dt){c.st='wander';c.off=0;c.burst=false;c.mad=0;
  if(c.den){if(dist(c.x,c.y,c.den.x,c.den.y)<c.R+24||time-c.dawn>9||c.stuck>1){if(far){c.gone=true;return}if(dist(c.x,c.y,c.den.x,c.den.y)>c.R+90)c.den={x:c.x,y:c.y};c.sink=1}}
  else if(far)c.gone=true;else if(time-c.dawn>7||c.stuck>1){c.den={x:c.x,y:c.y};c.sink=1}}
 function tryBite(c){if(dead){if(!corpse||c.cd>0||dist(c.x,c.y,corpse.x,corpse.y)>c.R*.75+4+asBody(rad))return false;c.cd=1.1;corpseKick(Math.sign(corpse.x-c.x)*90,(corpse.y-c.y)*1.5);return true}if(P.ride||P.tube||c.dawn||c.fed>time||c.cd>0||dead||inside()&&!raided(c.x,c.y))return false;const big=BEAST[c.k].big,reach=c.R*.75+4,R=sackR();
- if(R){const q=sackPos();if(dist(c.x,c.y,q.x,q.y)<R+reach){c.cd=1.4;hitPouch(c,q);return true}
+ if(R){const q=sackPos();if(dist(c.x,c.y,q.x,q.y)<R+reach){c.cd=1.4;hitPouch(c,q);/* it keeps hold and tries to swim off with it */if(!MUTE&&!BEAST[c.k].floor&&!BEAST[c.k].root&&sackFood()>0)c.latch=time+3;return true}
   const p=P.trail.slice(1,-1).find(p=>dist(c.x,c.y,p.x,p.y)<reach*.7);if(p){c.cd=1.4;hitPouch(c,p,1);return true}}
  for(const l of S.limbs){if(!l.w||(resting(l)&&random()<.85))continue;for(let i=l.w.length-1;i>=0;i--)if(dist(c.x,c.y,l.w[i][0],l.w[i][1])<(l.d=='tentacle'?max(reach,c.R+7):reach)){c.cd=1.5;biteLimb(l,i,c.dmg*.9,BEAST[c.k].n,big&&c.night&&l.d!='plate');return true}}
  if(dist(c.x,c.y,P.x,P.y)<c.R+edgeAt(c.x,c.y)&&abs(norm(atan2(P.y-c.y,P.x-c.x)-c.a))<1.1){c.cd=1.3;hurtMe(c.dmg,c.x,c.y);return true}return false}
@@ -2953,15 +2974,25 @@ BEAST.guard={n:'Hive Guard',hp:600,R:46,v:55,bite:18,big:1,
 /* tough skin: your first mouth does nothing to these until your Crushers are better */
 const SKIN={queen:5,bullet:2,gloom:5,eel:2,wolf:3,ambush:3,razor:3,redeye:3,lantern:4,guard:5};
 BEAST.eel={n:'Skull Eel',hp:70,R:12,v:60,bite:8,root:1,
- ai:(c,K)=>{const{dt,safe,bite}=K,hx=c.hx,hy=c.hy,prey_=crit.find(o=>!o.gone&&(o.k=='fry'||o.k=='shrimp')&&dist(o.x,o.y,hx,hy)<125),t=!safe&&!inSafe()&&dist(P.x,P.y,hx,hy)<145?P:prey_;
+ ai:(c,K)=>{if(c.hold>time){c.st='hunt';return}const{dt,safe,bite}=K,hx=c.hx,hy=c.hy,prey_=crit.find(o=>!o.gone&&(o.k=='fry'||o.k=='shrimp')&&dist(o.x,o.y,hx,hy)<125),t=!safe&&!inSafe()&&dist(P.x,P.y,hx,hy)<145?P:prey_;
   if(t&&c.cd<=.3){c.st='hunt';c.out=min(1,c.out+dt*3.5);c.aim=atan2(t.y-hy,t.x-hx)}else{c.st='wander';c.out+=(.17+.07*sin(c.t*1.4)-c.out)*min(1,dt*3);c.aim=-1.57+sin(c.t*.8+c.skull)*1.1}
   const len=t&&c.st=='hunt'?min(135,dist(t.x,t.y,hx,hy)):120;c.a=c.aim;c.x=hx+cos(c.aim)*len*c.out;c.y=hy+sin(c.aim)*len*c.out;
-  if(c.st=='hunt'){if(t===P){if(bite())c.cd=1.4}else if(dist(c.x,c.y,t.x,t.y)<c.R+t.R){t.gone=true;pop(t.x,t.y,6,'#ffd166',80);c.cd=2.5}}},
+  if(c.st=='hunt'){if(t===P){/* up close it grabs instead: eelGrip */if(dist(c.x,c.y,P.x,P.y)>c.R+rad()+10&&bite())c.cd=1.4}else if(dist(c.x,c.y,t.x,t.y)<c.R+t.R){t.gone=true;pop(t.x,t.y,6,'#ffd166',80);c.cd=2.5}}},
  look:(c)=>{const hx=c.hx,hy=c.hy,mx=(hx+c.x)/2-sin(c.a)*sin(c.t*5)*22,my=(hy+c.y)/2+cos(c.a)*sin(c.t*5)*22,hit=c.hit>0;g.lineCap='round';for(const[w,col]of[[c.R*1.5+5,INK],[c.R*1.5,hit?'#fff':'#5f8f3e']]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(hx,hy);g.quadraticCurveTo(mx,my,c.x,c.y);g.stroke()}
   for(let k=1;k<5;k++){const u=k/5,v=1-u;dot(v*v*hx+2*v*u*mx+u*u*c.x,v*v*hy+2*v*u*my+u*u*c.y,2.6,'#d9e86a')}
   const cs=cos(c.a),sn=sin(c.a),f=cs<0?-1:1,at=(u,v)=>[c.x+u*cs-v*f*sn,c.y+u*sn+v*f*cs],tri=(pts,col)=>{g.fillStyle=col;g.beginPath();pts.forEach(([u,v],i)=>g[i?'lineTo':'moveTo'](...at(u,v)));g.fill()},open=c.st=='hunt'?11:4;
   dot(c.x,c.y,c.R+2.5,INK);dot(c.x,c.y,c.R,hit?'#fff':'#6fa34a');tri([[2,-9],[24,-3-open*.3],[6,1]],'#6fa34a');tri([[2,4],[22,4+open],[-2,11]],'#5f8f3e');for(let i=0;i<3;i++)tri([[9+i*4,0],[11+i*4,6],[13+i*4,0]],'#fff');
   const[ex,ey]=at(3,-5);dot(ex,ey,4.4,'#ffe278');dot(ex,ey,2,INK);c.eyep.push([ex,ey,4])}};
+/* a Skull Eel that reaches you takes hold, drags you to its skull and hurts you every second. Pulling away tires it, so swim out.
+   Each phone works this out for its own swimmer */
+function eelGrip(dt,sx,sy){let E=P.eel;const off=dead||FL||P.tube||P.ride||inside()||inSafe();
+ if(!E){if(off||time<(P.eelFree||0))return[0,0];const c=crit.find(c=>c.k=='eel'&&!c.gone&&c.st=='hunt'&&c.out>.3&&dist(c.x,c.y,P.x,P.y)<c.R+rad()+10);if(!c)return[0,0];E=P.eel={c,g:1,t:0};float(P.x,P.y-rad()-30,'Swim away!',RED);note(140,.2,.09,'square',60)}
+ const c=E.c,dx=c.hx-P.x,dy=c.hy-P.y,d=hypot(dx,dy)||1,pull=max(0,-(sx*dx+sy*dy)/d);
+ E.g=clamp(E.g+(pull>.2?-.35*pull:.15)*dt,0,1);
+ if(off||c.gone||!crit.includes(c)||E.g<=.2||d>170){delete P.eel;P.eelFree=time+2.5;c.hold=0;c.cd=2.5;return[0,0]}
+ c.hold=time+.2;c.st='hunt';c.a=atan2(P.y-c.hy,P.x-c.hx);c.x=P.x;c.y=P.y;c.out=1;
+ if((E.t+=dt)>=1){E.t-=1;if(!BN?.god){const n=armour(c.dmg,1,c.x,c.y);hitHp(n);flash(n);shake=max(shake,.2);pop(P.x,P.y,5,RED);if(S.hp<=0)die()}}
+ const v=vel()*1.4*E.g*min(1,d/24);return[dx/d*v,dy/d*v]}
 /* a Razorfin's fins are blades: brush one and you are cut, unless your toughness is high enough */
 const FINSAFE=6,FINS=[[-3.3,-.9],[-3.3,.9],[-2.8,-.45],[-2.8,.45],[-1.4,-1.2],[-.8,-.9],[-1.2,1],[-.7,.75]];
 /* body toughness is by the side that was touched: bare 1, tough skin 1 + level, shell 3 + level (a broken plate counts as bare) */
@@ -2990,6 +3021,7 @@ function think(c,dt){if(c.k=='queen')return;if(c.k=='razor')finCut(c);const B=BE
  else if(c.mad>time&&!safe&&FIERCE.includes(c.k)){frenzy(c,{dt,dP,to,turn,go,bite:()=>tryBite(c)},1.1)}
  else if(c.st=='flee'&&!B.root){turn(to(P.x,P.y)+Math.PI,4);go(c.v*.55)}
  else if(L1()&&(c.k=='wolf'||c.k=='pack')&&!safe&&!(c.fed>time)&&dP<(c.k=='wolf'?360:310)&&dist(P.x,P.y,LNX,LNY)>SAFE&&(c.st=='hunt'||lvClear(c.x,c.y,P.x,P.y,4))){frenzy(c,{dt,dP,to,turn,go,bite:()=>tryBite(c)})}
+ else if(c.latch>time&&!MUTE&&sackFood()>0){turn(to(P.x,P.y)+Math.PI,5);c.st='hunt'}
  else if(c.raid&&time<c.raid.until&&dP>(hunter(c.k)?220:70)){raidStep(c,dt,turn,go,to)}
  else if(B.ai){B.ai(c,{dt,dP,safe,to,turn,go,wander,bite,tg})}
  else if(B.bite&&c.k!='ram'&&snack(c,dt,turn,go,to)){}
@@ -3860,11 +3892,11 @@ function tick(dt){time+=dt;idle+=dt;if(started&&!BN&&!GUEST)clock(dt);mpTick(dt)
   if(S.st<=1)P.winded=true;else if(!far&&!keys.Shift&&S.st>stMax()*.15)P.winded=false;
   const running=(far||keys.Shift)&&!P.winded&&!inside()&&!P.tube&&hypot(P.vx,P.vy)>20;S.st=clamp(S.st+dt*(running?-20:14),0,stMax());
  
- const[sx,sy]=steer(),/* the load only fights you across and up: heading down, its weight is going your way */down=sx||sy?max(0,sy/hypot(sx,sy)):0,spd=vel()*(1-pouchLoad()*(1-down))*(running||inside()?1.7:1),sag=inside()||P.tube||P.ride?0:max(0,pouchLoad()*.4-(1-pouchLoad()))*abs(vel()),/* spare strength holds you level on its own; you only sink by what it can't cover */k=1-Math.exp(-dt*(P.dash>0?1:6));
+ const[sx,sy]=steer(),spd=vel()*(running||inside()?1.7:1),[ax,ay]=swimAim(sx*spd,sy*spd,abs(spd)),[gx,gy]=eelGrip(dt,sx,sy),/* spare strength holds you level on its own; you only sink by what it can't cover */k=1-Math.exp(-dt*(P.dash>0?1:6));
  if(!P.air&&P.y<6&&!FL&&!P.tube&&!P.ride&&!P.entering&&!inside()&&RX?.ph!='thrash'&&RX?.ph!='grab')P.air=true;
  /* one velocity: the water pushes and holds you; in the air there is gravity, and a tenth of your move speed to steer with.
     The stick only tops you up to that tenth, so it never takes away the speed you left the water with */
- if(P.air){const a=sx*spd*.1;if(a>0&&P.vx<a||a<0&&P.vx>a)P.vx+=(a-P.vx)*k;P.vy+=700*dt}else{P.vx+=(sx*spd-P.vx)*k;P.vy+=((sy>0?max(sy*spd,sag):sy*spd+sag)-P.vy)*k}let nx=P.x+P.vx*dt,ny=P.y+P.vy*dt;
+ if(P.air){const a=sx*spd*.1;if(a>0&&P.vx<a||a<0&&P.vx>a)P.vx+=(a-P.vx)*k;P.vy+=700*dt}else{P.vx+=(ax+gx-P.vx)*k;P.vy+=(ay+gy-P.vy)*k}let nx=P.x+P.vx*dt,ny=P.y+P.vy*dt;
  nx=max(SHORE,nx);
  /* the surface is not a wall or a launcher: you carry exactly your speed through it, both ways */
  const splash=()=>{if(abs(P.vy)<120)return;for(let i=0;i<18;i++)pop(P.x+random()*40-20,4,2,'#fff',180);note(300,.15,.07,'sine',120)};
@@ -3874,7 +3906,7 @@ function tick(dt){time+=dt;idle+=dt;if(started&&!BN&&!GUEST)clock(dt);mpTick(dt)
  /* the wall opens for you, and only you */
  const held=FL||RX?.ph=='thrash'||RX?.ph=='grab';if(held){P.tube=null;P.entering=null;P.ride=null}
  if(P.tube){tubeStep(dt,sx,sy);const t=P.tube;if(t){t.tr??=[];const q=t.tr[t.tr.length-1];if(!q||dist(P.x,P.y,...q)>6){t.tr.push([P.x,P.y]);if(t.tr.length>140)t.tr.shift()}}}else if(P.entering)climbStep(dt);else if(P.ride)rideStep(dt);else if(FL)tossStep(dt);else if(RX?.ph=='thrash'||RX?.ph=='grab'){}else{swimTo(nx,ny,dt);knockStep(dt)}const was=P.in;P.in=P.tube?-1:nestAt(P.x,P.y);if(!held)autoTube(was);if(was<0&&P.in>=0)hydroCheck();layTick();
- if(hypot(P.vx,P.vy)>12){const d=norm(atan2(P.vy,P.vx)+(drive()<0?Math.PI:0)-P.a);/* going backwards, you keep facing the way you came */if(abs(d)>.04)P.spin=Math.sign(d);P.a+=d*min(1,dt*8*waterTurn(Math.sign(d)))*(P.stiff>0?.12:1)*(Math.sign(d)==P.dragDir?1-.92*P.drag:1)}
+ /* you face where you push. Towing, what drags you around never turns you */const towed=(sackFood()>0||P.eel)&&!P.air&&!inside(),push=towed&&!!(sx||sy);if(push||!towed&&hypot(P.vx,P.vy)>12){const d=norm((push?atan2(sy,sx):atan2(P.vy,P.vx))+(drive()<0?Math.PI:0)-P.a);/* going backwards, you keep facing the way you came */if(abs(d)>.04)P.spin=Math.sign(d);P.a+=d*min(1,dt*8*waterTurn(Math.sign(d)))*(P.stiff>0?.12:1)*(Math.sign(d)==P.dragDir?1-.92*P.drag:1)}
  moveLimbs(dt);propSpikes();shooting(dt);moveSack(dt);
  /* healing is slow; a body burns energy all the time */
  if(started){S.cal=max(0,S.cal-dt*upkeep()*(inside()?.6:1));
@@ -3909,7 +3941,7 @@ function feed(want){want=max(0,min(want,calMax()-S.cal));let used=0;for(const s 
 /* the nest only stores; growing and healing run on what is in your belly */
 function bodyNeeds(){const n=zero();n.p+=fixCost(S.limbs.reduce((a,l)=>a+(pieced(l)?0:l.k),0)).p+S.limbs.filter(bruised).reduce((a,l)=>a+BRUISE*ceil((1-l.hp/segHp(l))*4),0);
  for(const l of S.limbs)if(l.d=='thorn'){const m=mendCost(l);n.p+=m.p;n.c+=m.c}n.p+=ceil(skinWear()/4);for(const q in n)if(!S.gut[q])n[q]=0;return n}
-const DIET=()=>{const d=S.diet||(S.diet={p:33,f:33,c:33,r:0});if(d.v!=2){d.v=2;d.fill=0}return d},shares=()=>{const d=DIET(),w={p:d.p,f:d.f,c:d.c,r:d.r||0};let sum=w.p+w.f+w.c+w.r;if(!sum){w.p=w.f=w.c=1;sum=3}for(const q in w)w[q]/=sum;return w},
+const DIET=()=>{const d=S.diet||(S.diet={p:50,f:50,c:0,r:0});if(d.v!=2){d.v=2;d.fill=0}/* auto eating is protein and fibre, never calcium */if(!d.noc){d.noc=1;if(d.p==d.f&&d.f==d.c)d.c=0}return d},shares=()=>{const d=DIET(),w={p:d.p,f:d.f,c:d.c,r:d.r||0};let sum=w.p+w.f+w.c+w.r;if(!sum){w.p=w.f=w.c=1;sum=3}for(const q in w)w[q]/=sum;return w},
 /* the belly is filled to your own recipe; a food you have no gut for gives up its share */
 /* how much the nest feeds you: an amount, so a bigger belly leaves more room for what you catch. 0 is all of it */
 fillAmt=()=>min(DIET().fill,belly()),
@@ -5510,7 +5542,7 @@ function wsSide(){let e=$('#w-side');if(!e){e=document.createElement('div');e.id
 /* what you really have, and every part that makes it up, rounded so the list adds up */
 function moveParts(){const h_=hydroNow(),pad=speedBonus(),fin=.25*sum('fin',l=>(l.k?.5:1)*mult(l));
  const walk=(base,steps,real)=>{let v=base,shown=+base.toFixed(1);const out=[];for(const[name,mul]of steps){v*=mul;const d=+(+v.toFixed(1)-shown).toFixed(1);if(abs(d)>=.1){out.push([name,d]);shown=+(shown+d).toFixed(1)}}return{out,real:shown}};
- const base=strokeSpeed(),a=walk(base,[['Water test',h_?.spd||1],['Trait',1+tr('speed')],['Weight',waterSpeed()],['Full sack',1-pouchLoad()]]),
+ const base=strokeSpeed(),a=walk(base,[['Water test',h_?.spd||1],['Trait',1+tr('speed')],['Weight',waterSpeed()],['Full sack',(1-pouchLoad())/(1+pouchDrag())]]),
   F=paddleTurn(),b=walk(100,[['Flipper places',1+(F[0]+F[1])/2],['Water test',h_?(h_.tl+h_.tr)/2:1],['Fins',1+fin],['Trait',1+tr('turn')],['Weight',1/(1+.035*max(0,bulk()-4))]]);
  if(drive()<0){a.out.push(['Backwards',+(-2*a.real).toFixed(1)]);a.real=-a.real}
  return{base:+base.toFixed(1),spd:a.real,turn:b.real,sp:a.out,tp:b.out}}
@@ -5623,7 +5655,7 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='swapc'||a=='swap'){swap(a,k);wsUI()}
  else if(a=='acc'){ws.acc=ws.acc==k?'':k;wsUI()}
  else if(a=='diet'){ws.diet=!ws.diet;wsUI()}else if(a=='eat'){ws.eat=!ws.eat;wsUI()}else if(a=='eup'){const o=EAT().order,i=o.indexOf(k);if(i>0){[o[i-1],o[i]]=[o[i],o[i-1]];save();wsUI()}}else if(a=='esk'){EAT().skip[k]=!skipped(k);P.meal=false;P.coughed=0;save();wsUI()}
- else if(a=='dietauto'){S.diet={p:33,f:33,c:33,r:addons('shooter')?11:0,fill:0,v:2};done()}
+ else if(a=='dietauto'){S.diet={p:50,f:50,c:0,r:addons('shooter')?11:0,fill:0,v:2,noc:1};done()}
  
  else if(a=='reshape'){S.reshape=0;S.shape=S.shape||{f:1,b:1,w:1};wsMode('shape');save()}
  else if(a=='sym'){const on=!symOn();setShape(shp().o?(on?fitShape(shp().o,true):shp().o):strokeShape(PRESETS.round[1](),true),on);wsUI()}
@@ -5798,7 +5830,7 @@ function menu(tab){const how=tab==='how',dev=tab==='dev',tabs=`<div class="mtabs
  if(dev)return sheet(`${tabs}<h2>Dev</h2><p>For testing. The bench never changes your save.</p><h3>Sucker grabbing</h3><p>Your weight is ${round(myWt())} (body ${round(sizeWt(rad()))}, parts ${round(bulk())}). A grazer is ${round(sizeWt(11))}, a crab ${round(sizeWt(26))}, a turtle ${round(sizeWt(32))}.</p>${['extra','solo'].map(k=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">${grabSays(k)}</span><button style="width:52px;flex:none" data-a="grab:${k}:-1" aria-label="Less">−</button><button style="width:52px;flex:none" data-a="grab:${k}:1" aria-label="More">+</button></div>`).join('')}<div class="row"><button class="go" data-a="bench">Test bench</button>${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button><button data-a="testqueen">Test the Queen fight</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button data-a="close">Keep swimming</button></div>`);const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
  if(how)return sheet(`${tabs}<h2>How it works</h2><h3>Moving</h3><p>Drag to swim. Drag further to go fast, which uses stamina, the blue bar. Run it out and you are winded until you catch your breath. There is no tap or button to dash. Let go and you stay put. Inside a nest you always move at full speed, for free.</p><p>Pinch to zoom out and back. Grow eyes to see further.</p><h3>A life</h3><p>A life is about three hours of play. Keep one egg waiting at a nest. When you die, or return to the tide, a grown creature picks three traits and the egg gets two of them. With no egg you come back with none.</p><h3>Eating</h3><p>Food only goes in at your mouth. Your mouths and teeth set what you can bite, and your body turns it into calories. Every part burns them, and at zero you lose life. Each body level can only burn so much a second: that is your calorie cap, and you choose what fits inside it. Resting limbs burn nothing. At a nest you eat by yourself. Diet sets what gets eaten first and how your belly is shared.</p><h3>Growing</h3><p>At a nest, tap Grow. Tap a price for details, press and hold it to buy. Growth takes time and food. Hurt limbs heal faster if you rest them.</p><h3>Fighting</h3><p>Shelled creatures only give way to tough teeth, a spike or a hard knock. Spikes hurt with speed: ram, spin, or let something charge you. Pincers grab: lift your finger to throw, or set them to feed your mouth.</p><h3>Digging</h3><p>Swim into the ground to chew through it. Darker layers and tougher rocks need tougher crushing teeth, and give more calcium.</p><h3>Nests</h3><p>To start another, swim well away and carry the price, then stay still and press and hold your creature. Confirm to build. It comes with an egg if you have none. While laying a tube, a button at the bottom builds the nest at its end. Predators can break sections of the wall, so watch their health and fight what gets in. In the Nest panel, add layers, armour plating and wall spikes, or tap Repair now. Walls do not mend by themselves. Repair costs half what the wall cost to build, for the part that is damaged. Eggs hatch at dawn, and you carry on as one of your babies if you die.</p><h3>Garden</h3><p>At body size 3 you can grow a Brain. Then eating plants turns up seeds. Swim down to open sea bed and tap Plant. Kelp and berry bushes give fibre, coral calcium.</p><h3>Tubes</h3><p>A level 3 nest can build a quick tube: swim it out to lay it, and end it at another nest or a new one. Joined nests share one store. Swim out of a nest through a tube mouth, or tap Enter tube beside one, then steer along it. An unfinished tube is amber and can’t be entered until it joins a second nest. Buy Fast travel at a level 3 nest to jump from there using the map.</p><h3>The sea</h3><p>The shore is to the left. To the right the floor drops away, and it gets more dangerous the further and deeper you go. Nights are worse, and a new moon is the worst.</p><div class="row"><button class="go" data-a="close">Keep swimming</button></div>`);
  sheet(`${tabs}<h2>Life ${S.life}, day ${S.day}</h2><p>Furthest from land: ${landM(max(S.best*10,0))} m. ${S.babies.length?'An egg is waiting':'No egg waiting'}.</p><p>${ageSay()}. Traits: ${traitList()}.</p><h3>Your nests</h3><p>${S.nests.map((n,i)=>`${esc(nestName(i))}: ${way(n)}`).join('<br>')}</p>
- <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 31 Dec, 2.14pm</small></div>`)}
+ <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 31 Dec, 2.34pm</small></div>`)}
 $('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a?.startsWith('pick:')){const act=d.a.slice(5);close();if(ws){ws.picked=act;$('#w-body').onclick({target:{closest:()=>({dataset:{a:act}})}})}return}if(d.a=='tabdev')return toast('Press and hold to open Dev.');if(d.a=='tabhow'||d.a=='tabgame')return menu(d.a=='tabhow'?'how':'');if(d.a=='mp'){close();return openMenu()}if(d.a=='bench')return benchOpen();if(d.a?.startsWith('grab:')){const[,k,v]=d.a.split(':');grabSet(k,+v);return menu('dev')}if(d.a=='nsave')return saveName();if(moveAct(d.a))return;if(d.a=='noft'){const t=$('#box .sm');t.innerHTML='<b>Too far to jump.</b> A nest on the way has no fast travel. Buy it there, on a level 3 nest.';note(150,.15,.05,'square',110);return}if(d.a?.startsWith('go:')){close();begin();return ride(+d.a.slice(3))}if(d.baby!=null)become(+d.baby);else if(d.a=='reborn')become(-1);else if(d.a=='traitgo'||d.a?.startsWith('trait:'))traitAct(d.a);else if(d.a=='tide')tideSheet();else if(d.a=='tideyes'){close();die();if(S.pend){S.pend.tide=1;save()}}else if(d.a=='admin')adminSwap();else if(d.a=='testmid'){close();adminSwap(1)}else if(d.a=='testqueen'){close();adminSwap(1);if(S.admin){S.queenDead=0;qnReset();P.in=-1;P.x=QBERRY.x-160;P.y=QBERRY.y-110;P.vx=P.vy=0;for(const q of P.trail){q.x=P.x;q.y=P.y}S.hp=hpMax();S.cal=calMax();save();toast('Test creature. Touch the Royal Berry to wake her.',1)}}else if(d.a=='close')close();else if(d.a=='mute'){S.mute=!S.mute;save();menu()}else if(d.a=='tips'){S.noTips=S.noTips?0:1;save();menu()}else if(d.a?.startsWith('show:')){const k=d.a.slice(5);S[k]=S[k]?0:1;save();menu()}else if(b.dataset.a=='burnw'){S.noBurnWarn=S.noBurnWarn?0:1;save();menu()}
  else if(d.a=='wipe')sheet(`<h2>Start over?</h2><p>This erases your creature, nests and stores. It can't be undone from this menu.</p><div class="row"><button class="go" data-a="keep">Keep playing</button></div><button class="tiny" data-a="reset">Yes, erase and start over</button>`);else if(d.a=='keep')menu();else if(d.a=='reset'){S=fresh();if(CL.ready)S.linked=1;started=false;enter();close();toast('A new line begins.')}};
 {let t;const off=()=>clearTimeout(t),B=$('#box');B.addEventListener('pointerdown',e=>{if(e.target.closest('[data-a=tabdev]')){off();t=setTimeout(()=>menu('dev'),900)}});for(const k of['pointerup','pointercancel','pointerleave'])B.addEventListener(k,off);B.addEventListener('contextmenu',e=>{if(e.target.closest('[data-a=tabdev]'))e.preventDefault()})}
