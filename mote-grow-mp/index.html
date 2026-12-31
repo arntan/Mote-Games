@@ -5015,8 +5015,8 @@ function night(nd){const w=ceil(W/3),h=ceil(H/3);if(dk.width!=w||dk.height!=h){d
  if(S.lamp){const[X,Y]=at(...lampPos()),G=g.createRadialGradient(X,Y,2,X,Y,34*Z);G.addColorStop(0,`rgba(255,244,180,${.85*nd})`);G.addColorStop(1,'rgba(255,233,150,0)');g.fillStyle=G;g.fillRect(X-34*Z,Y-34*Z,68*Z,68*Z)}
 for(const[bx,by]of armBulbs()){const[X,Y]=at(bx,by),G=g.createRadialGradient(X,Y,2,X,Y,30*Z);G.addColorStop(0,`rgba(255,244,180,${.8*nd})`);G.addColorStop(1,'rgba(255,233,150,0)');g.fillStyle=G;g.fillRect(X-30*Z,Y-30*Z,60*Z,60*Z)}
  /* and eyes in the black: only the night hunters', right where their eyes are */
- g.shadowColor=RED;g.shadowBlur=12;g.fillStyle=RED;g.globalAlpha=nd;g.beginPath();for(const c of crit)if(c.night&&!c.gone&&hunter(c.k)&&sin(c.t*1.3)>-.9&&dist(c.x,c.y,P.x,P.y)<(inside()?[330,420,520,700][S.nests[P.in].see||0]:620))for(const[ex,ey,r]of c.eyep||[]){const[X,Y]=at(ex,ey);disc(g,X,Y,max(2,r*.75*Z))}g.fill();
- for(const c of crit){const col=BEAST[c.k].glow;if(!col||c.gone||!c.eyep?.length||dist(c.x,c.y,P.x,P.y)>620)continue;g.fillStyle=g.shadowColor=col;g.beginPath();for(const[ex,ey,r]of c.eyep){const[X,Y]=at(ex,ey);disc(g,X,Y,max(2,r*.8*Z))}g.fill()}g.shadowBlur=0;g.globalAlpha=1}
+ g.shadowColor=RED;g.shadowBlur=12;g.fillStyle=RED;g.globalAlpha=nd;g.beginPath();for(const c of crit)if(c.night&&!c.gone&&!SHEET[c.k]&&hunter(c.k)&&sin(c.t*1.3)>-.9&&dist(c.x,c.y,P.x,P.y)<(inside()?[330,420,520,700][S.nests[P.in].see||0]:620))for(const[ex,ey,r]of c.eyep||[]){const[X,Y]=at(ex,ey);disc(g,X,Y,max(2,r*.75*Z))}g.fill();
+ g.shadowBlur=0;sheetNight(nd);g.shadowBlur=0;g.globalAlpha=1}
 
 let topAt=0,topCol='';
 if(navigator.standalone)document.documentElement.classList.add('ios-app');
@@ -6086,7 +6086,7 @@ function menu(tab){const how=tab==='how',dev=tab==='dev',tabs=`<div class="mtabs
  if(dev)return sheet(`${tabs}<h2>Dev</h2><p>For testing. The bench never changes your save.</p><h3>Sucker grabbing</h3><p>Your weight is ${round(myWt())} (body ${round(sizeWt(rad()))}, parts ${round(bulk())}). A grazer is ${round(sizeWt(11))}, a crab ${round(sizeWt(26))}, a turtle ${round(sizeWt(32))}.</p>${['extra','solo'].map(k=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">${grabSays(k)}</span><button style="width:52px;flex:none" data-a="grab:${k}:-1" aria-label="Less">−</button><button style="width:52px;flex:none" data-a="grab:${k}:1" aria-label="More">+</button></div>`).join('')}<div class="row"><button class="go" data-a="bench">Test bench</button><button class="go" data-a="mapedit">Map builder</button><button data-a="retut">Play the tutorial (your game is kept)</button><button data-a="tut2">Tutorial stage 2 (your game is kept)</button>${localStorage.getItem(KEY+'-beforeTutorial')?'<button data-a="untut">Back to my game from before it</button>':''}${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button><button data-a="testqueen">Test the Queen fight</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button data-a="close">Keep swimming</button></div>`);const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
  if(how)return sheet(`${tabs}<h2>How it works</h2><h3>Moving</h3><p>Drag to swim. Drag further to go fast, which uses stamina, the blue bar. Run it out and you are winded until you catch your breath. There is no tap or button to dash. Let go and you stay put. Inside a nest you always move at full speed, for free.</p><p>Pinch to zoom out and back. Grow eyes to see further.</p><h3>A life</h3><p>A life is about three hours of play. Keep one egg waiting at a nest. When you die, or return to the tide, a grown creature picks three traits and the egg gets two of them. With no egg you come back with none.</p><h3>Eating</h3><p>Food only goes in at your mouth. Your mouths and teeth set what you can bite, and your body turns it into calories. Every part burns them, and at zero you lose life. Each body level can only burn so much a second: that is your calorie cap, and you choose what fits inside it. Resting limbs burn nothing. At a nest you eat by yourself. Diet sets what gets eaten first and how your belly is shared.</p><h3>Growing</h3><p>At a nest, tap Grow. Tap a price for details, press and hold it to buy. Growth takes time and food. Hurt limbs heal faster if you rest them.</p><h3>Fighting</h3><p>Shelled creatures only give way to tough teeth, a spike or a hard knock. Spikes hurt with speed: ram, spin, or let something charge you. Pincers grab: lift your finger to throw, or set them to feed your mouth.</p><h3>Digging</h3><p>Swim into the ground to chew through it. Darker layers and tougher rocks need tougher crushing teeth, and give more calcium.</p><h3>Nests</h3><p>To start another, swim well away and carry the price, then stay still and press and hold your creature. Confirm to build. It comes with an egg if you have none. While laying a tube, a button at the bottom builds the nest at its end. Predators can break sections of the wall, so watch their health and fight what gets in. In the Nest panel, add layers, armour plating and wall spikes, or tap Repair now. Walls do not mend by themselves. Repair costs half what the wall cost to build, for the part that is damaged. Eggs hatch at dawn, and you carry on as one of your babies if you die.</p><h3>Garden</h3><p>At body size 3 you can grow a Brain. Then eating plants turns up seeds. Swim down to open sea bed and tap Plant. Kelp and berry bushes give fibre, coral calcium.</p><h3>Tubes</h3><p>A level 3 nest can build a quick tube: swim it out to lay it, and end it at another nest or a new one. Joined nests share one store. Swim out of a nest through a tube mouth, or tap Enter tube beside one, then steer along it. An unfinished tube is amber and can’t be entered until it joins a second nest. Buy Fast travel at a level 3 nest to jump from there using the map.</p><h3>The sea</h3><p>The shore is to the left. To the right the floor drops away, and it gets more dangerous the further and deeper you go. Nights are worse, and a new moon is the worst.</p><div class="row"><button class="go" data-a="close">Keep swimming</button></div>`);
  sheet(`${tabs}<h2>Life ${S.life}, day ${S.day}</h2><p>Furthest from land: ${landM(max(S.best*10,0))} m. ${S.babies.length?'An egg is waiting':'No egg waiting'}.</p><p>${ageSay()}. Traits: ${traitList()}.</p><h3>Your nests</h3><p>${S.nests.map((n,i)=>`${esc(nestName(i))}: ${way(n)}`).join('<br>')}</p>
- <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 31 Dec, 10.31pm</small></div>`)}
+ <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 31 Dec, 10.46pm</small></div>`)}
 $('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a=='mapedit')return mapOpen();if(d.a?.startsWith('pick:')){const act=d.a.slice(5);close();if(ws){ws.picked=act;$('#w-body').onclick({target:{closest:()=>({dataset:{a:act}})}})}return}if(d.a=='tabdev')return;/* holding opens it: not something to tell players */if(d.a=='tabhow'||d.a=='tabgame')return menu(d.a=='tabhow'?'how':'');if(d.a=='mp'){close();return openMenu()}if(d.a=='bench')return benchOpen();if(d.a=='untut'){const o=JSON.parse(localStorage.getItem(KEY+'-beforeTutorial')||'null');if(!o||MPON)return toast('Leave the room first.',1);localStorage.removeItem(KEY+'-beforeTutorial');TUT=null;tutHide();return useSave(o)}if(d.a=='tut2'){if(GUEST||MPON)return toast('Leave the room first.',1);save();if(!(S.devTut&&S.tut&&S.tut.c!='done')){libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}}S=fresh();S.devTut=1;S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.stomach=1;S.tut={c:'free',s:0};TUT=null;started=false;enter();close();begin();
  P.x=QA.x-160;P.y=QA.y;P.in=-1;P.trail.forEach(q=>{q.x=P.x;q.y=P.y});cam.x=P.x;cam.y=P.y;moveLimbs(0);qnReset();QN={x:QA.x,y:QA.y,by:QA.y,st:"dead",c:null};qnWon();return}if(d.a=='retut'){if(GUEST||MPON)return toast('Leave the room first.',1);save();if(!(S.devTut&&S.tut&&S.tut.c!='done')){libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}}S=fresh();S.devTut=1;S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.tut={c:'wake',s:0};TUT=null;started=false;enter();close();return save()}if(d.a?.startsWith('grab:')){const[,k,v]=d.a.split(':');grabSet(k,+v);return menu('dev')}if(d.a=='nsave')return saveName();if(moveAct(d.a))return;if(d.a=='noft'){const t=$('#box .sm');t.innerHTML='<b>Too far to jump.</b> A nest on the way has no fast travel. Buy it there, on a level 3 nest.';note(150,.15,.05,'square',110);return}if(d.a?.startsWith('go:')){close();begin();return ride(+d.a.slice(3))}if(d.baby!=null)become(+d.baby);else if(d.a=='reborn')become(-1);else if(d.a=='traitgo'||d.a?.startsWith('trait:'))traitAct(d.a);else if(d.a=='tide')tideSheet();else if(d.a=='tideyes'){close();die();if(S.pend){S.pend.tide=1;save()}}else if(d.a=='admin')adminSwap();else if(d.a=='testmid'){close();adminSwap(1)}else if(d.a=='testqueen'){close();adminSwap(1);if(S.admin){S.queenDead=0;qnReset();P.in=-1;P.x=QBERRY.x-160;P.y=QBERRY.y-110;P.vx=P.vy=0;for(const q of P.trail){q.x=P.x;q.y=P.y}S.hp=hpMax();S.cal=calMax();save();toast('Test creature. Touch the Royal Berry to wake her.',1)}}else if(d.a=='close')close();else if(d.a=='mute'){S.mute=!S.mute;save();menu()}else if(d.a=='tips'){S.noTips=S.noTips?0:1;save();menu()}else if(d.a?.startsWith('show:')){const k=d.a.slice(5);S[k]=S[k]?0:1;save();menu()}else if(b.dataset.a=='burnw'){S.noBurnWarn=S.noBurnWarn?0:1;save();menu()}
  else if(d.a=='wipe')sheet(`<h2>Start over?</h2><p>This erases your creature, nests and stores. It can't be undone from this menu.</p><div class="row"><button class="go" data-a="keep">Keep playing</button></div><button class="tiny" data-a="reset">Yes, erase and start over</button>`);else if(d.a=='keep')menu();else if(d.a=='reset'){S=fresh();if(CL.ready)S.linked=1;started=false;enter();close();toast('A new line begins.')}};
@@ -7210,11 +7210,191 @@ async function mapDrive(){if(!gdLive()||mapDriveBusy)return false;mapDriveBusy=t
   if(L.length&&JSON.stringify(L)!=JSON.stringify(far_))await gdPut(f?.id,f?{}:{name:'mote-maps.json',parents:[mote]},'application/json',JSON.stringify({versions:L}));mapDriveSaid='Saved to Drive';return true}
  catch(e){mapDriveSaid='Drive did not answer';return false}finally{mapDriveBusy=false}}
 
+/* ---------- predator art, after the design sheet. Each is drawn in its own frame (nose to +x, size 10 = the creature's size).
+   SIL is the night pass: a dim silhouette, with only the eyes and marks lit ---------- */
+let SIL=0;const PATHS=new Map,P2=d=>{let p=PATHS.get(d);if(!p)PATHS.set(d,p=new Path2D(d));return p};
+const SILC='#161b4a',RIM='#2b3274',TOOTH='#fff3c4';
+function sheetArt(c,draw,upright){const R=c.R,f=cos(c.a)<0?-1:1,a=upright?(upright==2&&f<0?Math.PI:0):c.a,fy=upright?1:f,cs=cos(a),sn=sin(a),k=R/10,white=c.hit>0&&!SIL;
+ const at=(u,v)=>{const U=u*k,V=v*k*fy;return[c.x+U*cs-V*sn,c.y+U*sn+V*cs]};
+ g.save();g.translate(c.x,c.y);g.rotate(a);g.scale(k,k*fy);g.lineJoin=g.lineCap='round';
+ const lw=max(.5,min(2.2,30/R)),
+ A={at,k,R,t:c.t,
+  /* a filled, outlined shape */
+  s(d,col,line=1){const p=P2(d);g.fillStyle=SIL?SILC:white?'#fff':col;g.fill(p);if(line){g.strokeStyle=SIL?RIM:INK;g.lineWidth=lw*line;g.stroke(p)}},
+  /* detail that the dark hides */
+  d(d,col,w){if(SIL)return;const p=P2(d);if(w){g.strokeStyle=col;g.lineWidth=w;g.stroke(p)}else{g.fillStyle=col;g.fill(p)}},
+  /* a line that is part of the shape: legs, whiskers, stalks */
+  l(d,col,w){const p=P2(d);g.strokeStyle=SIL?RIM:INK;g.lineWidth=w+lw*1.6;g.stroke(p);g.strokeStyle=SIL?SILC:white?'#fff':col;g.lineWidth=w;g.stroke(p)},
+  teeth(d,glow){const p=P2(d);if(SIL){if(glow){g.fillStyle=glow;g.fill(p)}return}g.fillStyle=TOOTH;g.fill(p);g.strokeStyle=INK;g.lineWidth=lw*.45;g.stroke(p)},
+  dot(u,v,r,col){g.fillStyle=col;g.beginPath();g.arc(u,v,r,0,T);g.fill()},
+  /* brow: -1 to 1, how it slants into a frown */
+  eye(u,v,r,iris,glow,brow){if(!SIL)c.eyep.push([...at(u,v),r*k]);if(SIL){g.shadowColor=glow;g.shadowBlur=14;A.dot(u,v,r*.92,glow);g.shadowBlur=0;A.dot(u+r*.3,v,r*.22,'#2a1030');return}
+   A.dot(u,v,r+lw*.8,INK);A.dot(u,v,r,iris);A.dot(u+r*.28,v+r*.05,r*.36,INK);A.dot(u+r*.12,v-r*.22,r*.14,'#fff');
+   if(brow){g.strokeStyle=INK;g.lineWidth=lw*1.3;g.beginPath();g.moveTo(u-r*1.15,v-r*(1+.4*brow));g.lineTo(u+r*1.15,v-r*(1-.45*brow));g.stroke()}},
+  turn(u,v,ang,fn){g.save();g.translate(u,v);g.rotate(ang);g.translate(-u,-v);fn();g.restore()},
+  /* a lamp on a stalk */
+  lure(u,v,r,col,pulse){A.dot(u,v,r*2.1,col+'40');g.shadowColor=col;g.shadowBlur=16*pulse;A.dot(u,v,r+lw*.6,SIL?col:INK);A.dot(u,v,r,col);g.shadowBlur=0;A.dot(u-r*.3,v-r*.3,r*.3,'#fff')}};
+ try{draw(c,A)}finally{g.restore()}}
+const aimLine=(c,from,len,w)=>{const cs=cos(c.a),sn=sin(c.a);g.strokeStyle='rgba(255,59,92,.35)';g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(c.x+cs*from,c.y+sn*from);g.lineTo(c.x+cs*len,c.y+sn*len);g.stroke()};
+const YEL='#ffe066',REDG='#ff3b45',wag=(c,sp=8)=>sin(c.t*sp+c.R),artBusy=c=>['hunt','wind','dart','lunge','charge','grab','pounce','latch','drop'].includes(c.st);
+
+const SHEET={
+/* 1 */pack:{glow:YEL,f:(c,A)=>{const o=artBusy(c)?.22:.04;
+ A.turn(-9,0,wag(c,11)*.22,()=>{A.s('M-8 0 C-12 -2 -16 -10 -19 -9 C-17 -4 -17 4 -19 9 C-16 10 -12 2 -8 0Z','#a23fd0');A.d('M-12 -2L-17 -6M-12 0L-17 0M-12 2L-17 6','#6a2596',.8)});
+ A.s('M-4 -8 C-4 -14 3 -16 7 -10 L2 -8Z','#a23fd0');
+ A.s('M-10 0 C-8 -9 2 -12 10 -8 C15 -5 17 -1 16 2 C15 8 6 11 -1 9 C-6 8 -9 4 -10 0Z','#8b4be0');
+ A.d('M-7 3 C-2 9 8 9 14 5 C10 8 0 9 -7 3Z','#6f7ff0');A.d('M-4 -7L-3 4M0 -9L1 2','#6a2fb8',1.6);
+ A.turn(3,4,o,()=>{A.s('M2 4 C6 2 12 3 16 2 C15 7 9 10 4 8Z','#7a3fcf');A.teeth('M5 4.4L6.6 1.6L8 4.2ZM9 4L10.6 1.4L12 3.6ZM12.6 3.5L14 1.4L15 3Z')});
+ A.teeth('M6 3L7.6 6L9 3.2ZM10 3L11.5 5.6L13 2.8Z');
+ A.s('M-2 4 C-6 5 -8 10 -4 11 C0 11 2 7 1 4Z','#9a4fd8');A.eye(7,-3,4.2,YEL,YEL,.8)}},
+/* 2 */wolf:{glow:YEL,f:(c,A)=>{const w=wag(c,6),o=artBusy(c)?.3:.02,y=n=>(n+w*n).toFixed(1);
+ const body=`M10 -8 C2 -10 -8 -3 -18 ${-6+w*2} C-28 ${-9+w*3} -38 ${-4+w*3} -40 ${4+w*2} C-41 ${9+w} -37 ${11+w} -35 ${9+w} C-37 ${5+w*2} -33 ${1+w*3} -27 ${2+w*3} C-17 ${5+w*2} -8 10 6 10 L12 4Z`;
+ A.s(body,'#6f52d8');A.d(`M-36 ${6+w*2} C-30 ${-1+w*3} -18 ${3+w*2} -8 6 C0 8 6 8 8 8 C0 10 -10 9 -18 ${5+w*2} C-28 ${2+w*3} -34 ${3+w*3} -36 ${6+w*2}Z`,'#9fc4ff');
+ A.d(`M4 -8 C-6 -6 -14 -1 -22 ${-4+w*2.5}`,'#b79bff',2);A.d(`M-8 1l3 0M-16 ${1+w}l3 0M-24 ${w*2}l3 0`,'#cfe0ff',1.4);
+ A.s('M5 -9 C12 -13 22 -10 21 -4 C16 -5 11 -3 9 1 L4 -2Z','#7c5ae6');
+ A.s('M5 0 C8 -4 14 -4 18 -4 L17 6 C12 10 7 9 5 6Z','#5c0f38',0);
+ A.teeth('M10 -4L11.6 1L13.4 -4.4ZM14 -4.6L15.8 0L17.4 -4.6ZM18 -4.6L19.4 -1L20.6 -4.6Z',SIL&&'#ffd86b');
+ A.turn(5,4,o,()=>{A.s('M3 1 C6 6 12 7 19 3 C21 9 14 14 8 12 C4 10 3 6 3 1Z','#6f52d8');A.teeth('M8 7.6L9.4 3.4L11.2 7.4ZM12 7L13.8 2.8L15.2 6.2ZM16 5.6L17.6 1.8L18.8 4.6Z',SIL&&'#ffd86b')});
+ A.eye(12,-7.5,2.7,'#ffc2d6',YEL)}},
+/* 3 */redeye:{glow:REDG,f:(c,A)=>{const o=artBusy(c)?.16+.1*abs(sin(c.t*12)):.03;
+ A.turn(-11,0,wag(c,7)*.18,()=>{A.s('M-10 0 C-14 -2 -19 -9 -24 -8 C-21 -3 -21 3 -24 8 C-19 9 -14 2 -10 0Z','#5c5c9e');A.d('M-14 -1L-21 -5M-14 1L-21 5','#3a3a70',.8)});
+ A.s('M-6 -9 C-6 -15 3 -16 7 -10Z','#5c5c9e');
+ A.s('M-13 0 C-10 -10 2 -13 11 -9 C17 -6 20 -1 19 2 C18 9 8 12 -1 10 C-8 8 -12 4 -13 0Z','#6a66ad');
+ A.d('M-9 3 C-3 10 9 11 17 5 C13 9 2 10 -9 3Z','#7fa8d8');A.d('M-6 -7L-5 3M-2 -9L-1 2','#4a478a',1.8);
+ A.s('M2 3 C8 4 14 2 19 1 C18 7 12 10 5 9Z','#2a1038',.7);
+ A.turn(2,4,o,()=>{A.s('M2 6 C8 8 14 7 19 3 C18 9 11 12 5 11Z','#57539a');A.teeth('M6 7.5L8 3.8L9.8 7.6ZM11 7.3L13 3.4L14.8 6.6ZM15.4 6L17 2.8L18.2 4.8Z')});
+ A.teeth('M5 3.4L7 7.4L9 3.6ZM10 3.2L12 7L14 2.8ZM15 2.4L17 6L18.6 1.6Z');
+ A.s('M-1 3 C-7 4 -9 10 -4 11 C0 11 3 7 2 3Z','#6f8fc0');A.eye(8,-3,5.4,REDG,REDG,.5)}},
+/* 4 */gloom:{glow:YEL,f:(c,A)=>{
+ if(SIL){A.s('M-9 0 C-13 -2 -17 -8 -20 -6 C-18 -2 -18 2 -20 6 C-17 8 -13 2 -9 0Z',SILC);A.s('M-10 0 C-10 -13 18 -13 18 0 C18 13 -10 13 -10 0Z',SILC);A.eye(3,-1,3,YEL,YEL);A.eye(12,-1,3,YEL,YEL);return}
+ A.turn(-12,0,wag(c,artBusy(c)?11:4)*.16,()=>{A.s('M-11 0 C-15 -2 -18 -8 -22 -8 C-20 -3 -20 3 -22 8 C-18 8 -15 2 -11 0Z','#514a90');A.d('M-15 -1L-20 -5M-15 1L-20 5','#322d64',.8)});
+ A.s('M-4 -7 C-4 -12 3 -13 6 -8Z','#514a90');
+ A.s('M-14 0 C-8 -8 2 -10 10 -8 C15 -6 20 -2 23 1 C20 4 14 8 4 8 C-4 8 -10 4 -14 0Z','#413a78');
+ A.dot(-5,1,2,'#7a70b8');A.dot(0,-3,1,'#7a70b8');A.dot(2,4,1.2,'#7a70b8');A.d('M7 -7C4 -3 4 3 7 7','#241f52',1.4);A.d('M11 3L22 1.5','#14103a',1.3);A.teeth('M13 2.6L14 4.6L15 2.4ZM17 2.2L18 4L19 1.9Z');
+ A.s('M-1 3 C-4 6 -5 11 -2 10 C2 9 4 6 3 3Z','#675fa8');c.eyep.push([...A.at(3,-3),2.6*A.k]);A.eye(11,-3,2.8,YEL,YEL,1)}},
+/* 5 */lantern:{glow:YEL,f:(c,A)=>anglerFish(c,A,1)},
+/* 6 */urchin:{glow:YEL,up:1,f:(c,A)=>{const long=c.spiny,n=13;let d='';for(let i=0;i<=n*2;i++){const q=i/(n*2)*T+sin(c.t*.6)*.1,r=i%2?(long?18+(i%4)*.8:12.4):8.6;d+=(i?'L':'M')+(cos(q)*r).toFixed(1)+' '+(sin(q)*r).toFixed(1)}PATHS.size>600&&PATHS.clear();
+ A.s(d+'Z','#9b45d6');A.d('M-7 -2C-6 -7 0 -9 4 -8C-1 -6 -5 -4 -7 -2Z','#c77af0');
+ A.eye(-3.6,-.6,2.6,YEL,YEL,-1);A.eye(3.8,-.6,2.6,YEL,YEL,1);A.d('M-2.5 5C-.8 3.4 1.4 3.4 3 5',INK,1.2);if(!long&&!SIL){A.dot(0,-6.5,2.2*(1+.12*sin(time*9)),FOOD)}}},
+/* 7 */angler:{glow:YEL,f:(c,A)=>anglerFish(c,A,0)},
+/* 8 */piranha:{glow:YEL,f:(c,A)=>{const o=artBusy(c)?.2+.12*abs(sin(c.t*16)):.04;
+ A.turn(-9,0,wag(c,13)*.25,()=>A.s('M-8 0 C-12 -2 -15 -9 -18 -8 C-16 -3 -16 3 -18 8 C-15 9 -12 2 -8 0Z','#c43f9a'));
+ A.s('M-4 -9 C-3 -15 5 -15 7 -10Z','#c43f9a');
+ A.s('M-10 0 C-9 -9 0 -12 8 -10 C14 -8 17 -2 16 2 C15 9 7 12 0 10 C-6 8 -9 4 -10 0Z','#d6479c');
+ A.d('M-6 4 C0 11 10 10 15 4 C11 8 2 9 -6 4Z','#ff9d8a');A.d('M-3 -5L-2 3M1 -7L2 1','#9c2a7e',1.5);
+ A.turn(4,4,o,()=>{A.s('M3 4 C8 3 12 4 16 2 C15 8 9 10 5 8Z','#e0609c');A.teeth('M7 4.6L8.4 1.8L9.8 4.4ZM11 4.4L12.4 1.6L13.8 3.8Z')});
+ A.teeth('M8.6 2.4L10 5L11.4 2.4Z');A.s('M-1 4 C-4 5 -5 9 -2 9 C1 9 3 6 2 4Z','#c43f9a');A.eye(8,-3.5,3.6,YEL,YEL,.9)}},
+/* 9 */sword:{glow:YEL,f:(c,A)=>{
+ A.turn(-11,0,wag(c,artBusy(c)?16:7)*.16,()=>A.s('M-10 0 C-14 -2 -17 -10 -22 -11 C-19 -4 -19 4 -22 11 C-17 10 -14 2 -10 0Z','#5a63d8'));
+ A.s('M-2 -5 C0 -14 5 -15 9 -13 C7 -10 8 -7 10 -5Z','#4c55c8');A.s('M-7 3 L-8 7 L-3 4Z','#4c55c8');
+ A.s('M11 -2 L33 -1.2 L11 3Z','#8fa8ff');
+ A.s('M-13 0 C-6 -5 4 -8 11 -5 C15 -3 17 0 16 2 C10 7 -1 7 -13 0Z','#6b74e6');
+ A.d('M-10 1 C0 6 9 5 15 2 C9 3 -1 3 -10 1Z','#dfe8ff');A.d('M-4 -3l1 0M0 -4l1 0M3 -2l1 0','#a8c4ff',1);A.d('M8 -4C6 -1 6 2 8 4',INK,.9);A.d('M12 2L15 1.4',INK,.9);
+ A.s('M4 3 C2 7 -2 10 -4 10 C-2 7 0 4 1 3Z','#5a63d8');A.eye(11,-1.6,2.9,YEL,YEL)}},
+/* 10 */zapper:{glow:YEL,f:(c,A)=>{const w=sin(c.t*6)*2.5,p=`M14 -3 C6 -4 2 ${5+w} -7 ${4+w} C-15 ${3+w} -17 ${-7-w} -26 ${-5-w} C-32 ${-4-w} -34 ${1} -38 ${3+w}`;
+ A.l(p,'#f2d24a',7);A.d(`M14 -5 C6 -6 2 ${3+w} -7 ${2+w} C-15 ${1+w} -17 ${-9-w} -26 ${-7-w} C-32 ${-6-w} -34 -1 -37 ${2+w}`,'#5f86d8',3.4);
+ A.s('M9 -8 C14 -10 22 -8 23 -3 C22 1 14 3 9 1 C6 -2 6 -6 9 -8Z','#f2d24a');A.d('M10 -8C15 -9 19 -7 20 -5C16 -5 12 -4 9 -2C7 -4 8 -7 10 -8Z','#5f86d8');A.d('M15 -.4L22 -1.6',INK,1);A.teeth('M16.4 -.6L17.2 1.2L18 -.8ZM19.4 -1L20.2 .6L21 -1.3Z',SIL&&YEL);
+ A.eye(12.4,-5,2.3,YEL,YEL,.8);
+ if(c.zt>0||sin(time*5+c.R)>.4){g.strokeStyle='#ffe66b';g.lineWidth=1.6;g.shadowColor='#ffe66b';g.shadowBlur=8;for(const[x,y,s]of[[26,6,1],[-4,-13,.8],[-30,11,.9],[2,14,.7]]){g.beginPath();g.moveTo(x,y);g.lineTo(x+4*s,y+1);g.lineTo(x+2*s,y+4*s);g.lineTo(x+7*s,y+5*s);g.stroke()}g.shadowBlur=0}}},
+/* 11 */ram:{glow:YEL,f:(c,A)=>{
+ A.turn(-12,0,wag(c,c.st=='charge'?14:5)*.16,()=>{A.s('M-11 0 C-15 -2 -18 -9 -22 -8 C-20 -3 -20 3 -22 8 C-18 9 -15 2 -11 0Z','#7a68b8');A.d('M-15 -1L-20 -5M-15 1L-20 5','#54468e',.8)});
+ A.s('M-4 -6 C-3 -11 3 -12 6 -7Z','#7a68b8');
+ A.s('M-14 0 C-8 -6 0 -8 8 -7 C15 -6 19 -2 19 1 C18 5 12 7 4 7 C-4 7 -10 4 -14 0Z','#8a76c6');
+ A.d('M-10 2 C0 7 12 7 18 3 C12 5 0 5 -10 2Z','#e4d8f4');A.d('M7 -5C5 -1 5 3 8 6',INK,.9);A.d('M14 3.4C16 4.4 17.6 4 18.4 3',INK,1);
+ A.s('M2 4 C0 9 -3 11 -5 10 C-4 7 -2 5 -1 4Z','#7a68b8');
+ A.l(`M16 2 C13 6 18 9 ${13+sin(c.t*4)} 13`,'#f0d9c8',1.3);A.l(`M19 1 C23 4 19 8 ${23+sin(c.t*4+1)} 11`,'#f0d9c8',1.3);
+ A.eye(12,-2.6,2.5,YEL,YEL,.6)}},
+/* 12 */crab:{glow:REDG,up:1,f:(c,A)=>{
+ for(const s of[-1,1])for(let i=0;i<2;i++){const k=sin(c.t*7+i*2+s)*1.2;A.l(`M${s*5} ${3+i*2} L${s*(12+i*1.5)} ${3+i*4+k} L${s*(13+i)} ${10+i*3}`,'#d94a6a',2.4)}
+ A.s('M-10 1 C-10 -10 10 -10 10 1 C10 9 -10 9 -10 1Z','#c24a78');A.d('M-6 -4C-3 -7 3 -7 6 -4C2 -5 -2 -5 -6 -4Z','#e0709a');A.d('M-3 4C-1 3 1 3 3 4',INK,.9);
+ A.eye(-3.4,-2,2.2,YEL,REDG);A.eye(3.4,-2,2.2,YEL,REDG);if(!c.arms?.length)A.dot(0,3,3,FOOD)}},
+/* 13 */needle:{glow:YEL,f:(c,A)=>{const o=c.st=='wind'||c.st=='dart'?.22:.03;
+ A.turn(-20,0,wag(c,c.st=='dart'?22:9)*.14,()=>A.s('M-19 0 C-23 -2 -26 -9 -31 -9 C-28 -3 -28 3 -31 9 C-26 9 -23 2 -19 0Z','#6a45d0'));
+ A.s('M-6 -5 C-2 -11 3 -11 5 -6Z','#6a45d0');A.s('M-8 4 L-11 8 L-3 5Z','#6a45d0');
+ A.s('M10 -5 L31 -.6 L10 1Z','#8a5ce8');
+ A.s('M-21 0 C-10 -6 4 -8 12 -6 C16 -3 16 3 11 6 C2 7 -10 4 -21 0Z','#7a4fdc');A.d('M-18 1 C-6 4 4 5 11 3 C4 7 -8 5 -18 1Z','#a99bf4');A.d('M6 -5C4 -2 4 2 6 5',INK,.9);
+ A.turn(10,2,o,()=>{A.s('M9 1.4 L28 1.6 L10 6Z','#6f48cc');A.teeth('M14 2.6L15 -.2L16 2.5ZM18 2.4L19 0L20 2.3ZM22 2.1L23 .2L24 2Z')});
+ A.teeth('M13 0L14 2.8L15 .1ZM17 -.1L18 2.4L19 0ZM21 -.2L22 2L23 -.1Z');
+ A.s('M2 3 C0 8 -3 9 -5 8 C-3 6 -2 4 -1 3Z','#6a45d0');A.eye(8,-2,3.4,YEL,YEL,.7)}},
+/* 14 */sucker:{glow:'#ffcf5c',f:(c,A)=>{const on=c.st=='latch',p=1+(on?.1:.04)*sin(c.t*(on?9:3)),w=sin(c.t*4)*2;
+ A.s(`M4 -11 C-6 -12 -12 -4 -14 2 C-16 6 -20 5 -20 ${1+w} C-23 ${5+w} -20 11 -13 11 C-6 11 4 13 9 8Z`,on?'#d6456a':'#c4478c');
+ A.d('M-12 2C-10 5 -9 7 -8 10M-7 -4C-5 0 -4 6 -3 10M-1 -9C1 -3 2 4 2 10','#8a2a63',1);A.d('M-14 5C-8 9 0 9 7 7C2 11 -8 11 -14 5Z','#e88ab4');
+ g.save();g.translate(6,0);g.scale(p,p);g.translate(-6,0);
+ A.s('M6 -11 C12 -11 15 -5 15 0 C15 6 12 11 6 11 C1 11 -1 5 -1 0 C-1 -6 1 -11 6 -11Z','#f08aa8');
+ if(SIL){g.shadowColor='#ffcf5c';g.shadowBlur=12;A.dot(7,0,6,'#ffcf5c');g.shadowBlur=0}else A.dot(7,0,7,'#ffd9c2');
+ A.dot(7,0,SIL?2:4.4,'#4a0a2a');g.strokeStyle=SIL?'#4a0a2a':'#d6557c';g.lineWidth=1.1;for(let i=0;i<8;i++){const a=i/8*T+c.t*.3;g.beginPath();g.moveTo(7+cos(a)*2,sin(a)*2);g.lineTo(7+cos(a)*6.6,sin(a)*6.6);g.stroke()}
+ if(!SIL){for(let i=0;i<8;i++){const a=i/8*T+c.t*.3+.39;A.dot(7+cos(a)*4.6,sin(a)*4.6,.9,'#fff')}c.eyep.push([...A.at(7,0),4*A.k])}g.restore()}},
+/* 15 */crawler:{glow:YEL,up:2,f:(c,A)=>{const hid=c.st=='hid',up=c.st=='grab'?1:c.st=='wind'?.7:0,walk=c.st=='pounce'||c.st=='wander'?sin(c.t*14)*1.4:0;
+ if(hid){A.l('M-17 8L-7 5L1 8L16 5',SIL?RIM:'#241a3a',2.6);A.l('M-7 6C-11 0 -13 1 -14 7','#c44a62',1.6);A.l('M7 6C11 0 13 1 14 7','#c44a62',1.6);A.eye(-2.6,3,1.6,YEL,YEL,-1);A.eye(3,3,1.6,YEL,YEL,1);return}
+ for(const s of[-1,1])for(let i=0;i<3;i++){const k=i%2?walk:-walk,x=s*(8+i*4),top=-5-up*3+i*2,fy=9-(i==2?up*16:0);A.l(`M${s*4} ${i*2-2} L${x} ${top} L${x+s*3+k} ${fy}`,i==1?'#a8385a':'#c94a66',2.6-i*.2);A.teeth(`M${x+s*3+k-1.2} ${fy}L${x+s*3+k-s*.6} ${fy+3.4}L${x+s*3+k+1.2} ${fy}Z`)}
+ A.s('M-10 -1 C-10 -11 10 -11 10 -1 C10 7 -10 7 -10 -1Z','#b8466e');A.d('M-6 -6C-3 -8 3 -8 6 -6C2 -6.6 -2 -6.6 -6 -6Z','#e07a92');A.d('M-7 0l1 0M6 1l1 0M0 -6l1 0','#7a2448',1.6);
+ A.eye(-3.2,-1.4,2,YEL,YEL,-1);A.eye(3.2,-1.4,2,YEL,YEL,1);A.teeth('M-4 3L-2.6 5.6L-1.4 3.2ZM1.4 3.2L2.6 5.6L4 3Z')}},
+/* 16 */widow:{glow:REDG,up:1,f:(c,A)=>{const shk=c.st=='wind'?sin(time*40)*.7:0,tuck=c.st=='drop'?1:0;g.translate(shk,0);
+ for(const s of[-1,1])for(let i=0;i<4;i++){const k=sin(c.t*3+i*1.7+s)*.5;A.l(`M${s*3} ${-1+i} L${s*(9+i*1.8-tuck*4)} ${-12+i*4.6-tuck*4+k} L${s*(15+i*.9-tuck*7)} ${-4+i*5.4-tuck*4+k}`,'#d8456a',2.2)}
+ A.s('M-7 -5 C-7 -16 7 -16 7 -5 C8 1 -8 1 -7 -5Z','#b73a72');A.s('M-6 1 C-7 -6 7 -6 6 1 C7 9 -7 9 -6 1Z','#c4447a');
+ A.d('M-3 -12L0 -9L3 -12L0 -6Z','#ff5d6e');
+ A.eye(-2.9,.6,2.8,REDG,REDG);A.eye(2.9,.6,2.8,REDG,REDG);for(const[u,v]of[[-4.8,-2.8],[4.8,-2.8],[-1.2,-3.2],[1.2,-3.2]]){A.dot(u,v,1,REDG);if(!SIL)c.eyep.push([...A.at(u,v),.9*A.k])}
+ A.teeth('M-3.6 5L-2.2 9.4L-1 5.4ZM1 5.4L2.2 9.4L3.6 5Z')}},
+/* 17 */hollow:{glow:'#dff4ff',up:1,f:(c,A)=>{const wind=c.st=='wind',sp=wind?1.7:1;
+ for(let i=-3;i<=3;i++){const w=sin(c.t*3+i*1.3)*2,x=i*2.4,end=i*5.2*sp;A.l(`M${x} 2 C${x*1.4-w} 9 ${end*.8+w*1.6} ${12+abs(i)} ${end+w} ${(wind?15:20)-abs(i)*1.4} q${i<0?-3:3} ${2+w*.4} ${i<0?-5:5} 0`,i%2?'#4a78d8':'#5c8ce8',2)}
+ A.s('M-10 2 C-12 -8 -7 -15 0 -15 C7 -15 12 -8 10 2 C7 5 -7 5 -10 2Z','#5a7ce6');A.d('M-7 -8C-5 -13 1 -13.6 4 -12C-1 -11 -5 -9 -7 -8Z','#8fb0ff');A.d('M-6 2.6C-3 1.4 3 1.4 6 2.6M-8 0C-4 -1.6 4 -1.6 8 0','#8fa6f4',.7);
+ for(const s of[-1,1]){if(!SIL)c.eyep.push([...A.at(s*4,-4.6),2.4*A.k]);const d=s<0?'M-6.8 -6.8L-1.4 -4.4C-2 -1.8 -6.4 -2.4 -6.8 -6.8Z':'M6.8 -6.8L1.4 -4.4C2 -1.8 6.4 -2.4 6.8 -6.8Z',p=P2(d);if(SIL){g.shadowColor='#dff4ff';g.shadowBlur=12}g.fillStyle='#fff';g.fill(p);g.shadowBlur=0;if(!SIL){g.strokeStyle=INK;g.lineWidth=1.1;g.stroke(p);A.dot(s*3.4,-4,1,INK)}}
+ A.d('M-2 -.6C-.6 -1.8 .6 -1.8 2 -.6',INK,.9)}},
+/* 18 */serpent:{glow:YEL,f:(c,A)=>{const open=c.st=='wind'?.34:c.st=='lunge'?.26:.04+.03*sin(time*3);
+ A.s('M-8 -7 C-6 -15 3 -17 8 -13 C4 -11 3 -9 4 -7Z','#7d35c0');
+ A.s('M-11 0 C-9 -9 4 -11 14 -8 C20 -6 24 -3 24 0 L4 2 C0 8 -10 8 -11 0Z','#9b45d8');
+ A.s('M0 0 L22 -1 C18 5 12 8 4 8Z','#4a0d35',.6);
+ A.turn(-2,2,open,()=>{A.s('M-9 3 C-2 7 8 6 20 4 C16 12 4 14 -4 11Z','#8434c4');A.teeth('M2 6.2L3.6 2.6L5.4 6ZM8 5.6L9.6 2L11.2 5.2ZM14 4.8L15.4 1.8L17 4.4Z',SIL&&'#d9c27a')});
+ A.teeth('M4 -.4L5.6 4L7.4 -.6ZM9 -.7L10.6 3.4L12.2 -.9ZM14 -1L15.6 3L17 -1.2ZM19 -1.3L20.4 2.6L22.2 -1Z',SIL&&'#d9c27a');
+ A.d('M-6 -5C0 -8 8 -8 16 -5','#c07af0',1.6);A.d('M20 -4l1 0',INK,1.4);
+ A.eye(9,-4.4,2.4,'#fff3c4',YEL,1);A.eye(2.4,-4.6,1.8,'#fff3c4',YEL,.8);A.eye(-3,-3.4,1.3,'#fff3c4',YEL)}}};
+/* the angler shape does for both: the Lantern Jaw is the big one with the coral lips */
+function anglerFish(c,A,big){const open=c.st=='wind'?.3:c.st=='hunt'||c.st=='lunge'?.2+(c.snap>0?abs(sin(c.t*11))*.2:0):.04,body=big?'#7d3fc4':'#8a3ccc',fin=big?'#a24ad0':'#9a44d6',glow=SIL&&'#ffd86b',
+ lx=big?22:17,ly=big?-12:-9,pulse=c.st=='wind'?.6+.6*sin(time*22):1;
+ A.turn(-12,0,wag(c,artBusy(c)?9:4)*.16,()=>{A.s('M-11 0 C-15 -2 -20 -10 -24 -8 C-22 -3 -22 3 -24 8 C-20 10 -15 2 -11 0Z',fin);A.d('M-15 -1L-21 -5M-15 0L-22 0M-15 1L-21 5','#5c2688',.8)});
+ A.s('M-8 -8 C-8 -15 0 -17 4 -11Z',fin);
+ A.l(`M3 -9 C6 -18 ${lx-6} -19 ${lx} ${ly}`,big?'#e8766a':'#d86a80',1.5);
+ A.s('M-13 0 C-11 -10 0 -13 9 -10 C13 -9 15 -6 16 -3 L4 3 L10 11 C2 13 -9 9 -13 0Z',body);
+ A.d('M-8 -5l1 0M-5 2l1 0M-10 1l1 0','#c79bff',2);
+ A.s('M1 -4 C7 -9 14 -8 17 -4 L16 6 C13 11 7 11 3 9Z','#4a0a30',0);
+ A.s('M0 -3 C4 -10 14 -9 18 -4 L16.4 -2.6 C12 -6.6 6 -6 3 -1Z',big?'#f08a6a':'#e0709a');
+ A.teeth('M3.6 -3L5 3L7 -5ZM7.4 -5.4L9 2L11 -5.8ZM11.4 -5.8L12.8 .6L14.4 -5ZM14.6 -4.8L15.6 -1L17 -3.4Z',glow);
+ A.turn(1,2,open,()=>{A.s('M0 -2 C1 8 7 13 14 10 C17 9 18 6 18 4 C15 8 9 10 5 7 C3 5 2 2 1 -1Z',big?'#f08a6a':'#e0709a');A.teeth('M4 6.4L5.4 1L7.4 7.8ZM8 8L9.8 2.4L11.6 8.4ZM12 8.3L13.8 3.4L15.4 7ZM15.6 6.6L17 3L17.8 4.8Z',glow)});
+ A.s('M-4 3 C-9 4 -11 10 -7 11 C-3 11 0 7 -1 3Z',fin);
+ A.eye(-1,-6,big?3.4:2.8,big?'#ff5aa8':'#e85ae0',YEL);
+ A.lure(lx,ly,big?3.4:2.8,'#ffd966',pulse)}
+
+/* the parts that lie outside the body: threads, tails, long arms, warnings */
+function sheetDraw(c){const S_=SHEET[c.k],R=c.R,shade=col=>SIL?SILC:c.hit>0?'#fff':col,line=(pts,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();pts.forEach((q,i)=>g[i?'lineTo':'moveTo'](...q));g.stroke()};
+ if(c.k=='widow'){if(c.ay!=null)line([[c.x,c.ay],[c.x,c.y-R]],SIL?RIM:'rgba(225,230,255,.55)',2.5);if(c.st=='wind')line([[c.x,c.y+R],[c.x,c.y+R+300]],'rgba(255,59,92,.3)',R*1.3)}
+ if(c.k=='needle'&&c.st=='wind')aimLine(c,R*3,R*19,2.5);
+ if(c.k=='ram'&&c.st=='wind')aimLine(c,R,330,R*1.4);
+ if(c.k=='serpent'){if(c.st=='wind')aimLine(c,R*2,R*7,R*.9);const p=c.tail||[],n=p.length;
+  /* one long tapering body behind the head */
+  for(const[pad,col]of[[3,SIL?RIM:INK],[0,'#8e3fce']])for(let i=n-1;i>0;i--){const w=R*1.5*(1-i/n*.86),j=i-1,q=j?p[j]:[c.x-cos(c.a)*R*.6,c.y-sin(c.a)*R*.6];line([p[i],q],pad?col:shade(col),w+pad*2)}
+  if(!SIL)for(let i=2;i<n-1;i+=2)dot(p[i][0],p[i][1]+R*.2*(1-i/n),R*.16*(1-i/n*.8),'#c99af0')}
+ if(c.k=='crab')for(const m of c.arms||[]){const pts=[[c.x,c.y],...m.p],s=c.sc||1;if(!m.p[4])continue;const col=shade(m.k>0?'#fff':'#d63f66');line(pts,SIL?RIM:INK,11*s+5);line(pts,col,11*s);for(const q of[1,3])dot(q<m.p.length?m.p[q][0]:c.x,m.p[q]?.[1]??c.y,7*s,col);
+  const[X,Y]=m.p[4],ang=Math.atan2(Y-m.p[3][1],X-m.p[3][0]),o=.28+.22*abs(sin(c.t*3));g.save();g.translate(X,Y);g.rotate(ang);g.scale(s,s);for(const k of[-1,1]){g.save();g.rotate(k*o);const h=P2('M-4 0 C2 -16 26 -14 30 -1 C20 -6 10 -4 6 0Z');g.scale(1,-k);g.fillStyle=col;g.fill(h);g.strokeStyle=SIL?RIM:INK;g.lineWidth=2.8;g.stroke(h);g.restore()}dot(0,0,10,col);g.restore()}
+ if(c.k=='hollow'){if(c.st=='wind'){const k=1-max(0,c.tm)/.8;for(let i=0;i<14;i++){const a=i/14*T+time;dot(c.x+cos(a)*(190-k*60),c.y+sin(a)*(190-k*60),3,'rgba(125,249,255,.7)')}}
+  if(c.st=='grab'){const dx=P.x-c.x,dy=P.y-c.y;if(hypot(dx,dy)<260)for(const s of[-1,0,1]){const pts=[[c.x+s*R*.5,c.y+R*.3],[c.x+dx*.5+s*28+sin(time*9+s)*9,c.y+dy*.5+22],[c.x+dx+s*7,c.y+dy]];line(pts,SIL?RIM:INK,8);line(pts,shade('#6f9cf0'),4)}}}
+ sheetArt(c,S_.f,S_.up);
+ if(c.k=='ram'){if(c.berry&&!SIL){const f=cos(c.a)<0?-1:1,cs=cos(c.a),sn=sin(c.a),U=.15*R,V=-.64*R*f,ax=c.x+U*cs-V*sn,ay=c.y+U*sn+V*cs;dangle(c,ax,ay,R);qnBerry(c.bx,c.by,R*.36,ax,ay)}
+  if(c.st=='daze')for(let i=0;i<4;i++)dot(c.x+cos(time*5+i*1.57)*R*.8,c.y-R-6+sin(time*5+i*1.57)*7,4,FOOD)}
+ if(c.st=='wind'&&['needle','crawler','widow','hollow','serpent'].includes(c.k))bang(c)}
+for(const k in SHEET){BEAST[k].look=sheetDraw;BEAST[k].glow=SHEET[k].glow}
+GLOOMEYE.splice(0,GLOOMEYE.length,YEL);
+/* after the dark has fallen: the shape of each, fading in as it leaves your light, and whatever shines */
+function sheetNight(nd){const lights=[[P.x,P.y,108+45*addons('eye')],...armBulbs().map(q=>[q[0],q[1],230])];if(S.lamp)lights.push([...lampPos(),290]);
+ g.save();g.translate(W/2,H/2);g.scale(Z,Z);g.translate(-cam.x,-cam.y);
+ for(const c of crit){if(!SHEET[c.k]||c.gone||c.hide||dist(c.x,c.y,P.x,P.y)>620)continue;let dk_=1;for(const[x,y,r]of lights)dk_=min(dk_,clamp((dist(c.x,c.y,x,y)-r*.55)/(r*.45),0,1));if(inside())dk_=1;
+  const a=nd*dk_;if(a<.05)continue;g.globalAlpha=a;SIL=1;try{sheetDraw(c)}finally{SIL=0}}
+ g.restore();g.globalAlpha=1}
+
 /* ----- creature pedia: every creature and plant, drawn by the game's own art at one shared scale ----- */
 const PEDIA_PRED=[['Predators: reef, level 1',['pack','wolf','redeye','gloom','lantern','urchin']],['Predators: open water',['angler','piranha','sword','zapper','ram','crab']],['Predators: from the design sheet',['needle','sucker','crawler','widow','hollow','serpent']]];
 const sizeWord=R=>R<=12?'Small':R<=22?'Medium':R<=40?'Large':'Huge';
 function pediaList(){const used=new Set(PEDIA_PRED.flatMap(q=>q[1])),skip=['queen','mhead','mheart'];
- const beast=k=>{const B=BEAST[k];return{n:B.n,sub:`${sizeWord(B.R)} · size ${round(B.R)}`,draw:()=>pediaBeast(k),reach:B.R*16+260}};
+ const beast=k=>{const B=BEAST[k];return{n:B.n,sub:`${sizeWord(B.R)} · size ${round(B.R)}`,draw:()=>pediaBeast(k),night:SHEET[k]&&(()=>{SIL=1;try{pediaBeast(k)}finally{SIL=0}}),reach:B.R*16+260}};
  const rest=Object.keys(BEAST).filter(k=>!used.has(k)&&!skip.includes(k)).sort((a,b)=>BEAST[a].R-BEAST[b].R),bites=k=>BEAST[k].bite>0||BEAST[k].sting>0||['phantom','lurefish'].includes(k);
  /* far from home, or a flytrap is swapped for a bush; a vine hangs down, everything else stands up */
  const flora=(n,type)=>({n,sub:'Plant',reach:1100,floor:type!='vine',draw:()=>{const o=makeFlora(900001,{type,x:3000,y:2000,len:200,id:900001});g.translate(-3000,type=='vine'?-2100:-2000);floraDraw(0,0,-1e9,1e9,[o])}});
@@ -7239,10 +7419,10 @@ function pediaArt(it){const sc=1.2,side=Math.min(1400,Math.ceil(it.reach*sc)),cv
  /* one scale for all, so sizes compare; only the very big are shrunk to fit */
  out.style.width=out.width/sc*.75+'px';out.style.maxWidth='100%';out.style.maxHeight='260px';out.style.objectFit='contain';return out}
 function pediaOpen(el){const p=document.createElement('div');p.id='pedia';const L=pediaList(),todo=[];
- p.innerHTML=`<style>#pedia{position:absolute;inset:0;z-index:5;background:#07263a;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:env(safe-area-inset-top,0px) 10px calc(env(safe-area-inset-bottom,0px) + 30px)}#pedia .top{position:sticky;top:0;background:#07263a;padding:8px 0;display:flex;gap:10px;align-items:center;z-index:1}#pedia h3{margin:18px 0 8px;font-size:15px;color:#8ff0cf}#pedia .gr{display:flex;flex-wrap:wrap;gap:8px}#pedia .cd{flex:1 1 calc(50% - 8px);min-width:150px;box-sizing:border-box;background:#1d6f8c;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;text-align:center}#pedia .cd.wide{flex-basis:100%}#pedia .cd small{opacity:.8}</style>
+ p.innerHTML=`<style>#pedia{position:absolute;inset:0;z-index:5;background:#07263a;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:env(safe-area-inset-top,0px) 10px calc(env(safe-area-inset-bottom,0px) + 30px)}#pedia .top{position:sticky;top:0;background:#07263a;padding:8px 0;display:flex;gap:10px;align-items:center;z-index:1}#pedia h3{margin:18px 0 8px;font-size:15px;color:#8ff0cf}#pedia .gr{display:flex;flex-wrap:wrap;gap:8px}#pedia .cd{flex:1 1 calc(50% - 8px);min-width:150px;box-sizing:border-box;background:#1d6f8c;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;text-align:center}#pedia .cd.wide{flex-basis:100%}#pedia .cd small{opacity:.8}#pedia .nt{background:#02040f;border-radius:10px;align-self:stretch;display:flex;justify-content:center;padding:6px}</style>
  <div class="top"><button data-e="pclose">Back to the map</button><span>For scale, your body is size ${round(rad())}.</span></div>`+L.map(([t,items])=>`<h3>${t} (${items.length})</h3><div class="gr">${items.map(it=>{todo.push(it);return`<div class="cd"><span></span><b>${it.n}</b><small>${it.sub}</small></div>`}).join('')}</div>`).join('');
  el.appendChild(p);const cards=[...p.querySelectorAll('.cd')];let i=0;
- const next=()=>{if(!p.isConnected||i>=todo.length)return;const n=cards[i];try{const a=pediaArt(todo[i]);if(a){if(parseFloat(a.style.width)>innerWidth/2-34)n.classList.add('wide');n.firstChild.appendChild(a)}}catch(e){console.warn('pedia',todo[i].n,e)}i++;setTimeout(next,0)};next()}
+ const next=()=>{if(!p.isConnected||i>=todo.length)return;const n=cards[i];try{const a=pediaArt(todo[i]);if(a){if(parseFloat(a.style.width)>innerWidth/2-34)n.classList.add('wide');n.firstChild.appendChild(a)}if(todo[i].night){const b=pediaArt({...todo[i],draw:todo[i].night});if(b){const w=document.createElement('div');w.className='nt';w.appendChild(b);n.firstChild.after(w)}}}catch(e){console.warn('pedia',todo[i].n,e)}i++;setTimeout(next,0)};next()}
 
 /* ----- the editor ----- */
 let ED=null;
