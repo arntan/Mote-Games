@@ -2614,7 +2614,7 @@ function leaveTick(c,dt){c.st='wander';c.off=0;c.burst=false;c.mad=0;
  if(c.den){if(dist(c.x,c.y,c.den.x,c.den.y)<c.R+24||time-c.dawn>9||c.stuck>1){if(far){c.gone=true;return}if(dist(c.x,c.y,c.den.x,c.den.y)>c.R+90)c.den={x:c.x,y:c.y};c.sink=1}}
  else if(far)c.gone=true;else if(time-c.dawn>7||c.stuck>1){c.den={x:c.x,y:c.y};c.sink=1}}
 /* the night hunters: quicker, keener, hit harder and come again sooner */
-const NIGHTFISH={speed:1.25,bite:1.4,again:.7,sight:700,raid:54},atNight=c=>!!(c.night||c.nocturnal&&isNight());
+const NIGHTFISH={speed:1.25,bite:1.4,again:.7,sight:700,raid:54},atNight=c=>!!(c.night||(c.nocturnal||BEAST[c.k].fresh)&&isNight());
 function tryBite(c){const hit=biteNow(c);if(hit&&atNight(c))c.cd*=NIGHTFISH.again;return hit}
 function biteNow(c){const dmg=c.dmg*(atNight(c)?NIGHTFISH.bite:1);if(dead){if(!corpse||c.cd>0||dist(c.x,c.y,corpse.x,corpse.y)>c.R*.75+4+asBody(rad))return false;c.cd=1.1;corpseKick(Math.sign(corpse.x-c.x)*90,(corpse.y-c.y)*1.5);return true}if(P.ride||P.tube||c.dawn||c.fed>time||c.cd>0||dead||inside()&&!raided(c.x,c.y))return false;const big=BEAST[c.k].big,reach=c.R*.75+4,R=sackR();
  if(R){const q=sackPos();if(dist(c.x,c.y,q.x,q.y)<R+reach){c.cd=1.4;hitPouch(c,q);/* it keeps hold and tries to swim off with it */if(!MUTE&&!BEAST[c.k].floor&&!BEAST[c.k].root&&pouchWt()>0)c.latch=time+3;return true}
@@ -2644,6 +2644,17 @@ const onBed=c=>{c.y=floorY(c.x)-c.R*.7},pace=c=>sin(c.t*.25+c.R*7)>0?0:Math.PI,c
 const sting=(c,d,r)=>{if(c.cd<=0&&!sheltered()&&!dead&&dist(c.x,c.y,P.x,P.y)<r){c.cd=1.4;poisonHurt(d,c.x,c.y);return true}return false};
 const push=(c,f)=>{const a=atan2(P.y-c.y,P.x-c.x);shoveMe(a,f)};
 const home_=c=>{if(c.hx==null){c.hx=c.x;c.hy=c.y}};
+const bang=c=>{const y=c.y-c.R-34;dot(c.x,y,11,'#fff');g.fillStyle=RED;g.font='800 17px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('!',c.x,y+1)};
+/* grabs and bites that hold on are felt on each phone by its own creature, so they work for every player */
+const hurtOff=c=>c.h0!=null&&c.hp<c.h0-c.m*.2;
+function predTouch(c,dt){if(dead||c.dawn||c.gone)return;const k=c.k;if(k!='sucker'&&k!='crawler'&&k!='hollow')return;
+ const loose=sheltered()||inside()||hurtOff(c)||P.dash>0;
+ if(k=='crawler'){if(c.st=='grab'&&!loose&&time>(c.loose||0)&&dist(c.x,c.y,P.x,P.y)<c.R+rad()+50){if(!(P.held>0)){P.held=max(.1,c.tm);P.holder={x:c.x,y:c.y-c.R,h:0,pred:c}}else if(P.holder.pred==c){P.holder.x=c.x;P.holder.y=c.y-c.R}}
+   else if(P.holder?.pred==c&&P.held>0){P.held=0;c.loose=time+3}return}
+ if(k=='sucker'){if(c.st!='latch'||dist(c.x,c.y,P.x,P.y)>c.R+rad()+45)return;if(loose){c.loose=time+2;return}if(time<(c.loose||0))return;if((c.sip=(c.sip??.6)-dt)<=0){c.sip=.9;hurtMe(c.dmg*(atNight(c)?1.4:1),c.x,c.y,1,0);pop(c.x,c.y,4,RED,60)}return}
+ if(c.st!='grab')return;if(loose){c.loose=time+2;return}const d=dist(c.x,c.y,P.x,P.y);if(time<(c.loose||0)||d>260)return;
+ const f=min(1,.9*dt),x=P.x+(c.x-P.x)*f,y=P.y+(c.y+c.R-P.y)*f+30*dt;if(!earth(x,y)){P.x=x;P.y=y}
+ if(d<c.R+edgeAt(c.x,c.y)+30&&(c.sip=(c.sip??.3)-dt)<=0){c.sip=1;hurtMe(c.dmg*(atNight(c)?1.4:1),c.x,c.y,0,0)}}
 const W_=(n,b,hp,R,v,o,look,ai)=>({n,b:b.split(' '),hp,R,v,bite:0,max:2,...o,look,ai});
 const WILD={
 /* shore */
@@ -2798,9 +2809,21 @@ mimic:W_('Mimic rock','vents reef sand',150,18,0,{floor:1,root:1,shell:10,bite:1
  (c,L)=>{const o=c.open||0;L.b([[0,0,L.R],[-L.R*.7,5,L.R*.7],[L.R*.7,6,L.R*.6]],'#6c6f7a');L.d(-5,-6,4,'#8d909c');if(o>0){L.t([[-L.R,0],[0,-L.R*.2-o*16],[L.R,0],[0,o*10]],'#5c0a2e');for(let i=-2;i<=2;i++)L.t([[i*7-3,-4],[i*7,6],[i*7+3,-4]],'#fff');for(const k of[-1,1])L.d(k*7,-L.R*.8,4,'#ffba08')}},
  (c,K)=>{onBed(c);c.open=max(0,(c.open||0)-K.dt*1.2);if(!K.safe&&K.dP<c.R+edgeAt(c.x,c.y)+14&&c.cd<=0){c.cd=2.6;c.open=1;hurtMe(c.dmg,c.x,c.y)}c.st=c.open>0?'hunt':'wait'}),
 /* abyss */
-serpent:W_('Leviathan','abyss',1100,34,85,{bite:20,max:1,big:1,w:.3},
- (c,L)=>{const p=c.tail||[];for(let i=p.length-1;i>0;i--){const r=L.R*(1-i/p.length*.75);L.w(p[i][0]-c.x,p[i][1]-c.y,r+2,INK);L.w(p[i][0]-c.x,p[i][1]-c.y,r,i%2?'#2b2d5c':'#3c3f7a')}L.b([[0,0,L.R]],'#4a4e8c');L.t([[L.R*.3,-L.R*.8],[-L.R*.6,-L.R*1.9],[-L.R*.5,-L.R*.6]],'#9d4edd');L.d(L.R*.5,-L.R*.4,7,'#ffba08');L.d(L.R*.6,-L.R*.4,3,INK),L.m(L.R*.52,-L.R*.4,5.5)},
- (c,K)=>{const t=!K.safe&&K.dP<520&&!(c.fed>time);c.st=t?'hunt':'wander';if(t){K.turn(K.to(P.x,P.y)+(K.dP>170?.9:0),1.3);K.go(c.v*1.3);K.bite()}else{c.a+=sin(c.t*.2)*K.dt*.5;K.go(c.v*.7)}c.tail=c.tail||[];if(!c.tail.length||dist(c.x,c.y,...c.tail[0])>24){c.tail.unshift([c.x,c.y]);if(c.tail.length>18)c.tail.pop()}}),
+serpent:W_('Leviathan','abyss',1100,54,85,{bite:20,max:1,big:1,w:.3,fresh:1,glow:'#ffba08'},
+ (c,L)=>{const R=L.R,p=c.tail||[],open=c.st=='wind'?1:c.st=='lunge'?.85:.3+.08*sin(time*3);
+  if(c.st=='wind')L.l([[R*2,0],[R*7,0]],'rgba(255,59,92,.3)',R*.9);
+  for(let i=p.length-1;i>0;i--){const r=R*(1-i/p.length*.78),X=p[i][0]-c.x,Y=p[i][1]-c.y;if(i%3==1){L.wl([[X-r*.5,Y-r*.7],[X,Y-r*1.75],[X+r*.5,Y-r*.7]],INK,7);L.wl([[X,Y-r*.8],[X,Y-r*1.6]],'#9d4edd',5)}L.w(X,Y,r+2.5,INK);L.w(X,Y,r,i%2?'#2b2d5c':'#3c3f7a');L.w(X,Y+r*.35,r*.45,'#8a6fc0')}
+  L.b([[-R*.15,0,R],[R*.55,-R*.3,R*.6]],'#4a4e8c');
+  L.t([[R*.1,0],[R*1.95,-R*(.25+open*.7)],[R*1.7,-R*.1]],'#4a4e8c');L.t([[R*.1,R*.2],[R*1.75,R*(.3+open*.75)],[R*.7,R*.85]],'#3c3f7a');L.t([[R*.15,0],[R*1.75,-R*(.2+open*.55)],[R*1.6,R*(.25+open*.6)]],'#4a0d24');
+  for(let i=0;i<6;i++){const u=R*(.5+i*.21),k=(u-R*.1)/(R*1.85);L.t([[u,-R*(.25+open*.7)*k],[u+R*.08,-R*(.25+open*.7)*k+R*.24],[u+R*.17,-R*(.25+open*.7)*k]],'#fff');L.t([[u,R*(.25+open*.65)*k+R*.1],[u+R*.08,R*(.25+open*.65)*k-R*.13],[u+R*.17,R*(.25+open*.65)*k+R*.1]],'#fff')}
+  for(const[u,v,r]of[[.45,-.55,.17],[.02,-.62,.13],[-.36,-.55,.1]]){L.d(R*u,R*v,R*r+2,INK);L.d(R*u,R*v,R*r,'#ffba08');L.d(R*u+R*r*.3,R*v,R*r*.4,INK);L.m(R*u,R*v,R*r)}if(c.st=='wind')bang(c)},
+ (c,K)=>{const{dt,dP,safe,to,turn,go}=K,t=!safe&&dP<560&&!(c.fed>time);
+  if(c.st=='wind'){turn(to(P.x,P.y),2.2);go(-25);if(safe)c.st='wander';else if(c.tm<=0){c.st='lunge';c.tm=1;shake=max(shake,.2);note(45,.6,.18,'square',30)}}
+  else if(c.st=='lunge'){turn(to(P.x,P.y),.6);go(340);if(K.bite()||c.tm<=0||safe){c.st='retreat';c.tm=2.5}}
+  else if(c.st=='retreat'){turn(to(P.x,P.y)+Math.PI,1.3);go(c.v*1.1);if(c.tm<=0){c.st='wander';c.cd=4}}
+  else if(t){c.st='hunt';turn(to(P.x,P.y)+(dP>170?.9:0),1.3);go(c.v*1.3);K.bite();if(dP>150&&dP<420&&c.cd<=0&&abs(norm(to(P.x,P.y)-c.a))<.7){c.st='wind';c.tm=.9;note(65,.8,.16,'sawtooth',40)}}
+  else{c.st='wander';c.a+=sin(c.t*.2)*dt*.5;go(c.v*.7)}
+  c.tail=c.tail||[];if(!c.tail.length||dist(c.x,c.y,...c.tail[0])>26){c.tail.unshift([c.x,c.y]);if(c.tail.length>22)c.tail.pop()}}),
 phantom:W_('Phantom jelly','abyss',60,18,40,{max:2},
  (c,L)=>{const o=c.fade??1;if(o<.1){L.d(0,0,3,'rgba(200,180,255,.5)');return}L.d(0,0,L.R*o,`rgba(190,160,255,${.55*o})`);for(let i=-2;i<=2;i++)L.l([[i*6,L.R*.5],[i*7+sin(time*3+i)*5,L.R*2.4]],`rgba(220,200,255,${.6*o})`,2.5);L.d(0,-3,5,'#fff'),L.m(0,-3,4)},
  (c,K)=>{const s=sin(c.t*.8+c.R);c.fade=clamp(s*2+.6,0,1);c.hide=c.fade<.3;c.st=c.hide?'wait':'wander';if(c.hide&&!c.moved){c.moved=1;const a=random()*T;if(!K.safe&&K.dP<300){c.x=P.x+cos(a)*90;c.y=clamp(P.y+sin(a)*90,30,floorY(c.x)-30)}}if(!c.hide){c.moved=0;sting(c,8,c.R+edgeAt(c.x,c.y));c.y+=sin(c.t*2)*18*K.dt}}),
@@ -2809,7 +2832,73 @@ reaver:W_('Reaver squid','abyss deep',210,24,120,{bite:9,max:1,big:1},
  (c,K)=>{c.grip=(c.grip||0)-K.dt;if(c.grip>0){c.st='hunt';c.a=K.to(P.x,P.y)+Math.PI;K.go(70);P.x+=(c.x-cos(c.a)*(c.R+rad())-P.x)*min(1,5*K.dt);P.y+=(c.y-sin(c.a)*(c.R+rad())-P.y)*min(1,5*K.dt);if(c.cd<=0){c.cd=.7;hurtMe(c.dmg*.4,c.x,c.y)}if(c.hit>0||P.dash>0||sheltered()){c.grip=0;c.tm=5;float(P.x,P.y-30,'Broke free','#fff')}else if(c.grip<.05)c.tm=5}else if(!K.safe&&K.dP<330&&c.tm<=0){c.st='stalk';K.turn(K.to(P.x,P.y),2.5);K.go(c.v);if(K.dP<c.R+edgeAt(c.x,c.y)+22){c.grip=2.5;float(P.x,P.y-30,'Grabbed! Hit it',RED)}}else{c.st='wander';K.wander(c.v*.4)}}),
 maw:W_('Lure maw','abyss vents',180,22,20,{bite:15,max:1,big:1},
  (c,L)=>{const q=c.st=='hunt';L.l([[0,-L.R*.6],[L.R*.8,-L.R*2.2],[L.R*2,-L.R*1.2]],INK,3);L.d(L.R*2,-L.R*1.2,8,'rgba(255,214,90,.45)');L.d(L.R*2,-L.R*1.2,4,'#ffd65a');L.b([[0,0,L.R]],q?'#3a2a4d':'#171226');if(q){L.t([[0,0],[L.R*1.5,-L.R*.8],[L.R*1.5,L.R*.8]],'#5c0a2e');for(let i=0;i<4;i++){L.t([[L.R*(.6+i*.25),-L.R*(.35+i*.11)],[L.R*(.7+i*.25),0],[L.R*(.85+i*.25),-L.R*(.4+i*.11)]],'#fff')}}L.d(L.R*.1,-L.R*.5,4,'#fff'),L.m(L.R*.1,-L.R*.5,3.8)},
- (c,K)=>{const f=cos(c.a)<0?-1:1,lx=c.x+f*c.R*2,ly=c.y-c.R*1.2;if(c.st=='hunt'){K.turn(K.to(P.x,P.y),6);K.go(330);if(K.bite()||c.tm<=0){c.st='retreat';c.tm=4}}else if(!K.safe&&c.tm<=0&&dist(P.x,P.y,lx,ly)<edgeAt(lx,ly)+45){c.st='hunt';c.tm=.6;c.a=K.to(P.x,P.y);note(60,.3,.12,'square',200)}else{c.st='wait';c.a=P.x>c.x?0:Math.PI;K.go(c.v*(K.dP>160?1:0))}})
+ (c,K)=>{const f=cos(c.a)<0?-1:1,lx=c.x+f*c.R*2,ly=c.y-c.R*1.2;if(c.st=='hunt'){K.turn(K.to(P.x,P.y),6);K.go(330);if(K.bite()||c.tm<=0){c.st='retreat';c.tm=4}}else if(!K.safe&&c.tm<=0&&dist(P.x,P.y,lx,ly)<edgeAt(lx,ly)+45){c.st='hunt';c.tm=.6;c.a=K.to(P.x,P.y);note(60,.3,.12,'square',200)}else{c.st='wait';c.a=P.x>c.x?0:Math.PI;K.go(c.v*(K.dP>160?1:0))}}),
+/* ---------- predators from the design sheet: fresh:1 = bolder after dark, glow = what still shows at night ---------- */
+needle:W_('Needleface','reef kelp sand',30,9,95,{bite:7,max:2,w:.6,fresh:1,glow:'#ffd23f'},
+ (c,L)=>{const R=L.R,w=sin(c.t*(c.st=='dart'?22:9))*R*.35;if(c.st=='wind')L.l([[R*3,0],[R*19,0]],'rgba(255,59,92,.4)',2.5);
+  L.t([[-R*2,0],[-R*3.3,-R+w],[-R*2.8,w],[-R*3.3,R+w]],'#5b3fc4');L.b([[0,0,R],[-R*.9,0,R*.82],[-R*1.7,w*.4,R*.55]],'#7a58e0');
+  const o=c.st=='wind'||c.st=='dart'?.7:.3;L.t([[R*.4,-R*.6],[R*3.4,-R*(.15+o*.5)],[R*.7,0]],'#7a58e0');L.t([[R*.4,R*.6],[R*3,R*(.25+o*.6)],[R*.6,R*.1]],'#6a48d0');
+  for(let i=0;i<5;i++){const u=R*(1+i*.42);L.l([[u,-R*(.12+o*.25)],[u+2,R*.25]],'#fff',1.8)}
+  L.d(R*.25,-R*.35,R*.45,'#ffd23f');L.d(R*.35,-R*.35,R*.18,INK);L.m(R*.25,-R*.35,R*.34);if(c.st=='wind')bang(c)},
+ (c,K)=>{const{dt,dP,safe,to,turn,go}=K;
+  if(c.st=='wind'){turn(to(P.x,P.y),7);go(-30);if(safe)c.st='wander';else if(c.tm<=0){c.st='dart';c.tm=.55;c.a=to(P.x,P.y);note(520,.08,.05,'sawtooth',900)}return}
+  if(c.st=='dart'){go(430);if(K.bite()||c.tm<=0||safe){c.st='retreat';c.tm=2.4}return}
+  if(c.st=='retreat'){turn(to(P.x,P.y)+Math.PI,7);go(c.v*1.7);if(c.tm<=0)c.st='wander';return}
+  if(!safe&&dP<360&&!(c.fed>time)){c.st='stalk';turn(to(P.x,P.y),3.5);go(c.v*(dP>190?1:.1));if(dP<230&&abs(norm(to(P.x,P.y)-c.a))<.4&&c.cd<=0){c.st='wind';c.tm=.5}}else{c.st='wander';K.wander(c.v*.4)}}),
+sucker:W_('Bloodsucker','kelp deep vents',34,11,58,{bite:3,max:2,w:.55,fresh:1,glow:'#ffb347'},
+ (c,L)=>{const R=L.R,on=c.st=='latch',p=1+(on?.14:.05)*sin(c.t*(on?9:3));
+  L.b([[-R*1.7,sin(c.t*4)*R*.35,R*.45],[-R*1.1,sin(c.t*4+1)*R*.25,R*.7],[-R*.4,0,R*.95],[R*.3,0,R*p]],on?'#c2384f':'#9a3f6b');
+  for(const u of[-1.2,-.6,0])L.l([[R*u,-R*.55],[R*(u-.12),R*.55]],'rgba(40,0,30,.45)',2);
+  L.d(R*.95,0,R*.68*p,INK);L.d(R*.95,0,R*.55*p,'#ff8fa3');L.d(R*.95,0,R*.28,'#3a0618');for(let i=0;i<8;i++){const a=i/8*T;L.d(R*.95+cos(a)*R*.4,sin(a)*R*.4,1.8,'#fff')}L.m(R*.95,0,R*.3)},
+ (c,K)=>{const{dt,dP,safe,to,turn,go}=K;
+  if(c.st=='latch'){if(safe||hurtOff(c)||P.dash>0||dead){c.st='retreat';c.tm=4;c.kx=-cos(c.on)*-260;c.ky=sin(c.on)*260;float(c.x,c.y-20,'Shaken off','#fff');return}
+   const r=rad()+c.R*.7;c.x=P.x+cos(c.on)*r;c.y=P.y+sin(c.on)*r;c.a=c.on+Math.PI;return}
+  if(c.st=='retreat'){turn(to(P.x,P.y)+Math.PI,4);go(c.v);if(c.tm<=0)c.st='wander';return}
+  if(!safe&&dP<300&&!(c.fed>time)){c.st='hunt';turn(to(P.x,P.y)+sin(c.t*5)*.6,3.5);go(c.v*(1+.8*max(0,sin(c.t*3))));
+   if(dP<c.R+edgeAt(c.x,c.y)+4){if(bodyTough(c.x,c.y)>=5){c.st='retreat';c.tm=3;c.kx=-cos(c.a)*220;c.ky=-sin(c.a)*220;float(c.x,c.y-20,'Slid off the shell','#fff')}else{c.st='latch';c.h0=c.hp;c.on=atan2(c.y-P.y,c.x-P.x);float(P.x,P.y-34,'Latched on! Hit it',RED);note(180,.2,.1,'square',60)}}}
+  else{c.st='wander';K.wander(c.v*.4)}}),
+crawler:W_('Bonecrawler','kelp sand vents',150,19,60,{bite:12,floor:1,shell:5,max:2,w:.5,fresh:1,glow:'#ff5d8f'},
+ (c,L)=>{const R=L.R,hid=c.st=='hid',up=c.st=='grab'?1:c.st=='wind'?.7:0,walk=c.st=='pounce'||c.st=='wander'?sin(c.t*14)*R*.2:0;
+  if(hid){L.l([[-R*1.6,R*.7],[-R*.6,R*.45],[R*.2,R*.75],[R*1.5,R*.5]],INK,6);for(const s of[-1,1])L.l([[s*R*.7,R*.5],[s*R*1.15,-R*.15],[s*R*1.35,R*.2]],'#e8d9c0',3);for(const u of[-.3,.3]){L.d(R*u,R*.32,R*.14,'#ff5d8f');L.m(R*u,R*.32,R*.13)}return}
+  for(const s of[-1,1])for(let i=0;i<3;i++){const u=s*R*(.55+i*.45),k=(i%2?walk:-walk),foot=[u*1.55+k,R*.75-up*R*(i==2?1.9:0)];L.l([[s*R*.4,0],[u*1.25,-R*(.9+up*.35)],foot],INK,7);L.l([[s*R*.4,0],[u*1.25,-R*(.9+up*.35)],foot],'#d9a58c',3.5);L.l([foot,[foot[0]-s*R*.3,foot[1]+R*.22]],'#fff',3)}
+  L.b([[0,-R*.05,R*.8],[-R*.55,R*.1,R*.55],[R*.55,R*.1,R*.55]],'#b4524c');for(const u of[-.45,0,.45])L.l([[R*u,-R*.75],[R*u*1.2,-R*1.15]],'#e8d9c0',4);L.e(0,-R*.2,R*.22);if(c.st=='wind')bang(c)},
+ (c,K)=>{const{dt,dP,safe,to,turn,go}=K,low=()=>{c.y=floorY(c.x,c.y)-c.R*.6};
+  if(c.st!='hid'&&c.st!='wind'&&c.st!='pounce'&&c.st!='grab'&&c.st!='wander')c.st='hid';
+  if(c.st=='grab'){if(safe||hurtOff(c)||P.dash>0||c.tm<=0){c.st='wander';c.cd=3.5}else if(c.tm<1&&!c.bit){c.bit=1;hurtMe(c.dmg*(atNight(c)?1.4:1),c.x,c.y,0,0)}return}
+  if(c.st=='wind'){if(safe){c.st='hid'}else if(c.tm<=0){c.st='pounce';c.tm=.55;c.a=to(P.x,P.y);note(100,.2,.12,'square',300)}low();return}
+  if(c.st=='pounce'){go(330);c.y=min(c.y,floorY(c.x,c.y)-c.R*.6);if(!safe&&dist(c.x,c.y,P.x,P.y)<c.R+edgeAt(c.x,c.y)+6){c.st='grab';c.h0=c.hp;c.tm=1.6;c.bit=0;float(P.x,P.y-34,'Grabbed! Hit it',RED)}else if(c.tm<=0){c.st='wander';c.cd=3}return}
+  if(c.st=='wander'){const d=c.hx-c.x;if(abs(d)<8){c.st='hid'}else{c.a=d>0?0:Math.PI;go(c.v)}low();return}
+  low();if(!safe&&dP<150&&c.cd<=0){c.st='wind';c.tm=.55;note(70,.3,.1,'sawtooth',40)}}),
+widow:W_('The Widow','deep abyss',340,30,40,{bite:20,root:1,big:1,max:1,w:.4,fresh:1,glow:'#ff3b5c'},
+ (c,L)=>{const R=L.R,shk=c.st=='wind'?sin(time*40)*3:0,tuck=c.st=='drop'?1:0;
+  if(c.ay!=null)L.wl([[0,c.ay-c.y],[0,-R*.6]],'rgba(225,230,255,.55)',2.5);
+  if(c.st=='wind')L.wl([[0,R],[0,R+300]],'rgba(255,59,92,.3)',R*1.3);
+  for(const s of[-1,1])for(let i=0;i<4;i++){const k=sin(c.t*3+i*1.7+s)*R*.08,knee=[s*R*(1.3+i*.22-tuck*.6)+shk,R*(-1.15+i*.5-tuck*.7)+k],foot=[s*R*(1.75+i*.12-tuck*.9)+shk,R*(-.5+i*.62-tuck*.5)+k];for(const[col,wd]of[[INK,11],['#8e2a52',6]])L.l([[s*R*.4+shk,0],knee,foot],col,wd)}
+  L.b([[shk,-R*.5,R*.8],[shk,R*.3,R*.55]],'#4a1b45');L.t([[shk-R*.3,-R*.85],[shk,-R*.45],[shk+R*.3,-R*.85],[shk,-R*.65]],'#ff3b5c');
+  for(const[u,v,r]of[[-.24,.32,.17],[.24,.32,.17],[-.4,.08,.1],[.4,.08,.1],[-.13,.02,.08],[.13,.02,.08]]){L.d(R*u+shk,R*v,R*r,'#ff3b5c');L.d(R*u+shk-1,R*v-1,R*r*.3,'#fff');L.m(R*u+shk,R*v,R*r)}
+  for(const s of[-1,1])L.t([[s*R*.28+shk,R*.62],[s*R*.1+shk,R*1.15],[s*R*.05+shk,R*.68]],'#fff');if(c.st=='wind')bang(c)},
+ (c,K)=>{const{dt,dP,safe,to}=K;
+  if(c.ay==null){c.ax=c.x;let y=c.y-40;while(y>40&&c.y-y<420&&!rockAt(c.x,y,0))y-=20;const roof=c.y-y>60&&!!rockAt(c.x,y,0);c.ay=roof?y:c.y-1200;c.hy=roof?y+110:c.y;c.y=c.hy;c.st='wait'}
+  if(c.st!='wind'&&c.st!='drop'&&c.st!='daze'&&c.st!='climb')c.st='wait';c.x=c.ax;
+  const under_=!safe&&abs(P.x-c.x)<70&&P.y>c.y+20&&P.y<c.y+430;
+  if(c.st=='wait'){c.y=c.hy+sin(c.t*1.3)*6;if(under_&&c.cd<=0){c.st='wind';c.tm=.65;note(55,.5,.12,'sawtooth',35)}}
+  else if(c.st=='wind'){if(c.tm<=0){c.st='drop';c.tm=.8;c.hitOnce=0;c.to=min(floorY(c.x,c.y)-c.R,max(c.y+160,P.y+30))}}
+  else if(c.st=='drop'){c.y=min(c.to,c.y+620*dt);if(!c.hitOnce&&!safe&&dist(c.x,c.y,P.x,P.y)<c.R+edgeAt(c.x,c.y)+8){c.hitOnce=1;shake=max(shake,.4);hurtMe(c.dmg*(atNight(c)?1.4:1),c.x,c.y-20)}if(c.y>=c.to||c.tm<=0){c.st='daze';c.tm=1.6}}
+  else if(c.st=='daze'){if(c.tm<=0)c.st='climb'}
+  else{c.y-=75*dt;if(c.y<=c.hy){c.y=c.hy;c.st='wait';c.cd=2}}}),
+hollow:W_('The Hollow','deep abyss',260,30,44,{bite:10,big:1,max:1,w:.4,fresh:1,glow:'#7df9ff'},
+ (c,L)=>{const R=L.R,grab=c.st=='grab',wind=c.st=='wind';
+  if(wind){const k=1-max(0,c.tm)/.8;for(let i=0;i<14;i++){const a=i/14*T+time;L.w(cos(a)*(190-k*60),sin(a)*(190-k*60),3,'rgba(125,249,255,.7)')}}
+  if(grab){const dx=P.x-c.x,dy=P.y-c.y;if(hypot(dx,dy)<260)for(const s of[-1,0,1])for(const[col,wd]of[[INK,8],['#8fd8ff',3.5]])L.wl([[s*R*.5,R*.4],[dx*.5+s*28+sin(time*9+s)*9,dy*.5+22],[dx+s*7,dy]],col,wd)}
+  for(let i=-3;i<=3;i++){const sp=wind?2.3:1,p=[[i*R*.22,R*.45]];for(let j=1;j<=4;j++)p.push([i*R*.22*(1+j*.18*sp)+sin(c.t*3+i+j)*R*.14,R*(.45+j*(wind?.34:.55))]);L.wl(p,INK,6);L.wl(p,'#6d7fd1',2.5)}
+  L.w(0,-R*.15,R+2.5,INK);L.w(0,-R*.15,R,'#2f3566');L.w(0,-R*.15,R*.82,'#454d8c');
+  L.wl([[0,-R*.85],[0,R*.5]],'#e6e9ff',4);for(const v of[-.45,-.1,.25])L.wl([[-R*.6,R*(v+.18)],[0,R*v],[R*.6,R*(v+.18)]],'#e6e9ff',3);
+  for(const s of[-1,1]){L.w(s*R*.34,-R*.35,R*.24,INK);L.w(s*R*.34,-R*.35,R*.13,'#7df9ff');L.mw(s*R*.34,-R*.35,R*.15)}if(wind)bang(c)},
+ (c,K)=>{const{dt,dP,safe,to,turn,go}=K,hunts=dark()>.4||shade()>.4;
+  if(c.st=='grab'){turn(to(P.x,P.y),1);if(safe||hurtOff(c)||P.dash>0||c.tm<=0){c.st='daze';c.tm=2.5}return}
+  if(c.st=='daze'){c.y-=20*dt;if(c.tm<=0){c.st='wander';c.cd=2}return}
+  if(c.st=='wind'){if(safe)c.st='wander';else if(c.tm<=0){if(dP<190){c.st='grab';c.h0=c.hp;c.tm=3;note(120,.5,.1,'sine',50)}else{c.st='daze';c.tm=1.2}}return}
+  if(!safe&&hunts&&dP<420&&!(c.fed>time)){c.st='stalk';turn(to(P.x,P.y),1.6);go(c.v);if(dP<150&&c.cd<=0){c.st='wind';c.tm=.8;note(300,.6,.07,'sine',-200)}}else{c.st='wander';K.wander(c.v*.5);c.y+=sin(c.t*1.4)*14*dt}})
 };
 Object.assign(BEAST,WILD);for(const k in WILD)if(WILD[k].shell>=7)HARD[k]=3;
 
@@ -3039,7 +3128,7 @@ BEAST.guard={n:'Hive Guard',hp:600,R:46,v:55,bite:18,big:1,
   t([[R*.45,R*.2],[R*1.75,R*(.15+open)],[R*.6,R*.85]],'#3b2a52');for(let i=0;i<4;i++){const u=.65+i*.26;t([[R*u,R*(.2+open*.2)],[R*(u+.08),R*(.55+open*.6)],[R*(u+.17),R*(.2+open*.2)]],'#fff')}
   d(R*.75,-R*.3,R*.26,'#ffd23f');d(R*.8,-R*.3,R*.1,INK),q.m(R*.76,-R*.3,R*.2);l([[R*.45,-R*.62],[R*1.05,-R*.42]],INK,R*.1)}};
 /* tough skin: your first mouth does nothing to these until your Crushers are better */
-const SKIN={queen:5,bullet:2,gloom:5,eel:2,wolf:3,ambush:3,razor:3,redeye:3,lantern:4,guard:5};
+const SKIN={needle:1,sucker:1,crawler:4,widow:3,hollow:2,serpent:5,queen:5,bullet:2,gloom:5,eel:2,wolf:3,ambush:3,razor:3,redeye:3,lantern:4,guard:5};
 BEAST.eel={n:'Skull Eel',hp:70,R:12,v:60,bite:8,root:1,
  ai:(c,K)=>{if(c.hold>time){c.st='hunt';return}const{dt,safe,bite}=K,hx=c.hx,hy=c.hy,prey_=crit.find(o=>!o.gone&&(o.k=='fry'||o.k=='shrimp')&&dist(o.x,o.y,hx,hy)<125),t=!safe&&!inSafe()&&dist(P.x,P.y,hx,hy)<145?P:prey_;
   if(t&&c.cd<=.3){c.st='hunt';c.out=min(1,c.out+dt*3.5);c.aim=atan2(t.y-hy,t.x-hx)}else{c.st='wander';c.out+=(.17+.07*sin(c.t*1.4)-c.out)*min(1,dt*3);c.aim=-1.57+sin(c.t*.8+c.skull)*1.1}
@@ -4007,7 +4096,7 @@ function tick(dt){if(STAGE())return stageTick(dt);if(S.party&&!GUEST&&!BN)for(co
  regenShow(dt);if(inside()){if(!P.ride)homeTick(dt)}else if(!BN&&!P.ride&&!P.tube){graze(dt);floraTick(dt)}if(!sheltered()&&!P.ride&&!P.tube){carryTick(dt);feeding(dt);lvSip();lvSchools(dt);lvGnaw();lvGraze();lvScavenge();lvBankChew()}lvHiveTick(dt);lvLureTick(dt);lvDisco(dt);
  for(const f of food){if(GUEST&&f.nid)continue;f.l-=dt;if(f.wait>0)f.wait-=dt;if(f.fruit){const low=floorY(f.x,f.y)-7;if(f.y<low){f.y=min(low,f.y+24*dt);const nx=f.x+sin(time*1.7+f.p)*11*dt;if(!earth(nx,f.y))f.x=nx}}if(f.vx||f.vy){const[x,y]=side(f.x+f.vx*dt,f.y+f.vy*dt,-1,2);f.x=x;f.y=min(y,floorY(x,f.y)-4);f.vx*=.96;f.vy*=.96}if(f.l<0)f.gone=true}
  for(const c of crit)if(!c.gone){if(c.venom>0&&!GUEST){c.venom-=dt;c.hp-=c.vd*dt;if(c.hp<=0){kill(c,true);continue}}
-  if(c.k=='zapper'&&!c.dawn){c.z=(c.z??3)-dt;c.zt=(c.zt||0)-dt;if(c.z<0){c.z=4;c.zt=.35;if(!sheltered()&&dist(c.x,c.y,P.x,P.y)<90+edgeAt(c.x,c.y))hurtMe(c.night?c.dmg:10,c.x,c.y)}}
+  predTouch(c,dt);if(c.k=='zapper'&&!c.dawn){c.z=(c.z??3)-dt;c.zt=(c.zt||0)-dt;if(c.z<0){c.z=4;c.zt=.35;if(!sheltered()&&dist(c.x,c.y,P.x,P.y)<90+edgeAt(c.x,c.y))hurtMe(c.night?c.dmg:10,c.x,c.y)}}
   let q=dt;if(c.slow>0){c.slow-=dt;q*=.4}if(GUEST){c.cd-=dt}else if(c.feed)feedFly(c,dt);else if(c.thrown)fly(c,dt);else if(c.fling)flung(c,q);else if(c.sink)sinkBack(c,q);else if(c.heldAt&&time-c.heldAt<.3&&c.k!='crab'){c.hit-=q;c.cd=max(c.cd-q,.4)}else if(BN?.still){c.vx=c.vy=0;c.x+=(c.kx||0)*dt;c.y+=(c.ky||0)*dt;c.kx=(c.kx||0)*.9;c.ky=(c.ky||0)*.9;c.hit-=q}else{if(c.heldAt){c.heldAt=0;if(bedDweller(c)||c.bed){c.sink=1}else think(c,q)}else if(!c.pen)mpThink(c,q)}
   if(!BN?.still&&(BEAST[c.k].sting||c.puff)&&!c.feed&&!c.hide&&c.cd<=0&&!sheltered()&&dist(c.x,c.y,P.x,P.y)<c.R+edgeAt(c.x,c.y)){c.cd=1.2;poisonHurt(BEAST[c.k].sting||8,c.x,c.y)}if(!c.thrown&&!c.feed){expel(c);if(!P.tube)fight(c)}if(!GUEST&&!c.gone&&!c.hide&&!dead&&!sheltered()&&!P.tube)pinch(c)}
  if(GUEST)mpAte();crit=crit.filter(c=>!c.gone);food=food.filter(f=>!f.gone);
@@ -4926,7 +5015,8 @@ function night(nd){const w=ceil(W/3),h=ceil(H/3);if(dk.width!=w||dk.height!=h){d
  if(S.lamp){const[X,Y]=at(...lampPos()),G=g.createRadialGradient(X,Y,2,X,Y,34*Z);G.addColorStop(0,`rgba(255,244,180,${.85*nd})`);G.addColorStop(1,'rgba(255,233,150,0)');g.fillStyle=G;g.fillRect(X-34*Z,Y-34*Z,68*Z,68*Z)}
 for(const[bx,by]of armBulbs()){const[X,Y]=at(bx,by),G=g.createRadialGradient(X,Y,2,X,Y,30*Z);G.addColorStop(0,`rgba(255,244,180,${.8*nd})`);G.addColorStop(1,'rgba(255,233,150,0)');g.fillStyle=G;g.fillRect(X-30*Z,Y-30*Z,60*Z,60*Z)}
  /* and eyes in the black: only the night hunters', right where their eyes are */
- g.shadowColor=RED;g.shadowBlur=12;g.fillStyle=RED;g.globalAlpha=nd;g.beginPath();for(const c of crit)if(c.night&&!c.gone&&hunter(c.k)&&sin(c.t*1.3)>-.9&&dist(c.x,c.y,P.x,P.y)<(inside()?[330,420,520,700][S.nests[P.in].see||0]:620))for(const[ex,ey,r]of c.eyep||[]){const[X,Y]=at(ex,ey);disc(g,X,Y,max(2,r*.75*Z))}g.fill();g.shadowBlur=0;g.globalAlpha=1}
+ g.shadowColor=RED;g.shadowBlur=12;g.fillStyle=RED;g.globalAlpha=nd;g.beginPath();for(const c of crit)if(c.night&&!c.gone&&hunter(c.k)&&sin(c.t*1.3)>-.9&&dist(c.x,c.y,P.x,P.y)<(inside()?[330,420,520,700][S.nests[P.in].see||0]:620))for(const[ex,ey,r]of c.eyep||[]){const[X,Y]=at(ex,ey);disc(g,X,Y,max(2,r*.75*Z))}g.fill();
+ for(const c of crit){const col=BEAST[c.k].glow;if(!col||c.gone||!c.eyep?.length||dist(c.x,c.y,P.x,P.y)>620)continue;g.fillStyle=g.shadowColor=col;g.beginPath();for(const[ex,ey,r]of c.eyep){const[X,Y]=at(ex,ey);disc(g,X,Y,max(2,r*.8*Z))}g.fill()}g.shadowBlur=0;g.globalAlpha=1}
 
 let topAt=0,topCol='';
 if(navigator.standalone)document.documentElement.classList.add('ios-app');
@@ -5996,7 +6086,7 @@ function menu(tab){const how=tab==='how',dev=tab==='dev',tabs=`<div class="mtabs
  if(dev)return sheet(`${tabs}<h2>Dev</h2><p>For testing. The bench never changes your save.</p><h3>Sucker grabbing</h3><p>Your weight is ${round(myWt())} (body ${round(sizeWt(rad()))}, parts ${round(bulk())}). A grazer is ${round(sizeWt(11))}, a crab ${round(sizeWt(26))}, a turtle ${round(sizeWt(32))}.</p>${['extra','solo'].map(k=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">${grabSays(k)}</span><button style="width:52px;flex:none" data-a="grab:${k}:-1" aria-label="Less">−</button><button style="width:52px;flex:none" data-a="grab:${k}:1" aria-label="More">+</button></div>`).join('')}<div class="row"><button class="go" data-a="bench">Test bench</button><button class="go" data-a="mapedit">Map builder</button><button data-a="retut">Play the tutorial (your game is kept)</button><button data-a="tut2">Tutorial stage 2 (your game is kept)</button>${localStorage.getItem(KEY+'-beforeTutorial')?'<button data-a="untut">Back to my game from before it</button>':''}${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button><button data-a="testqueen">Test the Queen fight</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button data-a="close">Keep swimming</button></div>`);const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
  if(how)return sheet(`${tabs}<h2>How it works</h2><h3>Moving</h3><p>Drag to swim. Drag further to go fast, which uses stamina, the blue bar. Run it out and you are winded until you catch your breath. There is no tap or button to dash. Let go and you stay put. Inside a nest you always move at full speed, for free.</p><p>Pinch to zoom out and back. Grow eyes to see further.</p><h3>A life</h3><p>A life is about three hours of play. Keep one egg waiting at a nest. When you die, or return to the tide, a grown creature picks three traits and the egg gets two of them. With no egg you come back with none.</p><h3>Eating</h3><p>Food only goes in at your mouth. Your mouths and teeth set what you can bite, and your body turns it into calories. Every part burns them, and at zero you lose life. Each body level can only burn so much a second: that is your calorie cap, and you choose what fits inside it. Resting limbs burn nothing. At a nest you eat by yourself. Diet sets what gets eaten first and how your belly is shared.</p><h3>Growing</h3><p>At a nest, tap Grow. Tap a price for details, press and hold it to buy. Growth takes time and food. Hurt limbs heal faster if you rest them.</p><h3>Fighting</h3><p>Shelled creatures only give way to tough teeth, a spike or a hard knock. Spikes hurt with speed: ram, spin, or let something charge you. Pincers grab: lift your finger to throw, or set them to feed your mouth.</p><h3>Digging</h3><p>Swim into the ground to chew through it. Darker layers and tougher rocks need tougher crushing teeth, and give more calcium.</p><h3>Nests</h3><p>To start another, swim well away and carry the price, then stay still and press and hold your creature. Confirm to build. It comes with an egg if you have none. While laying a tube, a button at the bottom builds the nest at its end. Predators can break sections of the wall, so watch their health and fight what gets in. In the Nest panel, add layers, armour plating and wall spikes, or tap Repair now. Walls do not mend by themselves. Repair costs half what the wall cost to build, for the part that is damaged. Eggs hatch at dawn, and you carry on as one of your babies if you die.</p><h3>Garden</h3><p>At body size 3 you can grow a Brain. Then eating plants turns up seeds. Swim down to open sea bed and tap Plant. Kelp and berry bushes give fibre, coral calcium.</p><h3>Tubes</h3><p>A level 3 nest can build a quick tube: swim it out to lay it, and end it at another nest or a new one. Joined nests share one store. Swim out of a nest through a tube mouth, or tap Enter tube beside one, then steer along it. An unfinished tube is amber and can’t be entered until it joins a second nest. Buy Fast travel at a level 3 nest to jump from there using the map.</p><h3>The sea</h3><p>The shore is to the left. To the right the floor drops away, and it gets more dangerous the further and deeper you go. Nights are worse, and a new moon is the worst.</p><div class="row"><button class="go" data-a="close">Keep swimming</button></div>`);
  sheet(`${tabs}<h2>Life ${S.life}, day ${S.day}</h2><p>Furthest from land: ${landM(max(S.best*10,0))} m. ${S.babies.length?'An egg is waiting':'No egg waiting'}.</p><p>${ageSay()}. Traits: ${traitList()}.</p><h3>Your nests</h3><p>${S.nests.map((n,i)=>`${esc(nestName(i))}: ${way(n)}`).join('<br>')}</p>
- <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 31 Dec, 10.13pm</small></div>`)}
+ <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 31 Dec, 10.29pm</small></div>`)}
 $('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a=='mapedit')return mapOpen();if(d.a?.startsWith('pick:')){const act=d.a.slice(5);close();if(ws){ws.picked=act;$('#w-body').onclick({target:{closest:()=>({dataset:{a:act}})}})}return}if(d.a=='tabdev')return;/* holding opens it: not something to tell players */if(d.a=='tabhow'||d.a=='tabgame')return menu(d.a=='tabhow'?'how':'');if(d.a=='mp'){close();return openMenu()}if(d.a=='bench')return benchOpen();if(d.a=='untut'){const o=JSON.parse(localStorage.getItem(KEY+'-beforeTutorial')||'null');if(!o||MPON)return toast('Leave the room first.',1);localStorage.removeItem(KEY+'-beforeTutorial');TUT=null;tutHide();return useSave(o)}if(d.a=='tut2'){if(GUEST||MPON)return toast('Leave the room first.',1);save();if(!(S.devTut&&S.tut&&S.tut.c!='done')){libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}}S=fresh();S.devTut=1;S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.stomach=1;S.tut={c:'free',s:0};TUT=null;started=false;enter();close();begin();
  P.x=QA.x-160;P.y=QA.y;P.in=-1;P.trail.forEach(q=>{q.x=P.x;q.y=P.y});cam.x=P.x;cam.y=P.y;moveLimbs(0);qnReset();QN={x:QA.x,y:QA.y,by:QA.y,st:"dead",c:null};qnWon();return}if(d.a=='retut'){if(GUEST||MPON)return toast('Leave the room first.',1);save();if(!(S.devTut&&S.tut&&S.tut.c!='done')){libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}}S=fresh();S.devTut=1;S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.tut={c:'wake',s:0};TUT=null;started=false;enter();close();return save()}if(d.a?.startsWith('grab:')){const[,k,v]=d.a.split(':');grabSet(k,+v);return menu('dev')}if(d.a=='nsave')return saveName();if(moveAct(d.a))return;if(d.a=='noft'){const t=$('#box .sm');t.innerHTML='<b>Too far to jump.</b> A nest on the way has no fast travel. Buy it there, on a level 3 nest.';note(150,.15,.05,'square',110);return}if(d.a?.startsWith('go:')){close();begin();return ride(+d.a.slice(3))}if(d.baby!=null)become(+d.baby);else if(d.a=='reborn')become(-1);else if(d.a=='traitgo'||d.a?.startsWith('trait:'))traitAct(d.a);else if(d.a=='tide')tideSheet();else if(d.a=='tideyes'){close();die();if(S.pend){S.pend.tide=1;save()}}else if(d.a=='admin')adminSwap();else if(d.a=='testmid'){close();adminSwap(1)}else if(d.a=='testqueen'){close();adminSwap(1);if(S.admin){S.queenDead=0;qnReset();P.in=-1;P.x=QBERRY.x-160;P.y=QBERRY.y-110;P.vx=P.vy=0;for(const q of P.trail){q.x=P.x;q.y=P.y}S.hp=hpMax();S.cal=calMax();save();toast('Test creature. Touch the Royal Berry to wake her.',1)}}else if(d.a=='close')close();else if(d.a=='mute'){S.mute=!S.mute;save();menu()}else if(d.a=='tips'){S.noTips=S.noTips?0:1;save();menu()}else if(d.a?.startsWith('show:')){const k=d.a.slice(5);S[k]=S[k]?0:1;save();menu()}else if(b.dataset.a=='burnw'){S.noBurnWarn=S.noBurnWarn?0:1;save();menu()}
  else if(d.a=='wipe')sheet(`<h2>Start over?</h2><p>This erases your creature, nests and stores. It can't be undone from this menu.</p><div class="row"><button class="go" data-a="keep">Keep playing</button></div><button class="tiny" data-a="reset">Yes, erase and start over</button>`);else if(d.a=='keep')menu();else if(d.a=='reset'){S=fresh();if(CL.ready)S.linked=1;started=false;enter();close();toast('A new line begins.')}};
