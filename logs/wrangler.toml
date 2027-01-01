@@ -1,0 +1,7 @@
+name = "mote-logs"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+[[d1_databases]]
+binding = "DB"
+database_name = "mote-logs"
+database_id = "02649c12-a83f-45f2-94c2-91cb74ec874d"
