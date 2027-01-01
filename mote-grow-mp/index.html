@@ -6650,7 +6650,7 @@ for(const ev of['pointerdown','click'])addEventListener(ev,e=>{if(!S?.tut)return
 addEventListener('pointerdown',e=>{const st=started&&!dc&&!dead&&(ws||!paused)&&tutStep();if(!st?.tap||!TUT||st.away&&!inside()||e.target.closest?.('#tut-skip,#menu'))return;e.stopImmediatePropagation();e.preventDefault();wake();if(performance.now()-TUT.at>450)tutNext()},true);
 /* ---------- play log: what happened, sent to the log store so Claude can read it afterwards. Nothing personal goes in it.
    Records in the test bench, and (once this device has opened the bench) in normal play too. Held on the phone until the store has it. ---------- */
-const BUILD='520';
+const BUILD='521';
 var LOG={ev:[],ring:[],win:null,seq:1,started:Date.now(),id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),keep:0,sent:0,busy:false,db:null,
  n:{hits:0,hurt:0,err:0},fr:{n:0,sum:0,busy:0,worst:0},last:{},shown:{fps:0,busy:0},pT:0,sT:0,state:'',dirty:false,stress:null,flushAt:Date.now()};
 const logFlag=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
@@ -8158,6 +8158,7 @@ body:has(#med) #toast{z-index:120}
 #med button.quiet{background:transparent}
 #med button.quiet.on{background:#fff6e0}
 #med button.danger{background:#6b2536}
+#med button.go{background:#ffd166;color:#07263a;font-weight:800}
 #med button[data-hold]{background:linear-gradient(90deg,#ffd166,#ffd166) no-repeat left/0 100% #12405e;touch-action:none}
 #med button[data-hold].holding{background-size:100% 100%;transition:background-size .7s linear;color:#07263a}
 #mtop{grid-area:top;display:flex;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid #ffffff1f}
@@ -8271,8 +8272,8 @@ body:has(#med) #toast{z-index:120}
   if(E.vlist){const L=mapVers(),live=mapLiveVer(L),pubs=L.filter(v=>v.pub);h=`<div class="mhd"><b>Versions</b>${b('e','vlist','Close',0)}</div>`+(L.map((v,i)=>`<div class="vl"><span>${v.pub?`<b>${v===live?'LIVE':'Published'} ${pubs.indexOf(v)+1}</b>`:'Saved'} · ${when(v.at)}</span>${hold('use:'+i,'Hold: copy to draft')}</div>`).reverse().join('')||hint('Nothing saved yet.'))}
   else if(E.tool=='paint')h=E.terr?palette:rng_('size','Brush',0,20,E.size)+slots('')+more;
   else if(E.tool=='dig')h=rng_('size','Brush',0,20,E.size)+hint('Drag to dig. Two fingers to move.');
-  else if(E.tool=='select'){const F=E.float;h=F?b('e','stamp','Stamp',0,'go')+b('e','turn','Turn')+b('e','flip','Flip')+b('e','smaller','Smaller')+b('e','bigger','Bigger')+b('e','done','Done')+hint(`${Math.round(F.sc*100)}% · drag it, then Stamp`)
-    :(E.mark?b('e','scopy','Copy')+b('e','scut','Cut')+b('e','sdel','Delete',0,'danger')+b('e','done','Done'):b('e','box','Box',!E.lasso)+b('e','lasso','Lasso',E.lasso))+(clipGet()?b('e','spaste','Paste'):'')+(E.mark?'':hint('Drag round what you want.'))}
+  else if(E.tool=='select'){const F=E.float;h=F?b('e','stamp',F.lift?'Apply':'Stamp',0,'go')+b('e','turn','Turn')+b('e','flip','Flip')+b('e','smaller','Smaller')+b('e','bigger','Bigger')+b('e','done','Done')+hint(`${Math.round(F.sc*100)}% · ${F.w} × ${F.h} squares · ${F.lift?'drag to place, then Apply. Done cancels.':'drag it, then Stamp.'}${F.i<0||F.j<0||F.i+F.w>MW||F.j+F.h>MH?' <b>Part is off the map and will be cut off.</b>':''}`)
+    :(E.mark?b('e','grow','Enlarge',0,'go')+b('e','scopy','Copy')+b('e','scut','Cut')+b('e','sdel','Delete',0,'danger')+b('e','done','Done'):b('e','box','Box',!E.lasso)+b('e','lasso','Lasso',E.lasso))+(clipGet()?b('e','spaste','Paste'):'')+(E.mark?'':hint('Drag round what you want.'))}
   else if(E.tool=='fill')h=E.terr?palette:slots(terrChip('m',0,0,E.mat==0))+more+hint('Tap an area to fill it.');
   else if(E.tool=='erase')h=rng_('size','Size',0,20,E.size)+hint('Removes creatures, plants and currents.');
   else if(E.tool=='current')h=rng_('cw','Width',60,300,E.cw,10)+rng_('cs','Strength',30,260,E.cs,10)+hint('Drag the way it flows.');
@@ -8319,12 +8320,21 @@ body:has(#med) #toast{z-index:120}
  const floatNew=(clip,i,j)=>{E.float={clip,rot:0,flip:false,sc:1,i:i??round((E.cx-LX0)/LG-clip.w/2),j:j??round((E.cy-LY0)/LG-clip.h/2)};shape_(E.float);E.mark=null};
  /* a change of shape keeps the middle where it was */
  const reshape=f=>{const F=E.float,cx=F.i+F.w/2,cy=F.j+F.h/2;f(F);shape_(F);F.i=round(cx-F.w/2);F.j=round(cy-F.h/2)};
- const stamp=()=>{const F=E.float,u={ch:new Map,o:snap()};push(u);for(let j=0;j<F.h;j++)for(let i=0;i<F.w;i++){const v=F.cells[j*F.w+i];if(v!=255)set(F.i+i,F.j+j,v,u.ch)}
-  const ox=LX0+F.i*LG,oy=LY0+F.j*LG;for(const m of F.mobs)E.M.mobs.push({...m,x:round(m.x+ox),y:round(m.y+oy),path:(m.path||[]).map(([a,b])=>[round(a+ox),round(b+oy)])});for(const[k,x,y]of F.plants)E.M.plants.push([k,round(x+ox),round(y+oy)]);store()};
- const selectDo=a=>{if(a=='box')E.lasso=false;else if(a=='lasso')E.lasso=true;else if(a=='done'){E.float=null;E.mark=null}
+ const stamp=()=>{const F=E.float,T=F.lift,u={ch:new Map,o:snap()};push(u);const ox=LX0+F.i*LG,oy=LY0+F.j*LG,inX=x=>clamp(round(x),LX0+LG,LX0+MW*LG-LG),inY=y=>clamp(round(y),LY0+LG,LY0+MH*LG-LG);
+  if(T){for(let j=0;j<T.h;j++)for(let i=0;i<T.w;i++)if(T.cells[j*T.w+i]!=255)set(T.i0+i,T.j0+j,0,u.ch);
+   const kx=F.w/T.w,ky=F.h/T.h,tx=LX0+T.i0*LG,ty=LY0+T.j0*LG,to=([x,y])=>[inX(ox+(x-tx)*kx),inY(oy+(y-ty)*ky)];
+   /* a current that lies wholly inside grows with it; the nest and the start keep their place on the ground */
+   for(const c of E.M.cur)if(c.pts.every(q=>T.has(...q))){c.pts=c.pts.map(to);c.w=round(c.w*(kx+ky)/2)}
+   for(const k of['nest','start'])if(T.has(...E.M[k]))E.M[k]=to(E.M[k]);
+   E.M.mobs=E.M.mobs.filter(m=>!T.has(m.x,m.y));E.M.plants=E.M.plants.filter(q=>!T.has(q[1],q[2]));E.sel=null;F.lift=null;E.clipOnly=1}
+  for(let j=0;j<F.h;j++)for(let i=0;i<F.w;i++){const v=F.cells[j*F.w+i];if(v!=255)set(F.i+i,F.j+j,v,u.ch)}
+  for(const m of F.mobs)E.M.mobs.push({...m,x:inX(m.x+ox),y:inY(m.y+oy),path:(m.path||[]).map(([a,b])=>[inX(a+ox),inY(b+oy)])});for(const[k,x,y]of F.plants)E.M.plants.push([k,inX(x+ox),inY(y+oy)]);store();if(E.clipOnly){E.clipOnly=0;E.float=null;E.mark=null}};
+ /* enlarge where it stands: nothing changes until Stamp, and then the old ground goes and the bigger one lands in one undo step */
+ const grow=()=>{const T=E.mark&&markTake();if(!T)return;floatNew({w:T.w,h:T.h,cells:T.cells,mobs:T.mobs,plants:T.plants},T.i0,T.j0);const F=E.float;F.lift=T;if(max(T.w,T.h)*2<=MW)reshape(F=>F.sc=2)};
+ const selectDo=a=>{if(a=='grow'){grow()}else if(a=='box')E.lasso=false;else if(a=='lasso')E.lasso=true;else if(a=='done'){E.float=null;E.mark=null}
   else if(a=='spaste'){const c=clipGet();if(c)floatNew(c)}
   else if(a=='stamp'){stamp();toast('Stamped.',1)}else if(a=='turn')reshape(F=>F.rot=(F.rot+1)%4);else if(a=='flip')reshape(F=>F.flip=!F.flip);
-  else if(a=='bigger'||a=='smaller'){const L=[.25,.5,.75,1,1.5,2,3,4];reshape(F=>{const n=L[clamp(L.indexOf(F.sc)+(a=='bigger'?1:-1),0,L.length-1)];if(max(F.clip.w,F.clip.h)*n<=MW)F.sc=n})}
+  else if(a=='grow'){}else if(a=='bigger'||a=='smaller'){const L=[.25,.5,.75,1,1.5,2,3,4];reshape(F=>{const n=L[clamp(L.indexOf(F.sc)+(a=='bigger'?1:-1),0,L.length-1)];if(max(F.clip.w,F.clip.h)*n<=MW)F.sc=n})}
   else{const T=E.mark&&markTake();if(!T)return;const clip={w:T.w,h:T.h,cells:T.cells,mobs:T.mobs,plants:T.plants};
    if(a=='sdel'){markClear(T);E.mark=null}else{clipPut(clip);if(a=='scut')markClear(T);floatNew(clip,T.i0,T.j0)}}
   opts();dirty()};
@@ -8363,7 +8373,7 @@ body:has(#med) #toast{z-index:120}
  const up=e=>{if(!E.pts.delete(e.pointerId))return;if(!A)return;if(A.pinch){if(!E.pts.size){A=null;dirty();/* fill in the coral and stones skipped while pinching */}return}
   const[x,y]=toW(...A.last),X=round(x),Y=round(y),t=E.tool,tap=!A.moved&&e.type=='pointerup';
   if(A.sel){if(!A.moved||A.sel.length<3)E.mark=null;A=null;opts();return dirty()}
-  if(A.fl){A=null;return dirty()}
+  if(A.fl){A=null;opts();return dirty()}
   if(A.c&&A.c.pts.length<2){E.M.cur.pop();unpush()}
   if(A.drag!=null&&!A.moved)unpush();
   if(tap){const before=snap(),mark=()=>push({o:before});
@@ -8389,7 +8399,7 @@ body:has(#med) #toast{z-index:120}
   if(a=='tbench'){keep();saveView();fromBench(false);ED=null;el.remove();if(MAP)return;return benchOpen()}if(a=='art'){E.art=!E.art;b.classList.toggle('on',E.art);return dirty()}if(a=='pedia'){keep();saveView();fromBench(false);ED=null;el.remove();if(MAP)return;return benchOpen(true)}if(a=='undo')return undoOne();if(a=='redo')return redoOne();if(a=='vsave'){E.file=false;saveVer();opts();return toast('Saved.',1)}if(a=='vlist'){E.vlist=!E.vlist;E.file=false;vers();return opts()}if(a=='blocks'){E.blocks=!E.blocks;b.classList.toggle('on',E.blocks);return dirty()}if(a=='drive'){gdConnect();let n=0;const w=setInterval(()=>{if(!ED||++n>60)return clearInterval(w);if(gdLive()){clearInterval(w);sync()}},1000);return}
   if(a=='zin')return zoomTo(E.z*1.6);if(a=='zout')return zoomTo(E.z/1.6);if(a=='fit')return fit();
   if(a=='me'){[E.cx,E.cy]=E.M.start;E.z=max(.55,sqrt(innerWidth*innerHeight)/600);return dirty()}
-  if(['box','lasso','done','spaste','stamp','turn','flip','bigger','smaller','scopy','scut','sdel'].includes(a))return selectDo(a);
+  if(['grow','box','lasso','done','spaste','stamp','turn','flip','bigger','smaller','scopy','scut','sdel'].includes(a))return selectDo(a);
   if(a=='more'){E.file=!E.file;if(E.vlist){E.vlist=false;vers()}return opts()}
   if(a=='play'){keep();saveView();try{sessionStorage.setItem('mmat',E.z>.1?JSON.stringify([E.cx,E.cy]):'');sessionStorage.setItem('mmtest','1')}catch(x){}location.reload();return}
   if(a=='path'){E.path=true;push({o:snap()});E.M.mobs[E.sel].path=[];opts();return dirty()}
