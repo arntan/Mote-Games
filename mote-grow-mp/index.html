@@ -1316,7 +1316,7 @@ const TASTE={p:'#ff8fa0',f:'#8be36a',c:'#c3a8ff'};let bitesFx=[],lastChomp=0;
 function chomp(q){if(time-lastChomp<.12)return;lastChomp=time;P.gulp=.28;const[x,y]=mouthAt();pop(x,y,6,TASTE[q],90);nom();note(150,.07,.06,'square',70)}
 function morsels(q,n){for(let i=0;i<n;i++){const a=P.a+random()*2.4-1.2,d=45+random()*45;bitesFx.push({x:cos(a)*d,y:sin(a)*d,c:TASTE[q],t:0,r:3+random()*3,w:i*.025})}}
 function mealDraw(dt){const[mx,my]=mouthAt();bitesFx=bitesFx.filter(m=>{if((m.w-=dt)>0)return true;m.t+=dt*4.5;if(m.t>=1)return false;const k=1-m.t*m.t,x=mx+m.x*k,y=my+m.y*k-sin(m.t*3.14)*14,r=m.r*(1-m.t*.4);dot(x,y,r+2,INK);dot(x,y,r,m.c);return true})}
-/* ---------- THE QUEEN CLOWNFISH: the first boss. An oval chamber with a sand floor, a rock island and the Royal Berry.
+/* ---------- THE BERRY PRAWN: the first boss. An oval chamber with a sand floor, a rock island and the Royal Berry.
    Side view. Your bites barely mark her: spikes, rocks, poison and vents are how she goes down. ---------- */
 const QN_HP=900,QN_R=51,QBR=34;
 /* her island floats mid-water, big enough to hold all of her. [dx, dy from its middle, radius] */
@@ -1351,7 +1351,7 @@ const qnFighting=()=>!!QN&&QN.st!='intro'&&QN.st!='dead';
 function qnReset(){for(const o of QROCK)o.off=0;if(ISLES)for(const o of BISLE){o.gone=0;for(const c of o.c)c.off=0}if(QN&&QN.c)QN.c.gone=true;QN=null;qnShots=[];qnPools=[];qnBerryCd=time+4;for(const s of QSPIKE){s.force=0;s.gone=s.hits=0;s.up=s.ret?0:1}}
 function qnWake(){if(QN||S.queenDead||dead)return;
  QN={st:'intro',t:0,x:QIS.x,y:QIS.y+10,vx:0,vy:0,face:1,pitch:0,hp:QN_HP,shown:0,flash:0,open:0,puff:0,last:'',hz:{},iv:0,n:0,bx:QBERRY.x,by:QBERRY.y,bvx:0,bvy:0,sway:0,chain:0,hit:0,c:null};
- PEN=1;keepCopy('Before Queen Clownfish');note(520,.3,.08,'triangle',780);toast('The Royal Berry shudders...',1)}
+ PEN=1;keepCopy('Before Berry Prawn');note(520,.3,.08,'triangle',780);toast('The Royal Berry shudders...',1)}
 /* she rides in the creature list, so bites, limbs and the camera already know what to do with her */
 function qnBody(){const q=QN;let c=q.c;if(!c||c.gone||!crit.includes(c)){c=q.c=spawnCrit('queen',q.x,q.y,1,false);c.hp=c.m=QN_HP;c.R=QN_R;c.dmg=22;c.sp='queen'}c.x=q.x;c.y=q.y;c.a=q.face>0?q.pitch:Math.PI-q.pitch;c.st=q.st;c.cloak=0;c.kx=c.ky=0;c.hp=q.hp;c.hide=q.st=='under'||q.st=='intro'&&q.t<2.2||q.st=='dead'&&q.t>2.6}
 function qnFx(x,y,n,col,sp){for(let i=0;i<n;i++)pop(x+random()*90-45,y+random()*30-15,3,i%3?col:'#fff',sp)}
@@ -1361,16 +1361,16 @@ function qnHurt(d,key,label,x,y){const q=QN;if(!q||!qnFighting()||BN?.god==2)ret
  const was=qnPhase();q.hp=max(0,q.hp-d);(q.log??={})[label||'poison']=(q.log[label||'poison']||0)+d;
  if(key){q.flash=.3;q.hit=.5;shake=max(shake,.45);note(95,.3,.14,'sawtooth',38);float(x??q.x,(y??q.y)-QN_R-16,`${label} −${round(d)}`,'#ffe278');qnFx(x??q.x,y??q.y,14,'#c9a0ff',260)}
  if(q.hp<=0){qnDie();return true}
- if(qnPhase()!=was){const p=qnPhase();toast(p==2?'Queen Clownfish is enraged!':'Her armour cracks. She is furious!',1);q.st='roar';q.t=0;q.vx=q.vy=0;qnBellow(p)}
+ if(qnPhase()!=was){const p=qnPhase();toast(p==2?'Berry Prawn is enraged!':'Her shell cracks. She is furious!',1);q.st='roar';q.t=0;q.vx=q.vy=0;qnBellow(p)}
  return true}
 function qnBellow(p){[96,71,52].forEach((f,i)=>setTimeout(()=>note(f+p*6,1.2,.22,'sawtooth',f*.5),i*90));navigator.vibrate?.([120,60,220])}
 function qnStun(sec){const q=QN;if(q.st=='dead'||q.st=='roar')return;q.st='stun';q.t=0;q.dur=sec;q.vx*=-.18;q.vy=0;q.chain=0;q.open=.4}
-function qnDie(){const q=QN;q.hp=0;q.st='dead';q.t=0;q.vx=q.vy=0;q.open=1;qnShots=[];qnPools=[];shake=1;slow=1.2;note(70,1.6,.2,'sawtooth',26);toast('Queen Clownfish is falling!',1)}
+function qnDie(){const q=QN;q.hp=0;q.st='dead';q.t=0;q.vx=q.vy=0;q.open=1;qnShots=[];qnPools=[];shake=1;slow=1.2;note(70,1.6,.2,'sawtooth',26);toast('Berry Prawn is falling!',1)}
 /* in some worlds there is a hill right outside the way out: hollow the doorway and room for a nest, so it is never a dead end */
 function openWayOut(){S.tun=S.tun||{};const cx=OUTX(),cy=OUTY(),R=HR+60;for(let x=LX1;x<=cx+R;x+=CELL/2)for(let y=cy-R;y<=cy+R;y+=CELL/2)if(y>baseY(x)&&(hypot(x-cx,y-cy)<R||x<cx&&abs(y-cy+20)<110))S.tun[ck(x,y)]=1}
 function qnWon(){openWayOut();S.queenDead=1;const first=!S.ramDead;S.ramDead=1;if(!tutWaits())queenIntel();const x=QN.x;S.crown={x:clamp(x,QA.x-QA.rx+220,QA.x+QA.rx-260),y:clamp(QN.by??QN.y,QA.top+100,QA.fl-QBR),left:5};qnReset();
  for(let i=0;i<46;i++)food.push({k:i%3?'meat':'shell',x:x+random()*200-100,y:QA.fl-60-random()*130,vx:random()*240-120,vy:-random()*160,v:i%3?14:8,r:i%3?7:6,l:200});
- toast(first?'Queen Clownfish is beaten! The way out is open, and your nest can be upgraded.':'Queen Clownfish is beaten! Feast.',1);[392,494,587,784].forEach((f,i)=>setTimeout(()=>note(f,.45,.07),i*140));save()}
+ toast(first?'Berry Prawn is beaten! The way out is open, and your nest can be upgraded.':'Berry Prawn is beaten! Feast.',1);[392,494,587,784].forEach((f,i)=>setTimeout(()=>note(f,.45,.07),i*140));save()}
 /* where she would be if nothing were in the way, pushed back inside the chamber */
 function qnClamp(q){const R=QN_R*.7;let hit=0;if(q.y>QA.fl-R){q.y=QA.fl-R}
  const rx=QA.rx-R,ry=QA.ry-R*.8,u=(q.x-QA.x)/rx,v=(q.y-QA.y)/ry,d=hypot(u,v);if(d>1){q.x=QA.x+u/d*rx;q.y=min(QA.fl-R,QA.y+v/d*ry);hit=1}return hit}
@@ -1561,7 +1561,7 @@ function qnTick(dt){if(MAP)return;if(!started||BN||!mpAny(qnNear)){if(QN&&!BN)qn
  if(!QN){const on=!S.queenDead&&!dead&&!ws&&time>qnBerryCd&&biting(QBERRY.x,QBERRY.y,QBERRY.r);
   if(on){if(floor((qnNib+dt)/.22)>floor(qnNib/.22)){note(140,.07,.07,'square',60);qnFx(QBERRY.x,QBERRY.y,5,'#f0325f',140);P.gulp=.2}qnNib+=dt;if(qnNib>.7){qnNib=0;qnWake();if(QN){gain('meat',40);berryMend('head')}}}else qnNib=max(0,qnNib-dt);return}
  if(dead&&!MPON){qnReset();return}
- if(!mpAny(()=>!qnAway())&&QN.st!='dead'){qnReset();toast('Queen Clownfish settles back into her rock.',1);return}
+ if(!mpAny(()=>!qnAway())&&QN.st!='dead'){qnReset();toast('Berry Prawn settles back into her rock.',1);return}
  mpBoss(dt);if(!QN)return;qnSmash();
  /* a little to eat while you fight */
  if(qnFighting()&&(qnFoodT-=dt)<0){qnFoodT=6;if(food.filter(f=>qnInOval(f.x,f.y)).length<14){const x=QA.x+(random()*2-1)*(QA.rx-200);food.push({k:'lime',x,y:QA.fl-60-random()*150,vx:0,vy:0,v:5,r:6,l:25})}}
@@ -1572,45 +1572,23 @@ function qnTick(dt){if(MAP)return;if(!started||BN||!mpAny(qnNear)){if(QN&&!BN)qn
 /* ---------- drawing ---------- */
 const qnShape=(pts,col,lw=5)=>{g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.closePath();g.fillStyle=col;g.fill();if(lw){g.strokeStyle=INK;g.lineWidth=lw;g.lineJoin='round';g.stroke()}};
 const qnEl=(x,y,a,b,col,lw=5,rot=0)=>{g.beginPath();g.ellipse(x,y,a,b,rot,0,T);g.fillStyle=col;g.fill();if(lw){g.strokeStyle=INK;g.lineWidth=lw;g.stroke()}};
-/* the Queen is a clownfish: sweet from a distance. Same box as the catfish she replaced (mouth out at 1.3R,
-   stalk on her brow), so nothing about the fight moves */
-function clownQueen(R,o){const{open=0,puff=0,sway=0,body='#ff8a1f',belly='#ffb45c',fin='#ff9f2e',cracks=0,angry=1,white}=o,C=v=>white?'#fff':v,w=sin(sway)*R*.16,lw=max(3,R*.07);
- g.lineCap=g.lineJoin='round';
- const path=f=>{g.beginPath();f();g.closePath()},paint=(col,W_=lw)=>{g.fillStyle=col;g.fill();if(W_){g.strokeStyle=INK;g.lineWidth=W_;g.stroke()}};
- /* round tail and fins, each with its black edge */
- path(()=>{g.moveTo(-R*.98,-R*.16);g.bezierCurveTo(-R*1.5,-R*.75+w,-R*2.05,-R*.5+w,-R*1.98,w);g.bezierCurveTo(-R*2.05,R*.55+w,-R*1.5,R*.75+w,-R*.98,R*.22)});paint(C(fin),lw*1.6);
- path(()=>{g.moveTo(-R*1.0,-R*.4);g.bezierCurveTo(-R*.9,-R*1.25,-R*.3,-R*1.2,-R*.15,-R*.75);g.bezierCurveTo(R*.05,-R*1.3,R*.65,-R*1.2,R*.7,-R*.6)});paint(C(fin),lw*1.6);
- path(()=>{g.moveTo(-R*.85,R*.4);g.quadraticCurveTo(-R*.75,R*1.15,-R*.2,R*.65)});paint(C(fin),lw*1.6);
- const gape=R*(.1+open*.55);
- /* inside of the mouth, then the lower jaw */
- path(()=>{g.moveTo(R*.4,R*.18);g.lineTo(R*1.34,R*.1);g.quadraticCurveTo(R*1.0,R*.3+gape*.9,R*1.24,R*.18+gape);g.quadraticCurveTo(R*.75,R*.4+gape,R*.4,R*.18)});paint('#7a1830');
- if(open>.25){g.fillStyle='#ff7a9c';g.beginPath();g.ellipse(R*.85,R*.3+gape*.6,R*.24,R*.08+gape*.13,.15,0,T);g.fill()}
- path(()=>{g.moveTo(R*.2,R*.28);g.quadraticCurveTo(R*.7,R*.4+gape,R*1.24,R*.18+gape);g.quadraticCurveTo(R*.95,R*.72+gape*.8,R*.1,R*.72)});paint(C(belly));
- /* body: one plump oval with a blunt face */
- const bodyPath=()=>{g.moveTo(-R*1.05,-R*.18);g.bezierCurveTo(-R*.65,-R*.9,R*.5,-R*.98,R*1.08,-R*.55);g.quadraticCurveTo(R*1.46,-R*.22,R*1.38,R*.08);g.lineTo(R*.4,R*.2);g.bezierCurveTo(R*.2,R*.78,-R*.6,R*.72,-R*1.05,R*.24)};
- path(bodyPath);g.fillStyle=C(body);g.fill();
- /* three white bands, edged in black, cut to the body */
- g.save();path(bodyPath);g.clip();
- for(const[x,wd,b]of[[.3,.3,.14],[-.42,.34,.2],[-1.0,.18,.08]]){path(()=>{g.moveTo(R*(x-wd/2),-R*1.1);g.quadraticCurveTo(R*(x-wd/2+b*2),0,R*(x-wd/2),R*1.0);g.lineTo(R*(x+wd/2),R*1.0);g.quadraticCurveTo(R*(x+wd/2+b*2),0,R*(x+wd/2),-R*1.1)});paint(C('#fff'),lw*1.1)}
- g.restore();path(bodyPath);g.strokeStyle=INK;g.lineWidth=lw;g.stroke();
- g.fillStyle='rgba(255,255,255,.28)';g.beginPath();g.ellipse(R*.75,-R*.62,R*.28,R*.08,.3,0,T);g.fill();
- /* teeth */
- for(let i=0;i<4;i++){const k=.2+i*.23,x=R*.4+R*.94*k,y=R*.19-R*.09*k;qnShape([[x-R*.07,y],[x+R*.015,y+R*.17],[x+R*.09,y-R*.005]],'#fff',lw*.55);
-  if(i<3&&open>.15){const y2=R*.28+gape*(.6+k*.4);qnShape([[x-R*.06,y2+R*.05],[x+R*.02,y2-R*.13],[x+R*.09,y2+R*.03]],'#fff',lw*.55)}}
- if(puff>.02){/* cheeks blown out, the acid glowing at her lips */
-  qnEl(R*(.55+.06*puff),R*(.12+.08*puff),R*(.35+.55*puff),R*(.24+.55*puff),C(body),lw);qnEl(R*.5,R*.28,R*.26*puff,R*.18*puff,C('rgba(255,110,170,.75)'),0);qnEl(R*.55,-R*.02-R*.2*puff,R*.3*puff,R*.09*puff,'rgba(255,255,255,.35)',0,-.2);
-  const bx=R*(1.0+.45*puff),by=R*.16;g.fillStyle='rgba(157,255,79,.35)';g.beginPath();g.arc(bx,by,R*.36*puff*(1+.12*sin(time*18)),0,T);g.fill();qnEl(bx,by,R*.22*puff,R*.22*puff,C('#9dff4f'),lw*.7)}
- /* side fin */
- g.save();g.translate(-R*.08,R*.36);g.rotate(.35+sin(sway*1.3)*.25);qnEl(-R*.22,R*.1,R*.4,R*.22,C(fin),lw*1.6);g.restore();
- /* eye and brow: the angrier she is, the redder the eye and the harder the frown */
- if(angry>2){g.fillStyle=`rgba(255,40,60,${.35+.2*sin(time*9)})`;g.beginPath();g.arc(R*.82,-R*.33,R*.4,0,T);g.fill()}
- qnEl(R*.82,-R*.33,R*.23,R*.23,['#fff','#ffd9c2','#ffe23c'][angry-1],lw*.7);dot(R*.89,-R*.3,R*(angry>2?.08:.11),angry>1?'#e0103c':INK);dot(R*.92,-R*.34,R*.035,'#fff');
- g.strokeStyle=INK;g.lineWidth=R*(.09+.04*angry);g.beginPath();g.moveTo(R*(.54-.04*angry),-R*(.56+.07*angry));g.lineTo(R*1.15,-R*(.46-.06*angry));g.stroke();
- if(angry>1){g.strokeStyle='#8b0620';g.lineWidth=R*.05;g.beginPath();for(const[u,v]of(angry>2?[[.4,-.66],[1.2,-.56]]:[[.4,-.66]])){g.moveTo(R*(u-.1),R*(v-.04));g.lineTo(R*(u-.02),R*(v-.02));g.lineTo(R*u,R*(v-.12));g.moveTo(R*(u+.1),R*(v+.02));g.lineTo(R*(u+.02),R*v);g.lineTo(R*u,R*(v+.1))}g.stroke();
-  for(const k of[.3,.85]){const x=R*.4+R*.94*k,y=R*.19-R*.09*k;qnShape([[x-R*.08,y],[x+R*.02,y+R*(.16+.08*angry)],[x+R*.1,y-R*.01]],'#fff',lw*.55)}}
- /* her crown of coral */
- for(const[x,y]of[[-.18,-.78],[.52,-.76]]){for(const[W_,c]of[[R*.15,INK],[R*.08,C('#ff6f91')]]){g.strokeStyle=c;g.lineWidth=W_;g.beginPath();g.moveTo(R*x,R*y);g.lineTo(R*(x-.04),R*(y-.34));g.moveTo(R*(x-.02),R*(y-.17));g.lineTo(R*(x+.15),R*(y-.3));g.stroke()}}
- if(cracks){g.strokeStyle='#3a0d12';g.lineWidth=max(3,R*.045);g.beginPath();for(const l of[[[-.7,-.3],[-.45,-.05],[-.55,.2],[-.3,.4]],[[.2,-.75],[.3,-.45],[.12,-.3],[.3,-.1]],[[-.05,-.6],[-.2,-.35],[-.02,-.15]]].slice(0,cracks))l.forEach(([u,v],i)=>g[i?'lineTo':'moveTo'](u*R,v*R));g.stroke()}}
+/* the boss is the Berry Prawn: your drawing, curled up with spikes on its back. Same box as before (mouth out
+   at 1.3R, stalk on the brow), so nothing about the fight moves */
+function berryPrawn(R,o){const{open=0,puff=0,sway=0,cracks=0,angry=1,white}=o,C=v=>white?'#fff':v,s=R/140,X=u=>(u-233)*s,Y=v=>(v-182)*s,lw=max(3,R*.06);
+ const tint=[{},{'#5f9c86':'#c9804a','#a6d5a2':'#f0bd78','#d7e8ae':'#ffe0a0'},{'#5f9c86':'#b7453f','#a6d5a2':'#e8806a','#d7e8ae':'#ffc09a'}][angry-1];
+ g.save();g.lineCap=g.lineJoin='round';g.scale(s,s);g.translate(-233,-182);
+ for(const[d,fill,line,w]of ART.bprawn.l){const feet=fill=='#eaa14b'&&d.startsWith('M130 255'),eye=d.startsWith('M368 181')||d.startsWith('M381 181');if(eye)continue;const q=artPath(d);g.save();if(feet)g.translate(sin(sway)*9,cos(sway*1.4)*5);
+  g.fillStyle=C(tint[fill]||fill);g.fill(q);if(line!='none'){g.strokeStyle=line;g.lineWidth=max(w,lw/s);g.stroke(q)}g.restore()}
+ g.restore();
+ /* mouth */
+ if(open>.05){const gape=R*(.06+open*.36);g.beginPath();g.moveTo(X(378),Y(214));g.quadraticCurveTo(R*1.36,R*.12,R*1.38,R*.14);g.quadraticCurveTo(R*1.34,R*.2+gape,R*1.2,R*.24+gape);g.quadraticCurveTo(R*1.02,R*.34+gape*.6,X(378),Y(214));g.closePath();g.fillStyle='#7a1830';g.fill();g.strokeStyle=INK;g.lineWidth=lw;g.stroke();
+  for(let i=0;i<3;i++){const x=R*(1.08+i*.1),y=R*(.21-i*.03);qnShape([[x-R*.045,y],[x+R*.01,y+R*.12],[x+R*.06,y-R*.005]],'#fff',lw*.5)}}
+ if(puff>.02){const bx=R*(1.32+.35*puff),by=R*.22;g.fillStyle='rgba(157,255,79,.35)';g.beginPath();g.arc(bx,by,R*.36*puff*(1+.12*sin(time*18)),0,T);g.fill();qnEl(bx,by,R*.22*puff,R*.22*puff,C('#9dff4f'),lw*.7)}
+ /* eye and brow: the angrier it is, the redder the eye and the harder the frown */
+ const ex=X(390),ey=Y(181);if(angry>2){g.fillStyle=`rgba(255,40,60,${.35+.2*sin(time*9)})`;g.beginPath();g.arc(ex,ey,R*.34,0,T);g.fill()}
+ qnEl(ex,ey,R*.17,R*.17,['#f5d56a','#ffd9c2','#ffe23c'][angry-1],lw*.8);dot(ex+R*.045,ey+R*.01,R*(angry>2?.055:.075),angry>1?'#e0103c':INK);dot(ex+R*.07,ey-R*.025,R*.025,'#fff');
+ if(angry>1){g.strokeStyle=INK;g.lineWidth=R*(.05+.025*angry);g.beginPath();g.moveTo(ex-R*.24,ey-R*(.2+.04*angry));g.lineTo(ex+R*.2,ey-R*.14);g.stroke()}
+ if(cracks){g.strokeStyle='#3a0d12';g.lineWidth=max(3,R*.045);g.beginPath();for(const l of[[[165,140],[195,170],[180,200],[210,235]],[[300,95],[315,135],[290,160],[315,190]],[[230,290],[262,268],[300,288]]].slice(0,cracks))l.forEach(([u,v],i)=>g[i?'lineTo':'moveTo'](X(u),Y(v)));g.stroke()}}
 /* one catfish, facing +x, about R in half-height */
 function catfish(R,o){const{open=0,puff=0,sway=0,body,belly,fin,queen,cracks=0,angry=1,white}=o,C=v=>white?'#fff':v,w=sin(sway)*R*.16,lw=max(3,R*.07);
  g.lineCap=g.lineJoin='round';
@@ -1653,7 +1631,7 @@ function qnDraw(c){const q=QN;if(!q||q.c!==c||c.hide)return;const p=qnPhase();
   for(let i=1;i<n;i++){const k=i/n,[x0,y0]=t[i-1],[x1,y1]=t[i],a=atan2(y1-y0,x1-x0)+Math.PI/2,u=cos(a),v=sin(a);
    for(const[o,w,col]of[[0,QN_R*1.5*k,`rgba(255,170,90,${.3*k})`],[-QN_R*.7,7*k,`rgba(255,255,255,${.8*k})`],[QN_R*.7,7*k,`rgba(255,255,255,${.8*k})`]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(x0+u*o,y0+v*o);g.lineTo(x1+u*o,y1+v*o);g.stroke()}}}
  fishTurn(q,qnHeading(),q.st=='charge'?.4:q.st=='inflate'?.09:.14);g.save();g.translate(q.x,q.y);g.rotate(q.da);g.scale(1,q.roll);if(q.st=='stun')g.rotate(sin(time*18)*.05);if(q.st=='pin')g.rotate(time*13);if(q.st=='pinWarn')g.rotate(q.t*q.t*22);if(q.st=='inflate')g.scale(1+.1*q.puff,1+.1*q.puff);
- clownQueen(QN_R,{open:q.open,puff:q.puff,sway:q.sway,body:['#ff8a1f','#f4561c','#d6232a'][p-1],belly:['#ffb45c','#ff8a4c','#f2605c'][p-1],fin:['#ff9f2e','#ff6a24','#e33a34'][p-1],cracks:p==3?3:p==2?1:0,angry:p,white:q.flash>0&&floor(time*20)%2});g.restore();
+ berryPrawn(QN_R,{open:q.open,puff:q.puff,sway:q.sway,cracks:p==3?3:p==2?1:0,angry:p,white:q.flash>0&&floor(time*20)%2});g.restore();
  {const[ax,ay]=fishAt(q,q.x,q.y,.15*QN_R,-.7*QN_R);dangle(q,ax,ay,QBR+QN_R*.75);qnBerry(q.bx,q.by,QBR,ax,ay)}
  if(p>1)for(let i=0;i<p*3;i++){const k=(time*.9+i/(p*3))%1;dot(q.x+sin(i*2.3)*QN_R*1.1,q.y-QN_R*(.6+k*1.2),QN_R*.11*(1-k)+2,p>2?`rgba(255,90,90,${.8*(1-k)})`:`rgba(255,255,255,${.55*(1-k)})`)}
  if(q.st=='stun')for(let i=0;i<4;i++)dot(q.x+cos(time*5+i*1.57)*QN_R*.9,q.y-QN_R-20+sin(time*5+i*1.57)*11,7,'#ffe278')}
@@ -1772,7 +1750,7 @@ function qnShotsDraw(){for(const b of qnShots){if(b.roar){const k=1-b.l/.7;g.str
   g.beginPath();g.moveTo(R*(1+w),0);g.bezierCurveTo(R*(1+w),R*(1-w),-R*.2,R*(1.05+w),-R*1.35,0);g.bezierCurveTo(-R*.2,-R*(1.05-w),R*(1+w),-R*(1+w),R*(1+w),0);g.closePath();g.fillStyle='#8fe83f';g.fill();g.strokeStyle=INK;g.lineWidth=5;g.stroke();
   qnEl(R*.15,R*.1,R*.55,R*.5,'#c8ff7a',0);dot(R*.35,-R*.35,R*.2,'#f4ffe4');dot(-R*.3,R*.3,R*.13,'#5cb531');g.restore()}}
 function qnBar(){const q=QN;if(!q||ws||q.st=='intro'&&q.t<2.9)return;const w=W-48,x=24,y=bossY(),k=max(0,q.hp/QN_HP)*(q.st=='intro'?q.shown:1);
- g.save();g.textAlign='center';g.textBaseline='middle';g.font='800 22px Rubik,sans-serif';g.lineWidth=6;g.strokeStyle=INK;g.fillStyle='#fff';g.strokeText('QUEEN CLOWNFISH',W/2,y-18);g.fillText('QUEEN CLOWNFISH',W/2,y-18);
+ g.save();g.textAlign='center';g.textBaseline='middle';g.font='800 22px Rubik,sans-serif';g.lineWidth=6;g.strokeStyle=INK;g.fillStyle='#fff';g.strokeText('BERRY PRAWN',W/2,y-18);g.fillText('BERRY PRAWN',W/2,y-18);
  g.fillStyle=INK;g.fillRect(x-4,y-4,w+8,22);g.fillStyle='#4b5560';g.fillRect(x,y,w,14);q.ghost=max(k,(q.ghost??k)-.003);g.fillStyle='#fff';g.fillRect(x,y,w*q.ghost,14);g.fillStyle='#a855e8';g.fillRect(x,y,w*k,14);g.fillStyle='#ffffff55';g.fillRect(x,y,w*k,5);g.restore()}
 let lastNom=0,step=0;/* the raptor's music, made on the spot: war drums, a low grinding line and brass swells. Fades in when it has noticed you */
 let mus=null,musStep=0,musNext=0,musVol=0;
@@ -2647,7 +2625,7 @@ const BEAST={
  wolf:{n:'Lone Eel',hp:90,R:13,v:118,bite:12},
  ambush:{n:'Lurker',hp:110,R:20,v:300,bite:16},
  ram:{n:'Catfish',hp:240,R:33,v:55,bite:30,big:1},
- queen:{n:'Queen Clownfish',hp:1100,R:78,v:80,bite:22,big:1},
+ queen:{n:'Berry Prawn',hp:1100,R:78,v:80,bite:22,big:1},
  crab:{n:'Clawback',hp:130,R:26,v:58,bite:18,big:1},
  urchin:{n:'Urchin',hp:190,R:30,v:36,bite:18,big:1},
  shrimp:{n:'Shrimp',hp:7,R:6,v:75,bite:0},
@@ -4821,7 +4799,7 @@ const eggCost=()=>{const v=max(30,round(60*upkeep()));return{p:v,f:v}},foundCost
 
 const feedsFrom=()=>{const t=onTube();return t?S.nests[t.r.a].store:layEnd()?S.nests[S.lay.a].store:null};
 /* what stops a nest being founded here; empty when nothing does */
-const nestWhy=()=>{if(!S.queenDead&&!S.ramDead&&!S.party)return'Beat the Queen Clownfish first';if(S.tut?.c=='berry'&&S.tut.s==1&&P.x<=LX1)return'Build it out to the right';if(S.nests.length>=NESTMAX)return`${NESTMAX} nests is the most you can keep`;if(P.x<=SHORE+200)return'Too close to the shore';
+const nestWhy=()=>{if(!S.queenDead&&!S.ramDead&&!S.party)return'Beat the Berry Prawn first';if(S.tut?.c=='berry'&&S.tut.s==1&&P.x<=LX1)return'Build it out to the right';if(S.nests.length>=NESTMAX)return`${NESTMAX} nests is the most you can keep`;if(P.x<=SHORE+200)return'Too close to the shore';
  const need=onTube()||layEnd()?420:900,d=nearNest()[1];if(d<=need)return`Too close to a nest. Swim ${spanM(max(10,need-d+9))} further`;
  const st=feedsFrom(),miss=Object.entries(foundCost()).map(([q,n])=>[q,ceil(n-S.carry[q]-S.pouch[q]-(st?st[q]:0))]).filter(([q,n])=>n>0);
  return miss.length?`Need ${miss.map(([q,n])=>`${n} more ${MAT[q]}`).join(' and ')}`:''};
@@ -5969,7 +5947,7 @@ function organPage(buy){organ();const coming=(S.plan||[]).filter(o=>ORG[o.job.t]
  const rest=Object.keys(ORG).filter(q=>!hasOrg(q)&&!(S.plan||[]).some(o=>o.job.t==q)&&(q!='resist'||!early()));
  if(rest.length)h+='<h3>New organs</h3>'+rest.map(q=>full?card('none:'+q,ORG[q],S[q]>0?'You have grown this before.':'Needs a free organ slot.','Full',true,limbless(q))
    :S[q]>0?card('organ:put:'+q,q=='crop'?ORG[q]:`${ORG[q]}, level ${S[q]}`,'You have grown this before.','Put in'):organBuy(q,buy)).join('');
- return h+(early()?'<p>More opens after you beat Queen Clownfish.</p>':S.brain?'':card('none','Intelligence','Comes from beating bosses. With it you can plant seeds.','Locked',true))}
+ return h+(early()?'<p>More opens after you beat Berry Prawn.</p>':S.brain?'':card('none','Intelligence','Comes from beating bosses. With it you can plant seeds.','Locked',true))}
 const limbless=q=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${(LOOK[q]||ORGPIC.slot)[1]}</svg>`;
 /* where the two organ slots sit on your body, and drawing them */
 const orgXY=q=>{const a=P.a+(q=='belly'?0:q=='slot'?2.094:q=='brain'?Math.PI:-2.094);const d=rad()*.52*(shp().o?inK(a-P.a):1);return[P.x+cos(a)*d,P.y+sin(a)*d]},orgR=()=>rad()*.36*minK();
@@ -6014,13 +5992,13 @@ const does=l=>l.d=='fin'?`adds ${round(25*mult(l))}% turning`:l.d=='paddle'?`add
  const nest=ws.mode=='nest',tab={organs:'organs',body:'body',shape:'body',mouth:'mouth',m2:'mouth',gutlist:'gut',gut:'gut'}[ws.mode]||'limbs';
  const named=nest&&ws.page!='diet';$('#w-title').textContent=ws.page=='diet'?'Diet':nest?nestName(P.in):'Grow';$('#w-title').classList.toggle('rename',named);$('#w-tabs').hidden=nest;for(const t of $('#w-tabs').children)t.setAttribute('aria-pressed',t.dataset.a=='tab:'+tab);const drawing=ws.mode=='place'||ws.mode=='grow';ws.ph=drawing?(isArm(ws.draft?.l||{})?round(min(H*.54,450)):ws.draft?.l?.d=='thorn'?round(min(H*.64,450)):ws.mode=='grow'||ws.draft?300:250):round(H*(ws.mode=='limb'?.5:.6));$('#ws').style.setProperty('--ph',ws.ph+'px');$('#w-tabs').hidden=nest||drawing||ws.mode=='shape'||ws.mode=='limb';$('#w-tabs [data-a="tab:limbs"]').classList.toggle('sore',S.limbs.some(l=>hurtOf(l)));wsStats();let h='';const top=()=>drawing||ws.mode=='shape'?'':(S.reshape&&ws.mode=='body'?card('reshape','Shape your new body','You grew. Set its shape.','Free',false):'');
  if(ws.page=='diet')h=dietPage();else if(nest){const n=S.nests[P.in];
-  if(L1()&&!S.ramDead){const hurt_=Object.keys(n.dmg||{}).length;const sl=sideList(n),list=sl.map(q=>`<div class="wside"><span>${q.n}</span><div class="wbar"><i style="width:${q.left*100}%;background:${wcol(q.left)}"></i></div><b style="color:${icol(q.open?0:q.left)}">${q.open?'OPEN':ceil(q.left*100)+'%'}</b></div>`).join('');h=`<div class="upart"><b class="pn">Nest defence: ${round(sl.reduce((a,q)=>a+q.max*q.left,0))} / ${round(sl.reduce((a,q)=>a+q.max,0))}</b>${list}${hurt_?`<button class="wfix" data-a="wfix">${fixLabel(n)}</button>`:''}<small>Upgrades, defence and rooms open after you beat Queen Clownfish.</small></div>`}else{
+  if(L1()&&!S.ramDead){const hurt_=Object.keys(n.dmg||{}).length;const sl=sideList(n),list=sl.map(q=>`<div class="wside"><span>${q.n}</span><div class="wbar"><i style="width:${q.left*100}%;background:${wcol(q.left)}"></i></div><b style="color:${icol(q.open?0:q.left)}">${q.open?'OPEN':ceil(q.left*100)+'%'}</b></div>`).join('');h=`<div class="upart"><b class="pn">Nest defence: ${round(sl.reduce((a,q)=>a+q.max*q.left,0))} / ${round(sl.reduce((a,q)=>a+q.max,0))}</b>${list}${hurt_?`<button class="wfix" data-a="wfix">${fixLabel(n)}</button>`:''}<small>Upgrades, defence and rooms open after you beat Berry Prawn.</small></div>`}else{
   ws.ntab??=S.ntab||'up';S.ntab=ws.ntab;/* the tab you were on last */
   h=`<div class="ntabs">${[['up','Upgrades'],['def','Defence']].map(([k,t])=>`<button data-a="ntab:${k}" aria-pressed="${(ws.ntab||'up')==k}">${t}</button>`).join('')}</div>`;
   const ups=keys=>keys.filter(k=>(n[k]||0)<NUP[k].max).map(k=>{const u=NUP[k];return buy('w'+k,u.max>1?`${u.n} ${(n[k]||0)+1}`:u.n,u.d,upCost(n,k))}).join(''),[walls,roomsBox]=wallPanel(n);
   h+=ws.ntab=='def'?walls+ups(['acid']):buy('nest',`Nest level ${(n.lv||0)+2}, step ${(n.step||0)+1} of 4`,`${pips(n.step||0)}Hold for one step, keep holding for the next. The fourth step makes every room wider, with faster healing.${!n.lv?' Opens travel tubes.':n.lv==1?' Fast travel also takes 3 intelligence.':''}`,nestCost(n))+ups(Object.keys(NUP).filter(k=>k!='acid'))+roomsBox+((n.lv||0)>=TUBE_LV||tubesInto(P.in)||S.lay?travelPanel():'')}}
  else if(ws.mode=='body'||ws.mode=='organs'){/* size upgrades are off for now; these three are there from the start */const tough=plateBox();
-  const later=early()?'<p>More opens after you beat Queen Clownfish.</p>':'';
+  const later=early()?'<p>More opens after you beat Berry Prawn.</p>':'';
   if(ws.mode=='organs')h=organPage(buy,row,sum);
   else h=`<div class="btns"><button class="go" data-a="reshape"><u>Draw your shape</u></button></div>`+(early()?'':buy('body',`Body size ${bsize()+2}`,'Twice the body, with double HP and ATK.',sizeCost()))+tough+(early()?later:''
   +((S.eyes||0)<EYES.length?buy('eyes',`Eyes, level ${(S.eyes||0)+1}`,`Pinch out to see further, up to ${(zoomMax()+.4).toFixed(2)}x (now ${zoomMax().toFixed(2)}x).`,EYES[S.eyes||0]):card('none',`Eyes, level ${EYES.length}`,`You can see up to ${zoomMax().toFixed(1)}x further.`,'Max',true))
@@ -6374,10 +6352,10 @@ function hud(){if(!P)return;requestAnimationFrame(dockPanels);chanceHud();wallHu
 function sheet(h,locked){paused=true;stick=null;keys={};$('#box').innerHTML=h;$('#sheet').hidden=false;$('#sheet').dataset.locked=locked?1:'';$('#box').scrollTop=0}
 function close(){paused=false;$('#sheet').hidden=true;hud();save()}
 function menu(tab){const how=tab==='how',dev=tab==='dev',tabs=`<div class="mtabs"><button data-a="tabgame" aria-pressed="${!how&&!dev}">Game</button><button data-a="tabhow" aria-pressed="${how}">How it works</button><button data-a="tabdev" aria-pressed="${dev}">Dev</button></div>`;
- if(dev)return sheet(`${tabs}<h2>Dev</h2><p>For testing. The bench never changes your save.</p><h3>Sucker grabbing</h3><p>Your weight is ${round(myWt())} (body ${round(sizeWt(rad()))}, parts ${round(bulk())}). A grazer is ${round(sizeWt(11))}, a crab ${round(sizeWt(26))}, a turtle ${round(sizeWt(32))}.</p>${['extra','solo'].map(k=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">${grabSays(k)}</span><button style="width:52px;flex:none" data-a="grab:${k}:-1" aria-label="Less">−</button><button style="width:52px;flex:none" data-a="grab:${k}:1" aria-label="More">+</button></div>`).join('')}<div class="row"><button class="go" data-a="bench">Test bench</button><button class="go" data-a="mapedit">Map builder</button><button data-a="retut">Play the tutorial (your game is kept)</button><button data-a="tut2">Tutorial stage 2 (your game is kept)</button><button data-a="logplay"><u>${logFlag('mmlog-play')=='0'?'Log my normal play: off':'Log my normal play: on'}</u></button><button data-a="logkeep"><u>${LOG.keep?'Play log kept: tap to undo':'Keep this play log'}</u></button><p class="sm">${logArmed()?logSentText():'Logging starts once you open the test bench.'}</p>${localStorage.getItem(KEY+'-beforeTutorial')?'<button data-a="untut">Back to my game from before it</button>':''}${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button><button data-a="testqueen">Test the Queen fight</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button data-a="close">Keep swimming</button></div>`);const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
+ if(dev)return sheet(`${tabs}<h2>Dev</h2><p>For testing. The bench never changes your save.</p><h3>Sucker grabbing</h3><p>Your weight is ${round(myWt())} (body ${round(sizeWt(rad()))}, parts ${round(bulk())}). A grazer is ${round(sizeWt(11))}, a crab ${round(sizeWt(26))}, a turtle ${round(sizeWt(32))}.</p>${['extra','solo'].map(k=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">${grabSays(k)}</span><button style="width:52px;flex:none" data-a="grab:${k}:-1" aria-label="Less">−</button><button style="width:52px;flex:none" data-a="grab:${k}:1" aria-label="More">+</button></div>`).join('')}<div class="row"><button class="go" data-a="bench">Test bench</button><button class="go" data-a="mapedit">Map builder</button><button data-a="retut">Play the tutorial (your game is kept)</button><button data-a="tut2">Tutorial stage 2 (your game is kept)</button><button data-a="logplay"><u>${logFlag('mmlog-play')=='0'?'Log my normal play: off':'Log my normal play: on'}</u></button><button data-a="logkeep"><u>${LOG.keep?'Play log kept: tap to undo':'Keep this play log'}</u></button><p class="sm">${logArmed()?logSentText():'Logging starts once you open the test bench.'}</p>${localStorage.getItem(KEY+'-beforeTutorial')?'<button data-a="untut">Back to my game from before it</button>':''}${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button><button data-a="testqueen">Test the Berry Prawn fight</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button data-a="close">Keep swimming</button></div>`);const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
  if(how)return sheet(`${tabs}<h2>How it works</h2><h3>Moving</h3><p>Drag to swim. Drag further to go fast. There is no tap or button to dash. Let go and you stay put. Inside a nest you always move at full speed, for free.</p><p>Pinch to zoom out and back. Grow eyes to see further.</p><h3>A life</h3><p>A life is about three hours of play. Keep one egg waiting at a nest. When you die, or return to the tide, a grown creature picks three traits and the egg gets two of them. With no egg you come back with none.</p><h3>Eating</h3><p>Food only goes in at your mouth. Your mouths and teeth set what you can bite, and your body turns it into calories. Every part burns them, and at zero you lose life. Each body level can only burn so much a second: that is your calorie cap, and you choose what fits inside it. Resting limbs burn nothing. At a nest you eat by yourself. Diet sets what gets eaten first and how your belly is shared.</p><h3>Growing</h3><p>At a nest, tap Grow. Tap a price for details, press and hold it to buy. Growth takes time and food. Hurt limbs heal faster if you rest them.</p><h3>Fighting</h3><p>Shelled creatures only give way to tough teeth, a spike or a hard knock. Spikes hurt with speed: ram, spin, or let something charge you. Pincers grab: lift your finger to throw, or set them to feed your mouth.</p><h3>Digging</h3><p>Swim into the ground to chew through it. Darker layers and tougher rocks need tougher crushing teeth, and give more calcium.</p><h3>Nests</h3><p>To start another, swim well away and carry the price, then stay still and press and hold your creature. Confirm to build. It comes with an egg if you have none. While laying a tube, a button at the bottom builds the nest at its end. Predators can break sections of the wall, so watch their health and fight what gets in. In the Nest panel, add layers, armour plating and wall spikes, or tap Repair now. Walls do not mend by themselves. Repair costs half what the wall cost to build, for the part that is damaged. Eggs hatch at dawn, and you carry on as one of your babies if you die.</p><h3>Garden</h3><p>At body size 3 you can grow a Brain. Then eating plants turns up seeds. Swim down to open sea bed and tap Plant. Kelp and berry bushes give fibre, coral calcium.</p><h3>Tubes</h3><p>A level 3 nest can build a quick tube: swim it out to lay it, and end it at another nest or a new one. Joined nests share one store. Swim out of a nest through a tube mouth, or tap Enter tube beside one, then steer along it. An unfinished tube is amber and can’t be entered until it joins a second nest. Buy Fast travel at a level 3 nest to jump from there using the map.</p><h3>The sea</h3><p>The shore is to the left. To the right the floor drops away, and it gets more dangerous the further and deeper you go. Nights are worse, and a new moon is the worst.</p><div class="row"><button class="go" data-a="close">Keep swimming</button></div>`);
  sheet(`${tabs}<h2>Life ${S.life}, day ${S.day}</h2><p>Furthest from land: ${landM(max(S.best*10,0))} m. ${S.babies.length?'An egg is waiting':'No egg waiting'}.</p><p>${ageSay()}. Traits: ${traitList()}.</p><h3>Your nests</h3><p>${S.nests.map((n,i)=>`${esc(nestName(i))}: ${way(n)}`).join('<br>')}</p>
- <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 1 Jan, 10.22pm</small></div>`)}
+ <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 1 Jan, 10.24pm</small></div>`)}
 $('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a=='mapedit')return mapOpen();if(d.a?.startsWith('pick:')){const act=d.a.slice(5);close();if(ws){ws.picked=act;$('#w-body').onclick({target:{closest:()=>({dataset:{a:act}})}})}return}if(d.a=='tabdev')return;/* holding opens it: not something to tell players */if(d.a=='tabhow'||d.a=='tabgame')return menu(d.a=='tabhow'?'how':'');if(d.a=='mp'){close();return openMenu()}if(d.a=='bench')return benchOpen();if(d.a=='logplay'){logFlag('mmlog-play',logFlag('mmlog-play')=='0'?'1':'0');return menu('dev')}if(d.a=='logkeep'){logKeep();return menu('dev')}if(d.a=='untut'){const o=JSON.parse(localStorage.getItem(KEY+'-beforeTutorial')||'null');if(!o||MPON)return toast('Leave the room first.',1);localStorage.removeItem(KEY+'-beforeTutorial');TUT=null;tutHide();return useSave(o)}if(d.a=='tut2'){if(GUEST||MPON)return toast('Leave the room first.',1);save();if(!(S.devTut&&S.tut&&S.tut.c!='done')){libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}}S=fresh();S.devTut=1;S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.stomach=1;S.tut={c:'free',s:0};TUT=null;started=false;enter();close();begin();
  P.x=QA.x-160;P.y=QA.y;P.in=-1;P.trail.forEach(q=>{q.x=P.x;q.y=P.y});cam.x=P.x;cam.y=P.y;moveLimbs(0);qnReset();QN={x:QA.x,y:QA.y,by:QA.y,st:"dead",c:null};qnWon();return}if(d.a=='retut'){if(GUEST||MPON)return toast('Leave the room first.',1);save();if(!(S.devTut&&S.tut&&S.tut.c!='done')){libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}}S=fresh();S.devTut=1;S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.tut={c:'wake',s:0};TUT=null;started=false;enter();close();return save()}if(d.a?.startsWith('grab:')){const[,k,v]=d.a.split(':');grabSet(k,+v);return menu('dev')}if(d.a=='nsave')return saveName();if(moveAct(d.a))return;if(d.a=='noft'){const t=$('#box .sm');t.innerHTML='<b>Too far to jump.</b> A nest on the way has no fast travel. Buy it there, on a level 3 nest.';note(150,.15,.05,'square',110);return}if(d.a?.startsWith('go:')){close();begin();return ride(+d.a.slice(3))}if(d.baby!=null)become(+d.baby);else if(d.a=='reborn')become(-1);else if(d.a=='traitgo'||d.a?.startsWith('trait:'))traitAct(d.a);else if(d.a=='tide')tideSheet();else if(d.a=='tideyes'){close();die();if(S.pend){S.pend.tide=1;save()}}else if(d.a=='admin')adminSwap();else if(d.a=='testmid'){close();adminSwap(1)}else if(d.a=='testqueen'){close();adminSwap(1);if(S.admin){S.queenDead=0;qnReset();P.in=-1;P.x=QBERRY.x-160;P.y=QBERRY.y-110;P.vx=P.vy=0;for(const q of P.trail){q.x=P.x;q.y=P.y}S.hp=hpMax();S.cal=calMax();save();toast('Test creature. Touch the Royal Berry to wake her.',1)}}else if(d.a=='close')close();else if(d.a=='mute'){S.mute=!S.mute;save();menu()}else if(d.a=='tips'){S.noTips=S.noTips?0:1;save();menu()}else if(d.a?.startsWith('show:')){const k=d.a.slice(5);S[k]=S[k]?0:1;save();menu()}else if(b.dataset.a=='burnw'){S.noBurnWarn=S.noBurnWarn?0:1;save();menu()}
  else if(d.a=='wipe')sheet(`<h2>Start over?</h2><p>This erases your creature, nests and stores. It can't be undone from this menu.</p><div class="row"><button class="go" data-a="keep">Keep playing</button></div><button class="tiny" data-a="reset">Yes, erase and start over</button>`);else if(d.a=='keep')menu();else if(d.a=='reset'){S=fresh();if(CL.ready)S.linked=1;started=false;enter();close();toast('A new line begins.')}};
@@ -6596,7 +6574,7 @@ function momTick(dt){const was=TUT.t;TUT.t+=dt;const hit=(a)=>was<a&&TUT.t>=a,n=
  if(TUT.t>6.2&&random()<dt*24){const c=cutAt(TUT.t);pop(c.m[0]-d*10,c.m[1]+random()*30-15,3,'#cfeaff',30)}}
 /* the side facing the way she went takes it. A friend who joined sees it happen but leaves the shared walls alone */
 function breakNest(){const n=home();if(GUEST||TUT?.broke)return;if(TUT)TUT.broke=1;const cnt=sideCounts(n),d=herWay(),done=new Set;
- for(const[r,a,side]of sections(n))if(cos(a)*d>.35&&!done.has(side)){done.add(side);hurtWall(n,r,a,whp(n)*(cnt[side]||1)*.75,true,'Queen Clownfish')}}
+ for(const[r,a,side]of sections(n))if(cos(a)*d>.35&&!done.has(side)){done.add(side);hurtWall(n,r,a,whp(n)*(cnt[side]||1)*.75,true,'Berry Prawn')}}
 /* skipped or finished, it ends the same way */
 function momGone(){breakNest();S.trail=1;save()}
 function momDraw(x,y,face,held){const R=momR(),w=sin(time*(held?11:1.6));g.save();g.translate(x,y+(held?0:w*2));g.scale(face,1);if(held)g.rotate(w*.18);g.lineJoin=g.lineCap='round';g.strokeStyle=INK;g.lineWidth=4;g.fillStyle='#fff';
@@ -6606,7 +6584,7 @@ function momDraw(x,y,face,held){const R=momR(),w=sin(time*(held?11:1.6));g.save(
  g.lineWidth=3;g.beginPath();if(held)g.arc(R*.5,R*.34,R*.12,0,T);else g.arc(R*.48,R*.2,R*.2,.2,PI-.6);g.stroke();g.restore()}
 /* the Queen with no berry on her: only the bare stalk */
 function cutQueen(c){const{qx,qy,face,Q}=c;g.save();g.translate(qx,qy);g.scale(face,1);
- const ax=Q*.15,ay=-Q*.64,tx=Q*.95+sin(time*2.2)*8,ty=-Q*1.15+sin(time*3.1)*6;clownQueen(Q*.95,{open:TUT.t>5.4&&TUT.t<6.4?1:.25,sway:time*(TUT.t>6.2?9:5),angry:2});
+ const ax=Q*.15,ay=-Q*.64,tx=Q*.95+sin(time*2.2)*8,ty=-Q*1.15+sin(time*3.1)*6;berryPrawn(Q*.95,{open:TUT.t>5.4&&TUT.t<6.4?1:.25,sway:time*(TUT.t>6.2?9:5),angry:2});
  for(const[w,col]of[[9,INK],[5,'#4cae4c']]){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(ax,ay);g.quadraticCurveTo(Q*.3,ty-Q*.25,tx,ty);g.stroke()}g.restore()}
 /* a drift of motes leading the way she was taken, until the Queen is beaten */
 function trailDraw(){const n=S.nests[0];if(!n)return;const d=Math.sign(QA.x-n.x)||1;g.save();for(let i=0;i<34;i++){const u=(i/34+time*.012)%1,x=n.x+d*(hr(n)+30+u*900),y=n.y+sin(i*2.3+time*.7)*34-u*40;g.globalAlpha=.55*(1-u);dot(x,y,2.5+(i%3),'#e9f6ff')}g.restore()}
@@ -6743,7 +6721,7 @@ for(const ev of['pointerdown','click'])addEventListener(ev,e=>{if(!S?.tut)return
 addEventListener('pointerdown',e=>{const st=started&&!dc&&!dead&&(ws||!paused)&&tutStep();if(!st?.tap||!TUT||st.away&&!inside()||e.target.closest?.('#tut-skip,#menu'))return;e.stopImmediatePropagation();e.preventDefault();wake();if(performance.now()-TUT.at>450)tutNext()},true);
 /* ---------- play log: what happened, sent to the log store so Claude can read it afterwards. Nothing personal goes in it.
    Records in the test bench, and (once this device has opened the bench) in normal play too. Held on the phone until the store has it. ---------- */
-const BUILD='527';
+const BUILD='528';
 var LOG={ev:[],ring:[],win:null,seq:1,started:Date.now(),id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),keep:0,sent:0,busy:false,db:null,
  n:{hits:0,hurt:0,err:0},fr:{n:0,sum:0,busy:0,worst:0},last:{},shown:{fps:0,busy:0},pT:0,sT:0,state:'',dirty:false,stress:null,flushAt:Date.now()};
 const logFlag=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
@@ -7342,7 +7320,7 @@ function snapFor(p,R=0){const x=p.P.x,y=p.P.y,near=(o,R)=>abs(o.x-x)<R&&abs(o.y-
 /* ---------- guest: show what the host says ---------- */
 function mpMirror(map,list,make){const next=new Map();for(const e of list){let o=map.get(e.id);const d=e.d,fresh=!o;if(fresh)o=make(e);
    const ox=o.x,oy=o.y,keep=o._k;for(const k of keep||[])if(!(k in d))delete o[k];Object.assign(o,d);o._k=Object.keys(d);o.nid=e.id;o.tx=d.x;o.ty=d.y;if(!fresh&&dist(ox,oy,d.x,d.y)<300){o.x=ox;o.y=oy}next.set(e.id,o)}return next}
-function mpSnap(o){if(o.n)MP.seq=o.n;if(o.w.br>(S.brain||0))S.brain=o.w.br;S.t=o.w.t;S.day=o.w.day;if(!o.w.qd&&S.queenDead){S.queenDead=0;delete S.crown}if(o.w.qd&&!S.queenDead){S.queenDead=1;queenIntel();const q=o.q;S.crown={x:q?.x??QA.x,y:q?.y??QA.fl-300,left:5};toast('Queen Clownfish is beaten!',1)}
+function mpSnap(o){if(o.n)MP.seq=o.n;if(o.w.br>(S.brain||0))S.brain=o.w.br;S.t=o.w.t;S.day=o.w.day;if(!o.w.qd&&S.queenDead){S.queenDead=0;delete S.crown}if(o.w.qd&&!S.queenDead){S.queenDead=1;queenIntel();const q=o.q;S.crown={x:q?.x??QA.x,y:q?.y??QA.fl-300,left:5};toast('Berry Prawn is beaten!',1)}
  MP.crit=mpMirror(MP.crit,o.c,()=>({}));crit=[...MP.crit.values()];
  const mine=food.filter(f=>!f.nid);MP.food=mpMirror(MP.food,o.f,()=>({}));for(const e of o.f){const f=MP.food.get(e.id);if(e.b)f.body??=e.b;f._left=f.left}food=[...MP.food.values(),...mine];
  if(o.q){const had=!!QN;QN=Object.assign(QN||{},o.q,{c:MP.crit.get(o.q.cid)||QN?.c||null,hz:{}});if(!had)toast('The Royal Berry shudders...',1)}else QN=null;
@@ -7402,7 +7380,7 @@ function mpDraw(){if(!VIEW)healGlow();if(!MP.role)return;for(const p of MP.peers
 /* someone off screen: a dot in their colour at the edge, pointing to them */
 /* one goal, always there: an arrow at the edge of the screen pointing the way to the Queen */
 function goalMark(){const t=S.tut?.c;if(BN||ws||dc||dead||VIEW||QN||S.queenDead||!(S.party||S.trail)||t=='wake'||t=='berry')return;const dx=(QA.x-cam.x)*Z,dy=(QA.y-cam.y)*Z,mx=W/2-70,my=H/2-190;if(abs(dx)<mx&&abs(dy)<my)return;const a=atan2(dy,dx),r=min(mx/abs(cos(a)||1e-6),my/abs(sin(a)||1e-6)),x=W/2+cos(a)*r,y=H/2+sin(a)*r;
- g.save();g.setTransform(DPR,0,0,DPR,0,0);g.translate(x,y);g.save();g.rotate(a);g.fillStyle='#ffd166';g.strokeStyle=INK;g.lineWidth=3;g.lineJoin='round';const n=22+sin(time*4)*4;g.beginPath();g.moveTo(n+16,0);g.lineTo(n,-11);g.lineTo(n,11);g.closePath();g.fill();g.stroke();g.restore();mpName(S.party?'Beat the Queen':'Follow her',0,0);g.restore()}
+ g.save();g.setTransform(DPR,0,0,DPR,0,0);g.translate(x,y);g.save();g.rotate(a);g.fillStyle='#ffd166';g.strokeStyle=INK;g.lineWidth=3;g.lineJoin='round';const n=22+sin(time*4)*4;g.beginPath();g.moveTo(n+16,0);g.lineTo(n,-11);g.lineTo(n,11);g.closePath();g.fill();g.stroke();g.restore();mpName(S.party?'Beat the Berry Prawn':'Follow her',0,0);g.restore()}
 function mpMarks(){if(!MP.role||ws||dc||VIEW)return;for(const p of MP.peers.values()){if(!p.look||p.dead)continue;const dx=(p.P.x-cam.x)*Z,dy=(p.P.y-cam.y)*Z,mx=W/2-24,my=H/2-90;if(abs(dx)<mx&&abs(dy)<my)continue;const a=atan2(dy,dx),r=min(mx/abs(cos(a)||1e-6),my/abs(sin(a)||1e-6)),x=W/2+cos(a)*r,y=H/2+sin(a)*r;dot(x,y,15,INK);dot(x,y,12,p.col);mpName(p.name,clamp(x,60,W-60),y-24)}}
 
 /* QR Code Generator for JavaScript, (c) 2009 Kazuhiko Arase, MIT licence */
@@ -7907,7 +7885,7 @@ function pediaList(){const used=new Set(PEDIA_PRED.flatMap(q=>q[1])),skip=['quee
  const flora=(n,type)=>({n,sub:'Plant',reach:1100,floor:type!='vine',draw:()=>{const o=makeFlora(900001,{type,x:3000,y:2000,len:200,id:900001});g.translate(-3000,type=='vine'?-2100:-2000);floraDraw(0,0,-1e9,1e9,[o])}});
  const small=(n,type,h)=>({n,sub:'Plant',reach:300,draw:()=>plantDraw({type,x:0,y:0,h,left:1,cd:9,shut:0},0)});
  return[...PEDIA_PRED.map(([t,ks])=>[t,ks.map(beast)]),
-  ['Bosses',[{n:BEAST.queen.n,sub:'',reach:900,draw:()=>clownQueen(BEAST.queen.R*.95,{open:.3,sway:1})}]],
+  ['Bosses',[{n:BEAST.queen.n,sub:'',reach:900,draw:()=>berryPrawn(BEAST.queen.R*.95,{open:.3,sway:1})}]],
   ['Traps',['mhead','mheart'].map(beast)],['Other hunters and stingers',rest.filter(bites).map(beast)],['Food and harmless',rest.filter(k=>!bites(k)).map(beast)],
   ['Plants that bite back',[small('Snapping plant','snapper',80),small('Lasher','lasher',90),small('Spore pod','spore',80),flora('Flytrap','trap')]],
   ['Plants',[flora('Kelp','giant'),flora('Vine','vine'),flora('Berry bush','bush'),flora('Coral','coral'),flora('Gem cluster','gems'),small('Sea grass','grass',60),small('Young kelp','kelp',100),small('Pod plant','pod',60),small('Pink coral','lime',55),small('Anemone','anemone',55)]],
@@ -7921,7 +7899,7 @@ function pediaBeast(k){const B=BEAST[k],c=spawnCrit(k,0,0,1,false);crit=crit.fil
 /* the boss and her traps are drawn by their own fights, so the bench draws them itself */
 const ODD=['queen','mhead','mheart'];
 function oddDraw(c){if(c.k=='mhead')return jaws(c.x,c.y,c.R*1.6,.5,0,false);if(c.k=='mheart'){dot(c.x,c.y,c.R+5,INK);dot(c.x,c.y,c.R,'#e8436a');dot(c.x-9,c.y-10,8,'#ffb3c7');return}
- g.save();g.translate(c.x,c.y);clownQueen(c.R*.95,{open:.3,sway:1});g.restore()}
+ g.save();g.translate(c.x,c.y);berryPrawn(c.R*.95,{open:.3,sway:1});g.restore()}
 /* draw once onto a spare canvas, then trim to what was painted */
 function pediaArt(it,sc=2.4){const side=Math.min(1400,Math.ceil(it.reach*sc)),cv=document.createElement('canvas');cv.width=cv.height=side;const q=cv.getContext('2d',{willReadFrequently:true}),was=g;
  q.translate(side/2,it.floor?side-60:side/2);q.scale(sc,sc);g=q;try{it.draw()}finally{g=was}
@@ -7986,7 +7964,7 @@ function benchExhibit(k,x,y){const c=benchPut(k,x,y);if(!c)return;const B=BEAST[
  Object.assign(c,{x,y,a:0,sp:'bench',calm:0,berry:false,st:['gloom','ambush','maw','mimic','erupter'].includes(k)?'hunt':'wander',spot:{x,y},ex:{x,y},base:{m:c.m,dmg:c.dmg,v:c.v,R:c.R}});benchTune(c);return c}
 /* both start in open water. The pedia lays everything out to swim round; the test bench starts empty */
 function benchHome(){DEEP=1;crit=[];food=[];bits=[];shots=[];BN.sel=null;BN.log=[];BN.items=[];BN.heads=[];P.x=2600;P.y=420;P.vx=P.vy=0;P.a=0;for(const q of P.trail){q.x=P.x;q.y=P.y}cam.x=P.x;cam.y=P.y;moveLimbs(0);pediaLay()}
-const REALCM={"Baby anchovy":2,"Juvenile prawn":2,"Juvenile seahorse":2,"Juvenile squid":2,"Ironback":5,"Copepod":0.1,"Crab larva":0.2,"Arrow worm":1.5,"Adult prawn":6,"Prawn leg":1.5,"Grazer":10,"Inker":30,"Snapper":50,"Lone Eel":150,"Lurker":30,"Catfish":30,"Queen Clownfish":11,"Clawback":100,"Urchin":8,"Shrimp":6,"Snail":5,"Hermit crab":6,"Jellyfish":20,"Puffer":30,"Turtle":100,"Angler":18,"Anchovy":12,"Seahorse":15,"Octopus":90,"Manta":350,"Whale":1400,"Starfish":20,"Lobster":40,"Piranha":20,"Swordfish":300,"Electric eel":200,"Mantis shrimp":10,"Sand hopper":2,"Seagull":26,"Mudskipper":15,"Limpet":5,"Ghost crab":8,"Fry":1,"Flounder":40,"Garden eel":40,"Cleaner wrasse":10,"Sand dollar":8,"Needleface":100,"Mimic cuttle":30,"Glow fry":1.5,"Sea bunny":2,"Bubble snail":3,"Copycat blenny":11,"Pearl oyster":20,"Clownfish":10,"Parrotfish":50,"Lionfish":35,"Moray":200,"Triggerfish":35,"Sea slug":5,"Boxfish":25,"Leafy dragon":30,"Otter":120,"Kelp climber":10,"Sea lion pup":90,"Pipefish":30,"Stingray":120,"Sand worm":100,"Tumbler":10,"Sentry goby":8,"Flying gurnard":40,"Lantern Jaw":100,"Siphonophore":15,"Hatchetfish":6,"Vampire squid":30,"Gulper":75,"Barreleye":15,"Dumbo octopus":25,"Vent crab":10,"Tube worm":200,"Magma snail":4,"Buzz star":35,"Mimic rock":35,"Leviathan":800,"Phantom jelly":150,"Reaver squid":180,"The Maw":250,"Bloodsucker":80,"Bonecrawler":380,"The Widow":70,"The Hollow":400,"The Butcher":500,"Razorfin":150,"Reef Bee":1.5,"Red Eye":200,"Gloom Stalker":400,"Bullet Shrimp":5,"Lure Fish":30,"Reef Dancer":8,"Hive Guard":50,"Skull Eel":200,"Snapping head":3,"Trap heart":3},RAPNAME='Very Small Baby Dwarf Raptor',RAPCM=40;
+const REALCM={"Baby anchovy":2,"Juvenile prawn":2,"Juvenile seahorse":2,"Juvenile squid":2,"Ironback":5,"Copepod":0.1,"Crab larva":0.2,"Arrow worm":1.5,"Adult prawn":6,"Prawn leg":1.5,"Grazer":10,"Inker":30,"Snapper":50,"Lone Eel":150,"Lurker":30,"Catfish":30,"Berry Prawn":11,"Clawback":100,"Urchin":8,"Shrimp":6,"Snail":5,"Hermit crab":6,"Jellyfish":20,"Puffer":30,"Turtle":100,"Angler":18,"Anchovy":12,"Seahorse":15,"Octopus":90,"Manta":350,"Whale":1400,"Starfish":20,"Lobster":40,"Piranha":20,"Swordfish":300,"Electric eel":200,"Mantis shrimp":10,"Sand hopper":2,"Seagull":26,"Mudskipper":15,"Limpet":5,"Ghost crab":8,"Fry":1,"Flounder":40,"Garden eel":40,"Cleaner wrasse":10,"Sand dollar":8,"Needleface":100,"Mimic cuttle":30,"Glow fry":1.5,"Sea bunny":2,"Bubble snail":3,"Copycat blenny":11,"Pearl oyster":20,"Clownfish":10,"Parrotfish":50,"Lionfish":35,"Moray":200,"Triggerfish":35,"Sea slug":5,"Boxfish":25,"Leafy dragon":30,"Otter":120,"Kelp climber":10,"Sea lion pup":90,"Pipefish":30,"Stingray":120,"Sand worm":100,"Tumbler":10,"Sentry goby":8,"Flying gurnard":40,"Lantern Jaw":100,"Siphonophore":15,"Hatchetfish":6,"Vampire squid":30,"Gulper":75,"Barreleye":15,"Dumbo octopus":25,"Vent crab":10,"Tube worm":200,"Magma snail":4,"Buzz star":35,"Mimic rock":35,"Leviathan":800,"Phantom jelly":150,"Reaver squid":180,"The Maw":250,"Bloodsucker":80,"Bonecrawler":380,"The Widow":70,"The Hollow":400,"The Butcher":500,"Razorfin":150,"Reef Bee":1.5,"Red Eye":200,"Gloom Stalker":400,"Bullet Shrimp":5,"Lure Fish":30,"Reef Dancer":8,"Hive Guard":50,"Skull Eel":200,"Snapping head":3,"Trap heart":3},RAPNAME='Very Small Baby Dwarf Raptor',RAPCM=40;
 /* how much to grow one so it is its real length, and how much room it then takes */
 const realCache={};
 function realOf(k,art){const cm=REALCM[BEAST[k].n];if(!cm||!art)return null;if(!(k in realCache)){let a=null;try{a=pediaArt(art)}catch(e){}realCache[k]=a?.len?{f:cm*CM/a.len,len:cm*CM,w:(a.width-14)/a.sc*cm*CM/a.len,h:(a.height-14)/a.sc*cm*CM/a.len,dx:a.ox*cm*CM/a.len,dy:a.oy*cm*CM/a.len}:null}return realCache[k]}
