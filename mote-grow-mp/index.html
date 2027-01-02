@@ -1027,12 +1027,17 @@ function lvDrift(x0,x1,y0,y1){const t=calm?0:time,w=x1-x0+60,h=y1-y0+60,ax=x0-30
  const ring=new Path2D;for(const b of BUBS){const[x,y]=at(b,sin(t*1.7+b.p)*5,-t*b.sp);if(!wet(x,y))continue;ring.moveTo(x+b.s,y);ring.arc(x,y,b.s,0,T)}g.strokeStyle='rgba(235,252,255,.6)';g.lineWidth=1.3;g.stroke(ring)}
 /* light falling in through the thin coral overhead: one soft beam, drawn once and stretched */
 let lvBeamPic=null;
-/* your maps: a shaft here and there, hanging from whatever is overhead */
-const mapTop=new Map;
-function mapBeams(x0,x1,y0,y1){beamPic();const t=calm?0:time,S_=430,my=(y0+y1)/2;
- for(let i=floor(x0/S_)-1;i<=x1/S_+1;i++){const r=rng(91,i,1),x=(i+r())*S_,w=80+r()*110,row=floor(my/300),key=i+','+row;let top=mapTop.get(key);
-  if(top===undefined){let y=row*300+150;top=null;if(!lvSolid(x,y)){while(y>LY0&&!lvSolid(x,y-18))y-=18;top=y}mapTop.set(key,top);if(mapTop.size>200)mapTop.clear()}
-  if(top===null||top>y1||top+620<y0)continue;g.globalAlpha=.5+.3*sin(t*.5+i*2);g.drawImage(lvBeamPic,x-w/2+sin(t*.22+i)*14,top,w,620)}g.globalAlpha=1}
+/* your maps: light, bubbles and specks only inside the rings you placed, [type, x, y, size] */
+const FXN={light:'Light',bubbles:'Bubbles',specks:'Specks'};
+function mapFx(x0,x1,y0,y1){const L=(MAP||OV?.M)?.fx;if(!L?.length)return;const t=calm?0:time;
+ for(let n=0;n<L.length;n++){const[k,x,y,r]=L[n];if(x+r<x0||x-r>x1||y+r<y0||y-r>y1)continue;const R=rng(91,n,7);
+  if(k=='light'){beamPic();for(let i=-1;i<=1;i++){const X=x+i*r*.5+sin(t*.22+i*2+n)*14,h=r*(i?1.5:2),w=r*.42;g.globalAlpha=.65+.3*sin(t*.5+i*2+n);g.drawImage(lvBeamPic,X-w/2,y-r,w,h)}g.globalAlpha=1;continue}
+  const P2=new Path2D,count=min(60,round(k=='bubbles'?r/14:r/5));
+  for(let i=0;i<count;i++){let X,Y,s;const u=R(),v=R(),w=R();
+   if(k=='bubbles'){s=1.6+w*3;X=x+(u-.5)*r*1.6+sin(t*1.7+i)*5;Y=y+r-((v*2*r+t*(16+w*22))%(2*r))}
+   else{s=.8+w*1.4;X=x+(u-.5)*2*r+sin(t*.6+i)*8;Y=y+(v-.5)*2*r+cos(t*.45+i)*7}
+   if((X-x)**2+(Y-y)**2>r*r||X<x0||X>x1||Y<y0||Y>y1||lvSolid(X,Y))continue;P2.moveTo(X+s,Y);P2.arc(X,Y,s,0,T)}
+  if(k=='bubbles'){g.strokeStyle='rgba(235,252,255,.65)';g.lineWidth=1.4;g.stroke(P2)}else{g.fillStyle='rgba(255,252,225,.7)';g.fill(P2)}}}
 function beamPic(){if(!lvBeamPic){const c=lvBeamPic=document.createElement('canvas');c.width=80;c.height=128;const q=c.getContext('2d'),G=q.createLinearGradient(0,0,0,128);G.addColorStop(0,'rgba(255,246,190,.5)');G.addColorStop(1,'rgba(255,246,190,0)');q.fillStyle=G;
    for(const[top,bot]of[[20,62],[13,44],[7,26]]){q.globalAlpha=.45;q.beginPath();q.moveTo(32-top/2,0);q.lineTo(32+top/2,0);q.lineTo(48+bot/2,128);q.lineTo(48-bot/2,128);q.fill()}}}
 function lvBeams(x0,x1,y0,y1){beamPic();
@@ -5235,7 +5240,7 @@ function scenery(x0,x1,y0,y1){
  shoreBeds(x0,x1,y1);shoreLand(x0,x1,y0,y1);};
  /* nothing below shows when the block fills the screen, so do not paint it */
  if(!(L1()&&x0>LX0&&x1<LX1&&y0>LY0+40&&y1<LY1)){if(x0<RAPOUT&&S.tun)onSheet(()=>{ground();burrows(x0,x1,y0,y1,1)});else ground()}
- if(cove())coveDraw(x0,x1,y0,y1);else{caveDraw(x0,x1,y0,y1);lvDraw(x0,x1,y0,y1);ovDraw(x0,x1,y0,y1)}if(L1())lvDiscoDraw(x0,x1,y0,y1);burrows(x0,x1,y0,y1);rocksDraw(x0,x1,y0,y1);chasmBubbles(x0,x1,y0,y1);tubesDraw(x0,x1,y0,y1);
+ if(cove())coveDraw(x0,x1,y0,y1);else{caveDraw(x0,x1,y0,y1);lvDraw(x0,x1,y0,y1);ovDraw(x0,x1,y0,y1)}if(L1()){mapFx(x0,x1,y0,y1);lvDiscoDraw(x0,x1,y0,y1)}burrows(x0,x1,y0,y1);rocksDraw(x0,x1,y0,y1);chasmBubbles(x0,x1,y0,y1);tubesDraw(x0,x1,y0,y1);
  for(let i=floor(x0/70)-1;i<=x1/70+1;i++){const t=tuft(i);if(t){t.y=floorY(t.x);plantDraw(t,i)}}
  floraDraw(x0,x1,y0,y1);if(!BN&&S.nests?.[0]){const x=rockX();if(x>x0-60&&x<x1+60)homeRock(x,floorY(x))}}
 /* what stands in the distance says where you are */
@@ -6473,7 +6478,7 @@ function menu(tab){const how=tab==='how',dev=tab==='dev',tabs=`<div class="mtabs
  if(dev)return sheet(`${tabs}<h2>Dev</h2><p>For testing. The bench never changes your save.</p><h3>Sucker grabbing</h3><p>Your weight is ${round(myWt())} (body ${round(sizeWt(rad()))}, parts ${round(bulk())}). A grazer is ${round(sizeWt(11))}, a crab ${round(sizeWt(26))}, a turtle ${round(sizeWt(32))}.</p>${['extra','solo'].map(k=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">${grabSays(k)}</span><button style="width:52px;flex:none" data-a="grab:${k}:-1" aria-label="Less">−</button><button style="width:52px;flex:none" data-a="grab:${k}:1" aria-label="More">+</button></div>`).join('')}<div class="row"><button class="go" data-a="bench">Test bench</button><button class="go" data-a="lv1">Level 1 to scale</button><button class="go" data-a="mapedit">Map builder</button><button data-a="retut">Play the tutorial (your game is kept)</button><button data-a="tut2">Tutorial stage 2 (your game is kept)</button><button data-a="logplay"><u>${logFlag('mmlog-play')=='0'?'Log my normal play: off':'Log my normal play: on'}</u></button><button data-a="logkeep"><u>${LOG.keep?'Play log kept: tap to undo':'Keep this play log'}</u></button><p class="sm">${logArmed()?logSentText():'Logging starts once you open the test bench.'}</p>${localStorage.getItem(KEY+'-beforeTutorial')?'<button data-a="untut">Back to my game from before it</button>':''}${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button><button data-a="testqueen">Test the Berry Prawn fight</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button data-a="close">Keep swimming</button></div>`);const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
  if(how)return sheet(`${tabs}<h2>How it works</h2><h3>Moving</h3><p>Drag to swim. Drag further to go fast. There is no tap or button to dash. Let go and you stay put. Inside a nest you always move at full speed, for free.</p><p>Pinch to zoom out and back. Grow eyes to see further.</p><h3>A life</h3><p>A life is about three hours of play. Keep one egg waiting at a nest. When you die, or return to the tide, a grown creature picks three traits and the egg gets two of them. With no egg you come back with none.</p><h3>Eating</h3><p>Food only goes in at your mouth. Your mouths and teeth set what you can bite, and your body turns it into calories. Every part burns them, and at zero you lose life. Each body level can only burn so much a second: that is your calorie cap, and you choose what fits inside it. Resting limbs burn nothing. At a nest you eat by yourself. Diet sets what gets eaten first and how your belly is shared.</p><h3>Growing</h3><p>At a nest, tap Grow. Tap a price for details, press and hold it to buy. Growth takes time and food. Hurt limbs heal faster if you rest them.</p><h3>Fighting</h3><p>Shelled creatures only give way to tough teeth, a spike or a hard knock. Spikes hurt with speed: ram, spin, or let something charge you. Pincers grab: lift your finger to throw, or set them to feed your mouth.</p><h3>Digging</h3><p>Swim into the ground to chew through it. Darker layers and tougher rocks need tougher crushing teeth, and give more calcium.</p><h3>Nests</h3><p>To start another, swim well away and carry the price, then stay still and press and hold your creature. Confirm to build. It comes with an egg if you have none. While laying a tube, a button at the bottom builds the nest at its end. Predators can break sections of the wall, so watch their health and fight what gets in. In the Nest panel, add layers, armour plating and wall spikes, or tap Repair now. Walls do not mend by themselves. Repair costs half what the wall cost to build, for the part that is damaged. Eggs hatch at dawn, and you carry on as one of your babies if you die.</p><h3>Garden</h3><p>At body size 3 you can grow a Brain. Then eating plants turns up seeds. Swim down to open sea bed and tap Plant. Kelp and berry bushes give fibre, coral calcium.</p><h3>Tubes</h3><p>A level 3 nest can build a quick tube: swim it out to lay it, and end it at another nest or a new one. Joined nests share one store. Swim out of a nest through a tube mouth, or tap Enter tube beside one, then steer along it. An unfinished tube is amber and can’t be entered until it joins a second nest. Buy Fast travel at a level 3 nest to jump from there using the map.</p><h3>The sea</h3><p>The shore is to the left. To the right the floor drops away, and it gets more dangerous the further and deeper you go. Nights are worse, and a new moon is the worst.</p><div class="row"><button class="go" data-a="close">Keep swimming</button></div>`);
  sheet(`${tabs}<h2>Life ${S.life}, day ${S.day}</h2><p>Furthest from land: ${landM(max(S.best*10,0))} m. ${S.babies.length?'An egg is waiting':'No egg waiting'}.</p><p>${ageSay()}. Traits: ${traitList()}.</p><h3>Your nests</h3><p>${S.nests.map((n,i)=>`${esc(nestName(i))}: ${way(n)}`).join('<br>')}</p>
- <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="actpos"><u>Action button: ${ACTN[actPref().mode]}</u></button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 2 Jan, 11.35pm</small></div>`)}
+ <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="actpos"><u>Action button: ${ACTN[actPref().mode]}</u></button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 2 Jan, 11.40pm</small></div>`)}
 $('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a=='mapedit')return mapOpen();if(d.a=='actpos'||d.a?.startsWith('act:')){const m=d.a.slice(4);if(m=='custom'){close();return actEdit(()=>toast('Action button saved.',1))}if(m)actKeep({...actPref(),mode:m});return sheet(`<h2>Action button</h2><p>The Action punch is only in Tuning for now. Your choice is kept for when it reaches your game.</p><div class="row">${Object.entries(ACTN).map(([k,n])=>`<button data-a="act:${k}" class="${actPref().mode==k?'go':''}"><u>${n}</u></button>`).join('')}<button data-a="tabgame"><u>Back</u></button></div>`)}if(d.a?.startsWith('pick:')){const act=d.a.slice(5);close();if(ws){ws.picked=act;$('#w-body').onclick({target:{closest:()=>({dataset:{a:act}})}})}return}if(d.a=='tabdev')return;/* holding opens it: not something to tell players */if(d.a=='tabhow'||d.a=='tabgame')return menu(d.a=='tabhow'?'how':'');if(d.a=='mp'){close();return openMenu()}if(d.a=='bench')return benchOpen();if(d.a=='lv1')return benchOpen(true);if(d.a=='logplay'){logFlag('mmlog-play',logFlag('mmlog-play')=='0'?'1':'0');return menu('dev')}if(d.a=='logkeep'){logKeep();return menu('dev')}if(d.a=='untut'){const o=JSON.parse(localStorage.getItem(KEY+'-beforeTutorial')||'null');if(!o||MPON)return toast('Leave the room first.',1);localStorage.removeItem(KEY+'-beforeTutorial');TUT=null;tutHide();return useSave(o)}if(d.a=='tut2'){if(GUEST||MPON)return toast('Leave the room first.',1);save();if(!(S.devTut&&S.tut&&S.tut.c!='done')){libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}}S=fresh();S.devTut=1;S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.stomach=1;S.tut={c:'free',s:0};TUT=null;started=false;enter();close();begin();
  P.x=QA.x-160;P.y=QA.y;P.in=-1;P.trail.forEach(q=>{q.x=P.x;q.y=P.y});cam.x=P.x;cam.y=P.y;moveLimbs(0);qnReset();QN={x:QA.x,y:QA.y,by:QA.y,st:"dead",c:null};qnWon();return}if(d.a=='retut'){if(GUEST||MPON)return toast('Leave the room first.',1);save();if(!(S.devTut&&S.tut&&S.tut.c!='done')){libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}}S=fresh();S.devTut=1;S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.tut={c:'wake',s:0};TUT=null;started=false;enter();close();return save()}if(d.a?.startsWith('grab:')){const[,k,v]=d.a.split(':');grabSet(k,+v);return menu('dev')}if(d.a=='nsave')return saveName();if(moveAct(d.a))return;if(d.a=='noft'){const t=$('#box .sm');t.innerHTML='<b>Too far to jump.</b> A nest on the way has no fast travel. Buy it there, on a level 3 nest.';note(150,.15,.05,'square',110);return}if(d.a?.startsWith('go:')){close();begin();return ride(+d.a.slice(3))}if(d.baby!=null)become(+d.baby);else if(d.a=='reborn')become(-1);else if(d.a=='traitgo'||d.a?.startsWith('trait:'))traitAct(d.a);else if(d.a=='tide')tideSheet();else if(d.a=='tideyes'){close();die();if(S.pend){S.pend.tide=1;save()}}else if(d.a=='admin')adminSwap();else if(d.a=='testmid'){close();adminSwap(1)}else if(d.a=='testqueen'){close();adminSwap(1);if(S.admin){S.queenDead=0;qnReset();P.in=-1;P.x=QBERRY.x-160;P.y=QBERRY.y-110;P.vx=P.vy=0;for(const q of P.trail){q.x=P.x;q.y=P.y}S.hp=hpMax();S.cal=calMax();save();toast('Test creature. Touch the Royal Berry to wake her.',1)}}else if(d.a=='close')close();else if(d.a=='mute'){S.mute=!S.mute;save();menu()}else if(d.a=='tips'){S.noTips=S.noTips?0:1;save();menu()}else if(d.a?.startsWith('show:')){const k=d.a.slice(5);S[k]=S[k]?0:1;save();menu()}else if(b.dataset.a=='burnw'){S.noBurnWarn=S.noBurnWarn?0:1;save();menu()}
  else if(d.a=='wipe')sheet(`<h2>Start over?</h2><p>This erases your creature, nests and stores. It can't be undone from this menu.</p><div class="row"><button class="go" data-a="keep">Keep playing</button></div><button class="tiny" data-a="reset">Yes, erase and start over</button>`);else if(d.a=='keep')menu();else if(d.a=='reset'){S=fresh();if(CL.ready)S.linked=1;started=false;enter();close();toast('A new line begins.')}};
@@ -6846,7 +6851,7 @@ for(const ev of['pointerdown','click'])addEventListener(ev,e=>{if(!S?.tut)return
 addEventListener('pointerdown',e=>{const st=started&&!dc&&!dead&&(ws||!paused)&&tutStep();if(!st?.tap||!TUT||st.away&&!inside()||e.target.closest?.('#tut-skip,#menu'))return;e.stopImmediatePropagation();e.preventDefault();wake();if(performance.now()-TUT.at>450)tutNext()},true);
 /* ---------- play log: what happened, sent to the log store so Claude can read it afterwards. Nothing personal goes in it.
    Records in the test bench, and (once this device has opened the bench) in normal play too. Held on the phone until the store has it. ---------- */
-const BUILD='598';
+const BUILD='599';
 var LOG={ev:[],ring:[],win:null,seq:1,started:Date.now(),id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),keep:0,sent:0,busy:false,db:null,
  n:{hits:0,hurt:0,err:0},fr:{n:0,sum:0,busy:0,worst:0},last:{},shown:{fps:0,busy:0},pT:0,sT:0,state:'',dirty:false,stress:null,flushAt:Date.now()};
 const logFlag=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
@@ -7640,17 +7645,17 @@ const mapKinds=()=>Object.keys(BEAST).filter(k=>!['queen','ram','mhead','mheart'
 const rleEnc=a=>{let out=[],p=a[0],n=0;for(const v of a){if(v==p)n++;else{out.push(n.toString(36)+':'+p);p=v;n=1}}out.push(n.toString(36)+':'+p);return out.join(',')},
  rleDec=s=>{const a=new Uint8Array(MW*MH);let i=0;for(const q of s.split(',')){const[n,v]=q.split(':'),m=parseInt(n,36);a.fill(+v,i,i+m);i+=m}return a};
 const mapTitle=t=>{try{return JSON.parse((t.match(/"title":("(?:[^"\\]|\\.)*")/)||[])[1]||'""')}catch(e){return''}};
-const mapPack=m=>JSON.stringify({v:1,title:m.title||undefined,w:MW,h:MH,bk:MBK,ox:0,oy:0,name:m.name||'',cells:rleEnc(m.g),ed:m.ed?rleEnc(m.ed):undefined,mobs:m.mobs,plants:m.plants,cur:m.cur,start:m.start,nest:m.nest,disco:m.name==COVE?m.disco??undefined:m.disco=='home'?undefined:m.disco});
+const mapPack=m=>JSON.stringify({v:1,fx:m.fx?.length?m.fx:undefined,title:m.title||undefined,w:MW,h:MH,bk:MBK,ox:0,oy:0,name:m.name||'',cells:rleEnc(m.g),ed:m.ed?rleEnc(m.ed):undefined,mobs:m.mobs,plants:m.plants,cur:m.cur,start:m.start,nest:m.nest,disco:m.name==COVE?m.disco??undefined:m.disco=='home'?undefined:m.disco});
 const mapUnpack=t=>{const d=JSON.parse(t);if(d?.v!=1||!(d.w>0&&d.w<=MW&&d.h>0&&d.h<=MH))throw Error('not a map');
  let g_;if(d.w==MW&&d.h==MH)g_=rleDec(d.cells);else{/* a map from before the open water: keep it, and add the water beside it */const old=rleDec(d.cells);g_=new Uint8Array(MW*MH);for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)g_[j*MW+i]=i<d.w&&j<d.h?old[j*d.w+i]:openCell(i,j)}
- return{title:d.title||'',name:d.name||'',g:g_,ed:d.ed&&d.w==MW&&d.h==MH?rleDec(d.ed):null,mobs:d.mobs||[],plants:d.plants||[],cur:d.cur||[],start:d.start,nest:d.nest,disco:d.disco!==undefined?d.disco:d.name==COVE?null:'home'}};
+ return{fx:d.fx||[],title:d.title||'',name:d.name||'',g:g_,ed:d.ed&&d.w==MW&&d.h==MH?rleDec(d.ed):null,mobs:d.mobs||[],plants:d.plants||[],cur:d.cur||[],start:d.start,nest:d.nest,disco:d.disco!==undefined?d.disco:d.name==COVE?null:'home'}};
 const mapStored=()=>{try{return mapEdits(mapUnpack(localStorage.getItem(MKEY)))}catch(e){return null}};
 /* the level as it is today */
 function mapFromLevel(){const ov=OV;OV=null;const g_=new Uint8Array(MW*MH),was=S.ramDead;/* the way out is open in the map */S.ramDead=true;lvBuild();for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const x=LX0+(i+.5)*LG,y=LY0+(j+.5)*LG;if(x>=LX1){g_[j*MW+i]=openCell(i,j);continue}if(y>=LY1){g_[j*MW+i]=1;continue}const s=isleAt(x,y);g_[j*MW+i]=s=='core'?3:s=='sand'?2:lvRaw(x,y)?(lvInSand(x,y)?2:1):0}
  S.ramDead=was;lvG=null;
- const m={name:'',g:g_,ed:new Uint8Array(MW*MH),mobs:LSPAWN.map(([k,x,y,n])=>({k,x:round(lx(x)),y:round(ly(y)),n,beh:'normal',when:'any',re:60,range:900,path:[]})),plants:[],cur:[],start:[LNX,LNY],nest:[LNX,LNY],disco:'home'};
+ const m={name:'',g:g_,ed:new Uint8Array(MW*MH),mobs:LSPAWN.map(([k,x,y,n])=>({k,x:round(lx(x)),y:round(ly(y)),n,beh:'normal',when:'any',re:60,range:900,path:[]})),plants:[],cur:[],start:[LNX,LNY],nest:[LNX,LNY],disco:'home',fx:[]};
  m.plants=LPLANT.map(([t,x,y])=>[t=='coral'?'coral':'berry',round(lx(x)),round(lvFloor(lx(x),ly(y)))]);OV=ov;return m}
-const mapBlank=()=>{const g_=new Uint8Array(MW*MH).fill(1),cx=(LNX-LX0)/LG,cy=(LNY-LY0)/LG;for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if((i-cx)**2+(j-cy)**2<26*26)g_[j*MW+i]=0;return{name:'',g:g_,ed:new Uint8Array(MW*MH).fill(1),mobs:[],plants:[],cur:[],start:[LNX,LNY],nest:[LNX,LNY],disco:null}};
+const mapBlank=()=>{const g_=new Uint8Array(MW*MH).fill(1),cx=(LNX-LX0)/LG,cy=(LNY-LY0)/LG;for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if((i-cx)**2+(j-cy)**2<26*26)g_[j*MW+i]=0;return{name:'',g:g_,ed:new Uint8Array(MW*MH).fill(1),mobs:[],plants:[],cur:[],start:[LNX,LNY],nest:[LNX,LNY],disco:null,fx:[]}};
 /* smooth outlines from cells: walk each little square between four cell centres */
 function mapShape(q,solid,i0,j0,i1,j1,sz,ox,oy,fill,line,lw){const fillP=new Path2D,edge=new Path2D;
  for(let j=j0;j<j1;j++){let run=null;for(let i=i0;i<i1;i++){const a=solid(i,j),b=solid(i+1,j),c=solid(i+1,j+1),d=solid(i,j+1),n=a+b+c+d,x=ox+(i+.5)*sz,y=oy+(j+.5)*sz;
@@ -7679,7 +7684,7 @@ function mapCove(){const M=mapFromLevel(),g_=M.g,base=g_.slice(),sand=2;
 let ovTiles=new Map,ovDug=-1,ovAtT=0;
 const ovMobs=()=>LSPAWN.map(([k,x,y,n])=>[k,round(lx(x)),round(ly(y)),n,'normal','any'].join()).join(';');
 function ovUse(text){let M=null;try{M=text&&mapEdits(mapUnpack(text))}catch(e){console.warn('map',e)}
- OV=null;DISCO=PENAT=null;SCH.clear();ovTiles.clear();mapTiles.clear();lvG=null;lvD=null;lvTiles.clear();lvTop.clear();lvBed.clear();FLOW=null;mapLive=[];mapTop.clear();
+ OV=null;DISCO=PENAT=null;SCH.clear();ovTiles.clear();mapTiles.clear();lvG=null;lvD=null;lvTiles.clear();lvTop.clear();lvBed.clear();FLOW=null;mapLive=[];
  if(!M)return;const base=mapFromLevel().g,chg=new Uint8Array(MW*MH),cols=new Set,tiles=new Set;for(let n=0;n<MW*MH;n++)if(M.ed[n]&&M.g[n]!=base[n]){chg[n]=1;ovMark(tiles,cols,n%MW,(n/MW)|0)}
  /* creatures and plants only take over if you changed them */
  const mobs=M.mobs.map(m=>[m.k,m.x,m.y,m.n,m.beh,m.when].join()).join(';')!=ovMobs()?M.mobs:null,plants=M.plants.length!=LPLANT.length||M.plants.some((q,i)=>abs(q[1]-lx(LPLANT[i][1]))>1)?M.plants:null;
@@ -7762,7 +7767,7 @@ function coveDraw(x0,x1,y0,y1){const a=max(x0,LX0),b=min(x1,MX1),c=max(y0,LY0),d
  for(let u=floor((a-LX0)/S_);u<=(b-LX0)/S_;u++)for(let v=floor((c-LY0)/S_);v<=(d-LY0)/S_;v++){const key='c'+u+','+v;let t=mapTiles.get(key);
   if(t)mapTiles.delete(key);else t=mapArt(M,at,u,v,1.25,1);mapTiles.set(key,t);while(mapTiles.size>max(24,need+6)){const k=mapTiles.keys().next().value;mapTiles.get(k).width=0;mapTiles.delete(k)}
   g.drawImage(t,LX0+u*S_,LY0+v*S_,S_,S_)}
- g.lineCap='round';qnArenaDraw(x0,x1,y0,y1);lvBedDraw(x0,x1,y0,y1);lvDrift(x0,x1,y0,y1);mapBeams(x0,x1,y0,y1)}
+ g.lineCap='round';qnArenaDraw(x0,x1,y0,y1);lvBedDraw(x0,x1,y0,y1);}
 function mapDraw(x0,x1,y0,y1){const a=max(x0,LX0),b=min(x1,MX1),c=max(y0,LY0),d=min(y1,LY1);if(b<=a||d<=c)return;
  g.fillStyle=sea()[0];g.fillRect(a,c,b-a,d-c);
  if(time-mapDugT>.15){mapDugT=time;let n=0;for(const k in S.reef||{})n++;if(n!=mapDug){mapDug=n;mapTiles.clear()}}
@@ -7773,7 +7778,7 @@ function mapDraw(x0,x1,y0,y1){const a=max(x0,LX0),b=min(x1,MX1),c=max(y0,LY0),d=
  /* currents: dashes that travel the way the water goes */
  g.save();g.lineCap='round';g.setLineDash([14,46]);g.strokeStyle='rgba(220,250,255,.4)';g.lineWidth=4;
  for(const k of MAP.cur){g.lineDashOffset=-time*k.s;for(const o of[-.5,0,.5]){g.beginPath();k.pts.forEach(([x,y],i)=>{const[px,py]=k.pts[i-1]||[x,y],[nx,ny]=k.pts[i+1]||[x,y],l=hypot(nx-px,ny-py)||1;g[i?'lineTo':'moveTo'](x-(ny-py)/l*k.w*o,y+(nx-px)/l*k.w*o)});g.stroke()}}
- g.restore();lvBedDraw(x0,x1,y0,y1);lvDrift(x0,x1,y0,y1);mapBeams(x0,x1,y0,y1)}
+ g.restore();lvBedDraw(x0,x1,y0,y1);}
 function mapState(){const mine=mpWithout(mpClone(load()||fresh()),WORLD),f=fresh(),[sx,sy]=MAP.start,[nx,ny]=MAP.nest;
  return{...f,...mine,wid:'wmap',wname:'Map test',seed:1,t:0,day:1,reef:{},tun:{},tut:undefined,br0:1,ramDead:true,queenDead:true,sandfix:1,crown:null,party:undefined,traps:[],
   nests:[{...newNest(0),x:nx,y:ny,store:{p:200,f:200,c:50}}],home:0,x:sx,y:sy,plan:[],
@@ -8755,7 +8760,7 @@ function benchWire(){const bar=$('#bn-bar'),e=document.createElement('div');e.id
 /* ----- one set of line icons for the tools and their bars ----- */
 const UI={x:'<path d="M6 6l12 12M18 6L6 18"/>',undo:'<path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>',redo:'<path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/>',play:'<path d="M7 4.5l12 7.5-12 7.5z" fill="currentColor"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',back:'<path d="M15 5l-7 7 7 7"/>',
  move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',dig:'<path d="M14 4l6 6M17 7l-8 8M10 11l3 3-3.5 3.5c-1.5 1.5-4 2-6 2.5.5-2 1-4.5 2.5-6z"/>',paint:'<path d="M3 13h8v8H3zM13 13h8v8h-8zM8 3h8v8H8z"/>',select:'<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M10 4h4M10 20h4M4 10v4M20 10v4"/>',
- fill:'<path d="M5 11l7-7 7 7-6.5 6.5a1 1 0 0 1-1.4 0zM5 11h14M20 16c1 1.6 1.6 2.6 1.6 3.4a1.6 1.6 0 0 1-3.2 0c0-.8.6-1.8 1.6-3.4z"/>',current:'<path d="M3 8c3-3 5 3 9 0s5-1 8 0M17 5l3 3-3 3M3 17c3-3 5 3 9 0s5-1 8 0M17 14l3 3-3 3"/>',mob:'<path d="M3 12c4-7 11-7 15 0-4 7-11 7-15 0zM18 12l3-4v8z"/><circle cx="8" cy="11" r="1" fill="currentColor"/>',
+ fill:'<path d="M5 11l7-7 7 7-6.5 6.5a1 1 0 0 1-1.4 0zM5 11h14M20 16c1 1.6 1.6 2.6 1.6 3.4a1.6 1.6 0 0 1-3.2 0c0-.8.6-1.8 1.6-3.4z"/>',fx:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.500 2.500M15.500 15.500 18 18M18 6l-2.500 2.500M8.500 15.500 6 18"/>',current:'<path d="M3 8c3-3 5 3 9 0s5-1 8 0M17 5l3 3-3 3M3 17c3-3 5 3 9 0s5-1 8 0M17 14l3 3-3 3"/>',mob:'<path d="M3 12c4-7 11-7 15 0-4 7-11 7-15 0zM18 12l3-4v8z"/><circle cx="8" cy="11" r="1" fill="currentColor"/>',
  plant:'<path d="M12 21V9M12 13c-5 0-7-3-7-7 4 0 7 2 7 7zM12 11c0-5 3-7 7-7 0 4-2 7-7 7z"/>',start:'<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>',nest:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/>',erase:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',fit:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',target:'<circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',grid:'<path d="M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>',art:'<path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/>',down:'<path d="M6 9l6 6 6-6"/>',up:'<path d="M6 15l6-6 6 6"/>',
  swim:'<path d="M3 12c4-6 10-6 14 0-4 6-10 6-14 0zM17 12l4-4v8z"/>',fly:'<path d="M12 20V6M6 11l6-6 6 6"/>'};
@@ -8835,12 +8840,12 @@ body:has(#med) #toast{z-index:120}
  <div id="mtop"><button data-e="close" class="quiet" aria-label="Close">${uico('x')}</button><button data-e="undo" class="quiet" aria-label="Undo">${uico('undo')}</button><button data-e="redo" class="quiet" aria-label="Redo">${uico('redo')}</button><span id="mstat"></span><button data-e="more">${uico('menu')}Project</button><button data-e="play">${uico('play')}Play</button></div>
  <div id="mstage"><canvas></canvas><div id="mview"><button data-e="zin" aria-label="Zoom in">${uico('plus')}</button><button data-e="zout" aria-label="Zoom out">${uico('minus')}</button><button data-e="fit" aria-label="Whole map" title="Whole map">${uico('fit')}</button><button data-e="me" aria-label="Creature view" title="Creature view">${uico('target')}</button><button data-e="blocks" class="on" aria-label="Blocks" title="Blocks">${uico('grid')}</button><button data-e="art" class="on" aria-label="Real view" title="Real view">${uico('art')}</button></div><span id="mz"></span><div id="mmenu" hidden></div></div>
  <div id="mopt"></div>
- <div id="mtools">${['move','dig','paint','select','fill','current','mob','plant','start','nest','erase'].map(t=>`<button data-t="${t}">${uico(t)}${{move:'Move',dig:'Dig',paint:'Build',select:'Select',fill:'Fill',current:'Current',mob:'Creature',plant:'Plant',start:'Start',nest:'Nest',erase:'Remove'}[t]}</button>`).join('')}</div>`;
+ <div id="mtools">${['move','dig','paint','select','fill','current','mob','plant','fx','start','nest','erase'].map(t=>`<button data-t="${t}">${uico(t)}${{move:'Move',dig:'Dig',paint:'Build',select:'Select',fill:'Fill',current:'Current',mob:'Creature',plant:'Plant',fx:'Effect',start:'Start',nest:'Nest',erase:'Remove'}[t]}</button>`).join('')}</div>`;
  document.body.appendChild(el);
  let M=mapStored();if(!M)M=mapFromLevel();
  const cv=el.querySelector('canvas'),q=cv.getContext('2d'),bm=document.createElement('canvas');bm.width=MW;bm.height=MH;const bq=bm.getContext('2d');
  const bm4=document.createElement('canvas');bm4.width=MW/4;bm4.height=MH/4;
- ED={M,el,cv,blocks:true,vlist:false,far:true,tool:'move',mat:1,size:3,kind:'anchovy2',kf:'l1',find:'',plant:'berry',cw:140,cs:90,sel:null,path:false,undo:[],redo:[],file:false,z:0.05,cx:(LX0+LX1)/2,cy:(LY0+LY1)/2,pts:new Map,draw:0,art:true,tiles:new Map,show:new Map};
+ ED={M,el,cv,blocks:true,vlist:false,far:true,tool:'move',mat:1,size:3,fx:'light',fxr:260,kind:'anchovy2',kf:'l1',find:'',plant:'berry',cw:140,cs:90,sel:null,path:false,undo:[],redo:[],file:false,z:0.05,cx:(LX0+LX1)/2,cy:(LY0+LY1)/2,pts:new Map,draw:0,art:true,tiles:new Map,show:new Map};
  const E=ED,at=(i,j)=>E.M.g[j*MW+i];
  const cellPx=(i,j)=>{E.far=true;bq.fillStyle=MMAT[at(i,j)].c;bq.fillRect(i,j,1,1);for(let u=floor((i-8)/ART_T);u<=floor((i+8)/ART_T);u++)for(let v=floor((j-8)/ART_T);v<=floor((j+8)/ART_T);v++){const t=E.tiles.get(u+','+v);if(t)t.old=1}},allPx=()=>{const D=bq.createImageData(MW,MH),C=MMAT.map(m=>[1,3,5].map(k=>parseInt(m.c.slice(k,k+2),16)));for(let n=0;n<MW*MH;n++){const c=C[E.M.g[n]];D.data[n*4]=c[0];D.data[n*4+1]=c[1];D.data[n*4+2]=c[2];D.data[n*4+3]=255}bq.putImageData(D,0,0);for(const t of E.tiles.values())t.old=1;E.far=true};
  /* the small picture for zoomed right out: 4 squares to a dot, leaning to water so thin tunnels stay in sight */
@@ -8870,6 +8875,7 @@ body:has(#med) #toast{z-index:120}
   for(const c of E.M.cur){q.lineCap=q.lineJoin='round';q.beginPath();c.pts.forEach(([x,y],i)=>q[i?'lineTo':'moveTo'](x,y));q.strokeStyle='rgba(143,240,255,.28)';q.lineWidth=c.w*2;q.stroke();q.strokeStyle='#bff6ff';q.lineWidth=2*px;q.stroke();
     for(let i=1;i<c.pts.length;i+=3){const[ax,ay]=c.pts[i-1],[bx,by]=c.pts[i],a=atan2(by-ay,bx-ax),r=max(14,7*px);q.beginPath();q.moveTo(bx+cos(a)*r,by+sin(a)*r);q.lineTo(bx+cos(a+2.5)*r,by+sin(a+2.5)*r);q.lineTo(bx+cos(a-2.5)*r,by+sin(a-2.5)*r);q.fillStyle='#bff6ff';q.fill()}}
   for(const[t,x,y]of E.M.plants){if(real&&drawIn(()=>{const o=makeFlora(900001,{type:t=='kelp'?'giant':t=='berry'?'bush':t,x:3000,y:2000,len:110,id:900001});g.translate(x-3000,y-2000);floraDraw(0,0,-1e9,1e9,[o])}))continue;dot_(x,y,max(12,3.5*px),t=='coral'?'#ff8fa3':t=='trap'?'#c86bfa':'#7ee07e');if(z>.3)text(MPLANT[t],x,y-22)}
+  for(const[k,x,y,r]of E.M.fx||[]){const col={light:'#ffe278',bubbles:'#bff6ff',specks:'#c9ffd8'}[k];q.beginPath();q.arc(x,y,r,0,T);q.globalAlpha=.12;q.fillStyle=col;q.fill();q.globalAlpha=1;q.setLineDash([8*px,6*px]);q.strokeStyle=col;q.lineWidth=2*px;q.stroke();q.setLineDash([]);dot_(x,y,6*px,col);if(z>.08)text(FXN[k],x,y-14*px)}
   {const p=fruitPos();if(p){const[x,top]=p,was=DISCO;
     if(!(real&&drawIn(()=>{DISCO={x,y:top+185,top,dim:0,slots:discoNew([x,top]).slots};lvDiscoDraw(-1e9,1e9,-1e9,1e9)})))dot_(x,top+185,max(62,6*px),'#ff4fd8');DISCO=was;if(z>.08)text('Disco Fruit',x,top+285)}}
   if(E.M.name==COVE){drawIn(()=>{g.translate(QA.x,QA.y+40);berryPrawn(QN_R,{sway:1})});if(z>.08)text('Berry Prawn',QA.x,QA.y-40)}
@@ -8904,6 +8910,7 @@ body:has(#med) #toast{z-index:120}
   else if(E.tool=='fill')h=E.terr?palette:slots(terrChip('m',0,0,E.mat==0))+more+hint('Tap an area to fill it.');
   else if(E.tool=='erase')h=rng_('size','Size',0,20,E.size)+hint('Removes creatures, plants and currents.');
   else if(E.tool=='current')h=rng_('cw','Width',60,300,E.cw,10)+rng_('cs','Strength',30,260,E.cs,10)+hint('Drag the way it flows.');
+  else if(E.tool=='fx')h=Object.entries(FXN).map(([k,t])=>b('fx',k,t,E.fx==k)).join('')+rng_('fxr','Size',100,600,E.fxr,20)+hint('Tap to place. Drag to move. Remove takes it away.');
   else if(E.tool=='plant')h=Object.entries(MPLANT).filter(([k])=>k!='trap').map(([k,t])=>b('p',k,t,E.plant==k)).join('')+b('p','disco','Disco Fruit',E.plant=='disco')+hint(E.plant=='disco'?'Tap to hang it from the ceiling above. Drag to move. One per map.':'Tap to plant.');
   else if((E.tool=='mob'||E.tool=='move')&&m)h=(E.path?b('e','pathdone','Done with path',1)+hint('Tap the map to add points.'):
      set(sel('k',mapKinds().map(k=>[k,BEAST[k].n]),m.k)+sel('n',[1,2,3,4,5,6,8,10].map(n=>[n,'×'+n]),m.n)+sel('beh',Object.entries(MBEH),m.beh)+sel('when',Object.entries(MWHEN),m.when)+sel('re',MRE.map(v=>[v,v?'Back after '+v+'s':'Never comes back']),m.re)+sel('range',MRANGE.map((v,i)=>[v,['Wakes close','Wakes mid','Wakes far'][i]]),m.range)+(m.beh=='patrol'?b('e','path','Draw path'):'')+b('e','del','Delete',0,'danger')));
@@ -8914,14 +8921,15 @@ body:has(#med) #toast{z-index:120}
   o.innerHTML=h;{const q=o.querySelector('.kfind');if(q){const f=()=>{E.find=q.value;const w=q.value.trim().toLowerCase();o.querySelectorAll('.klist button').forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(w))};q.oninput=f;q.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter')q.blur()};q.onkeyup=e=>e.stopPropagation();f()}}el.querySelectorAll('#mtools button').forEach(x=>x.classList.toggle('on',x.dataset.t==E.tool));el.querySelector('#mtop [data-e=more]').classList.toggle('on',E.file);menu_()}
  /* everything about the project sits behind one button */
  function menu_(){const m=el.querySelector('#mmenu');m.hidden=!E.file;if(!E.file)return;const b=(a,t)=>`<button data-e="${a}">${t}</button>`,hold=(a,t)=>`<button data-hold="${a}">${t}</button>`;
-  m.innerHTML=`<h4>Draft and publishing</h4><div class="g">${b('vname','Name map')}${b('vsave','Save')}${hold('pub','Hold: publish')}${b('vlist','Versions')}${HOSTED?gdLive()?`<span class="note">${mapDriveSaid}</span>`:b('drive','Connect Drive'):''}</div>
+  m.innerHTML=`<h4>Draft and publishing</h4><div class="g">${b('vname','Name map')}${b('vsave','Save')}${hold('pub','Hold: publish')}${b('vlist','Versions')}${HOSTED?gdLive()?`<span class="note">${mapDriveSaid}</span>`:b('drive','Connect Drive'):''}${mapCloudSaid?`<span class="note">${mapCloudSaid}</span>`:''}</div>
   <h4>Go to</h4><div class="g">${b('tbench','Test bench')}${b('pedia','Creature pedia')}</div>
-  <h4>Map file</h4><div class="g">${b('copy','Copy map')}${b('paste','Paste map')}${b('export','Export file')}${b('send','Send log')}</div>
+  <h4>Map file</h4><div class="g">${b('copy','Copy map')}${b('paste','Paste map')}${b('claude','Load from Claude')}${b('export','Export file')}${b('send','Send log')}</div>
   <h4>Start over</h4><div class="g">${hold('cove','Hold: load creature cove')}${hold('level','Hold: load today’s level')}${hold('blank','Hold: blank map')}</div>`}
  function vers(){const L=mapVers(),live=mapLiveVer(L),same=live&&live.map==mapPack(E.M);el.querySelector('#mstat').innerHTML=`<b>${E.M.title?esc2(E.M.title):'Draft'}</b><br>${!live?'not live':same?'is live':'changed'}`;menu_()}
  const sync=()=>mapDrive().then(()=>{if(!ED)return;vers();if(E.vlist)opts()});
- const saveVer=()=>{mapAddVer(E.M);E.changed=false;vers();if(E.vlist)opts();sync()};
- const publish=()=>{const L=mapVers(),map=mapPack(E.M);if(mapLiveVer(L)?.map==map)return toast('This draft is already Live.',1);mapKeepVers([...L,{at:Date.now(),map,pub:1}]);E.changed=false;vers();if(E.vlist)opts();if(!TEST&&!GUEST&&!MPON)ovUse(map);toast('Published. Your game now uses it.',1);sync()};
+ const cloud=()=>mapCloud(E.M).then(()=>{if(ED)vers()});
+ const saveVer=()=>{mapAddVer(E.M);E.changed=false;vers();if(E.vlist)opts();sync();cloud()};
+ const publish=()=>{const L=mapVers(),map=mapPack(E.M);if(mapLiveVer(L)?.map==map)return toast('This draft is already Live.',1);mapKeepVers([...L,{at:Date.now(),map,pub:1}]);E.changed=false;vers();if(E.vlist)opts();if(!TEST&&!GUEST&&!MPON)ovUse(map);toast('Published. Your game now uses it.',1);sync();cloud()};
  const held=a=>{if(a=='pub')return publish();if(a=='cove'){replace_(mapCove());E.z=.095;E.cx=1550;E.cy=2600;dirty();return toast('Creature cove is your draft. Press Play to try it.',1)}if(a=='level'||a=='blank')return replace_(a=='level'?mapFromLevel():mapBlank());if(a.startsWith('use:')){const v=mapVers()[+a.slice(4)];if(!v)return;E.vlist=false;replace_(mapEdits(mapUnpack(v.map)));toast('Copied into your draft.',1)}};
  /* anything that replaces work or goes Live is press and hold */
  let hT=0,hB=null,hY=0;const hEnd=()=>{clearTimeout(hT);hB?.classList.remove('holding');hB=null};
@@ -8968,7 +8976,7 @@ body:has(#med) #toast{z-index:120}
    if(a=='sdel'){markClear(T);E.mark=null}else{clipPut(clip);if(a=='scut')markClear(T);floatNew(clip,T.i0,T.j0)}}
   opts();dirty()};
  /* ----- editing ----- */
- const snap=()=>JSON.stringify([E.M.mobs,E.M.plants,E.M.cur,E.M.start,E.M.nest,E.M.disco]);
+ const snap=()=>JSON.stringify([E.M.mobs,E.M.plants,E.M.cur,E.M.start,E.M.nest,E.M.disco,E.M.fx||[]]);
  const push=u=>{E.kept=E.redo;E.redo=[];E.undo.push(u);if(E.undo.length>50)E.undo.shift()},unpush=()=>{E.undo.pop();E.redo=E.kept||[]};/* a tap that changed nothing leaves redo as it was */
  const set=(i,j,v,ch)=>{if(i<0||j<0||i>=MW||j>=MH)return;const n=j*MW+i;if(E.M.g[n]==v&&E.M.ed[n])return;if(!ch.has(n))ch.set(n,E.M.g[n]|E.M.ed[n]<<4);E.M.g[n]=v;E.M.ed[n]=1;cellPx(i,j)};
  const brush=(wx,wy,v,ch)=>{const ci=floor((wx-LX0)/LG),cj=floor((wy-LY0)/LG),r=E.size;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(i*i+j*j<=r*r+r*.5)set(ci+i,cj+j,v,ch)};
@@ -8978,12 +8986,13 @@ body:has(#med) #toast{z-index:120}
  const fruitPos=()=>E.M.disco=='home'?[lx(LR.top[0]),hangTop(lx(LR.top[0]),ly(LR.top[1]),edSolid)]:E.M.disco||null;
  const fruitAt=(x,y)=>[round(x),hangTop(x,y,edSolid)];
  const onFruit=(x,y,r=max(100,30/E.z))=>{const p=fruitPos();return!!p&&dist(x,y,p[0],p[1]+185)<r};
+ const nearFx=(x,y)=>{let best=null,bd=max(90,30/E.z);(E.M.fx||[]).forEach((f,i)=>{const d=dist(x,y,f[1],f[2]);if(d<bd){bd=d;best=i}});return best};
  const nearMob=(x,y)=>{let best=null,bd=max(34,22/E.z);E.M.mobs.forEach((m,i)=>{const d=dist(x,y,m.x,m.y);if(d<bd){bd=d;best=i}});return best};
- const eraseAt=(x,y)=>{const r=max((E.size+1)*LG,16/E.z),was=E.M.mobs.length+E.M.plants.length+E.M.cur.length;E.M.mobs=E.M.mobs.filter(m=>dist(x,y,m.x,m.y)>r);E.M.plants=E.M.plants.filter(p=>dist(x,y,p[1],p[2])>r);E.M.cur=E.M.cur.filter(c=>!c.pts.some(p=>dist(x,y,...p)<r));if(onFruit(x,y,max(r,80)))E.M.disco=null;if(E.M.mobs.length+E.M.plants.length+E.M.cur.length!=was)E.sel=null};
+ const eraseAt=(x,y)=>{const r=max((E.size+1)*LG,16/E.z),was=E.M.mobs.length+E.M.plants.length+E.M.cur.length;E.M.mobs=E.M.mobs.filter(m=>dist(x,y,m.x,m.y)>r);E.M.plants=E.M.plants.filter(p=>dist(x,y,p[1],p[2])>r);E.M.cur=E.M.cur.filter(c=>!c.pts.some(p=>dist(x,y,...p)<r));if(onFruit(x,y,max(r,80)))E.M.disco=null;{const i=nearFx(x,y);if(i!=null){E.M.fx.splice(i,1)}}if(E.M.mobs.length+E.M.plants.length+E.M.cur.length!=was)E.sel=null};
  let A=null; // the finger now down
  const xy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
  /* one step either way: apply it, and keep what it replaced on the other pile */
- const step=(from,to)=>{const u=from.pop();if(!u)return;const v={};if(u.ch){v.ch=new Map;for(const[n,was]of u.ch){v.ch.set(n,E.M.g[n]|E.M.ed[n]<<4);E.M.g[n]=was&15;E.M.ed[n]=was>>4;cellPx(n%MW,(n-n%MW)/MW)}}if(u.o){v.o=snap();[E.M.mobs,E.M.plants,E.M.cur,E.M.start,E.M.nest,E.M.disco]=JSON.parse(u.o);E.sel=null;E.path=false}to.push(v);if(to.length>50)to.shift();store();opts();dirty()};
+ const step=(from,to)=>{const u=from.pop();if(!u)return;const v={};if(u.ch){v.ch=new Map;for(const[n,was]of u.ch){v.ch.set(n,E.M.g[n]|E.M.ed[n]<<4);E.M.g[n]=was&15;E.M.ed[n]=was>>4;cellPx(n%MW,(n-n%MW)/MW)}}if(u.o){v.o=snap();[E.M.mobs,E.M.plants,E.M.cur,E.M.start,E.M.nest,E.M.disco,E.M.fx]=JSON.parse(u.o);E.sel=null;E.path=false}to.push(v);if(to.length>50)to.shift();store();opts();dirty()};
  const undoOne=()=>step(E.undo,E.redo),redoOne=()=>step(E.redo,E.undo);
  cv.onpointerdown=e=>{e.preventDefault();if(E.file){E.file=false;return opts()}try{cv.setPointerCapture(e.pointerId)}catch(x){}E.pts.set(e.pointerId,xy(e));
   if(E.pts.size==2){/* a second finger: that was a pinch, not a stroke */if(A?.u){undoOne();E.redo=E.kept||[]}const[a,b]=[...E.pts.values()];A={pinch:1,d:dist(...a,...b)||1,z:E.z,m:toW((a[0]+b[0])/2,(a[1]+b[1])/2)};return}
@@ -8994,6 +9003,7 @@ body:has(#med) #toast{z-index:120}
   else if(t=='current'){A.u={o:snap()};push(A.u);A.c={pts:[[round(x),round(y)]],w:E.cw,s:E.cs};E.M.cur.push(A.c)}
   else if((t=='mob'||t=='move')&&!E.path){const i=nearMob(x,y);if(i!=null){A.u={o:snap()};push(A.u);A.drag=i;E.sel=i;opts()}}
   if(!A.u&&!E.path&&(t=='move'||t=='plant'&&E.plant=='disco')&&onFruit(x,y)){A.u={o:snap()};push(A.u);A.fruit=1}
+  if(!A.u&&!E.path&&(t=='move'||t=='fx')){const i=nearFx(x,y);if(i!=null){A.u={o:snap()};push(A.u);A.fxi=i}}
   dirty()};
  cv.onpointermove=e=>{if(!E.pts.has(e.pointerId))return;const p=xy(e);E.pts.set(e.pointerId,p);if(!A)return;
   if(A.pinch){if(E.pts.size<2)return;const[a,b]=[...E.pts.values()],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];E.z=clamp(A.z*dist(...a,...b)/A.d,.008,2);E.cx=A.m[0]-(m[0]-E.W/2)/E.z;E.cy=A.m[1]-(m[1]-E.H/2)/E.z;return dirty()}
@@ -9003,6 +9013,7 @@ body:has(#med) #toast{z-index:120}
   else if(t=='paint'||t=='dig'||t=='erase'){const[ax,ay]=toW(...A.last),n=Math.ceil(dist(x,y,ax,ay)/LG)||1;for(let k=1;k<=n;k++){const u=ax+(x-ax)*k/n,v=ay+(y-ay)*k/n;t=='erase'?eraseAt(u,v):brush(u,v,t=='dig'?0:E.mat||1,A.u.ch)}}
   else if(A.c){if(dist(x,y,...A.c.pts.at(-1))>40)A.c.pts.push([round(x),round(y)])}
   else if(A.drag!=null&&A.moved){const m=E.M.mobs[A.drag],dx=round(x)-m.x,dy=round(y)-m.y;m.x+=dx;m.y+=dy;for(const q_ of m.path||[]){q_[0]+=dx;q_[1]+=dy}}
+  else if(A.fxi!=null){if(A.moved){const f=E.M.fx[A.fxi];f[1]=round(x);f[2]=round(y)}}
   else if(A.fruit){if(A.moved)E.M.disco=fruitAt(x,y)}
   else if(t!='fill'&&A.moved){E.cx-=(p[0]-A.last[0])/E.z;E.cy-=(p[1]-A.last[1])/E.z}
   A.last=p;dirty()};
@@ -9011,7 +9022,7 @@ body:has(#med) #toast{z-index:120}
   if(A.sel){if(!A.moved||A.sel.length<3)E.mark=null;A=null;opts();return dirty()}
   if(A.fl){A=null;opts();return dirty()}
   if(A.c&&A.c.pts.length<2){E.M.cur.pop();unpush()}
-  if((A.drag!=null||A.fruit)&&!A.moved)unpush();
+  if((A.drag!=null||A.fruit||A.fxi!=null)&&!A.moved)unpush();
   if(tap){const before=snap(),mark=()=>push({o:before});
    if(t=='fill')flood(x,y,E.mat);
    else if(E.path&&E.sel!=null){mark();E.M.mobs[E.sel].path.push([X,Y])}
@@ -9021,6 +9032,7 @@ body:has(#med) #toast{z-index:120}
    else if(t=='plant'){mark();E.M.plants.push([E.plant,X,round(floorUnder(x,y))])}
    else if(t=='start'){mark();E.M.start=[X,Y]}
    else if(t=='nest'){mark();E.M.nest=[X,Y]}
+   else if(t=='fx'){if(A.fxi==null){mark();E.M.fx=[...(E.M.fx||[]),[E.fx,X,Y,E.fxr]]}}
    opts()}
   A=null;store();dirty()};
  cv.onpointerup=up;cv.onpointercancel=up;
@@ -9031,9 +9043,9 @@ body:has(#med) #toast{z-index:120}
  const replace_=m=>{if(E.changed||mapVers().at(-1)?.map!=mapPack(E.M))mapAddVer(E.M);load_(m);E.changed=true;vers()};
  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,a=d.e;
   if(d.t){if(d.t!='select'){E.float=null;E.mark=null}E.tool=d.t;if(E.vlist){E.vlist=false;vers()}E.file=false;E.path=false;if(d.t!='mob'&&d.t!='move')E.sel=null;opts();return dirty()}
-  if(d.slot){palSlot=+d.slot;E.mat=PAL[palSlot];return opts()}if(d.terr){palPut(+d.terr);E.mat=+d.terr;E.terr=false;return opts()}if(a=='terr'){E.terr=!E.terr;return opts()}if(d.m){E.mat=+d.m;return opts()}if(d.p){E.plant=d.p;return opts()}if(d.kf){E.kf=d.kf;E.find='';return opts()}if(d.mk){E.kind=d.mk;return opts()}
+  if(d.slot){palSlot=+d.slot;E.mat=PAL[palSlot];return opts()}if(d.terr){palPut(+d.terr);E.mat=+d.terr;E.terr=false;return opts()}if(a=='terr'){E.terr=!E.terr;return opts()}if(d.m){E.mat=+d.m;return opts()}if(d.p){E.plant=d.p;return opts()}if(d.fx){E.fx=d.fx;return opts()}if(d.kf){E.kf=d.kf;E.find='';return opts()}if(d.mk){E.kind=d.mk;return opts()}
   if(a=='close'){keep();saveView();ED=null;el.remove();if(fromBench()){fromBench(false);if(!MAP)benchOpen()}return}
-  if(a=='tbench'){keep();saveView();fromBench(false);ED=null;el.remove();if(MAP)return;return benchOpen()}if(a=='art'){E.art=!E.art;b.classList.toggle('on',E.art);return dirty()}if(a=='pedia'){keep();saveView();fromBench(false);ED=null;el.remove();if(MAP)return;return benchOpen(true)}if(a=='undo')return undoOne();if(a=='redo')return redoOne();if(a=='vname'){const v=prompt('Name this map',E.M.title||'');if(v!=null){E.M.title=v.trim().slice(0,24);E.file=false;keep();vers();opts()}return}if(a=='vsave'){E.file=false;saveVer();opts();return toast('Saved.',1)}if(a=='vlist'){E.vlist=!E.vlist;E.file=false;vers();return opts()}if(a=='blocks'){E.blocks=!E.blocks;b.classList.toggle('on',E.blocks);return dirty()}if(a=='drive'){gdConnect();let n=0;const w=setInterval(()=>{if(!ED||++n>60)return clearInterval(w);if(gdLive()){clearInterval(w);sync()}},1000);return}
+  if(a=='tbench'){keep();saveView();fromBench(false);ED=null;el.remove();if(MAP)return;return benchOpen()}if(a=='art'){E.art=!E.art;b.classList.toggle('on',E.art);return dirty()}if(a=='pedia'){keep();saveView();fromBench(false);ED=null;el.remove();if(MAP)return;return benchOpen(true)}if(a=='undo')return undoOne();if(a=='redo')return redoOne();if(a=='claude'){E.file=false;opts();fetch('maps/from-claude.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{if(!ED)return;replace_(mapEdits(mapUnpack(t)));toast('Claude’s map is your draft. Yours is in Versions.',1)}).catch(()=>toast('Nothing from Claude yet.',1));return}if(a=='vname'){const v=prompt('Name this map',E.M.title||'');if(v!=null){E.M.title=v.trim().slice(0,24);E.file=false;keep();vers();opts();cloud()}return}if(a=='vsave'){E.file=false;saveVer();opts();return toast('Saved.',1)}if(a=='vlist'){E.vlist=!E.vlist;E.file=false;vers();return opts()}if(a=='blocks'){E.blocks=!E.blocks;b.classList.toggle('on',E.blocks);return dirty()}if(a=='drive'){gdConnect();let n=0;const w=setInterval(()=>{if(!ED||++n>60)return clearInterval(w);if(gdLive()){clearInterval(w);sync()}},1000);return}
   if(a=='zin')return zoomTo(E.z*1.6);if(a=='zout')return zoomTo(E.z/1.6);if(a=='fit')return fit();
   if(a=='me'){[E.cx,E.cy]=E.M.start;E.z=max(.55,sqrt(innerWidth*innerHeight)/600);return dirty()}
   if(['grow','box','lasso','done','spaste','stamp','turn','flip','bigger','smaller','scopy','scut','sdel'].includes(a))return selectDo(a);
@@ -9053,6 +9065,9 @@ const fromBench=v=>{try{if(v!==undefined)v?sessionStorage.setItem('mmbench','1')
 function exportFile(map){let m=null;try{m=map&&JSON.parse(map)}catch(e){}const t=JSON.stringify({game:'mote-grow',made:new Date().toISOString(),tuning:tuneLoad(),character:{hp:round(hpMax()),speed:+speed().toFixed(1),weight:+myWt().toFixed(1),...charData()},map:m}),f=new File([t],'mote-grow-export.txt',{type:'text/plain'});
  const save=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Saved to your downloads. Attach it in the chat.',1)};
  if(navigator.canShare?.({files:[f]}))navigator.share({files:[f]}).catch(e=>{if(e.name!='AbortError')save()});else save()}
+let mapCloudSaid='';
+async function mapCloud(M){const name=(M.title||M.name||'Draft').replace(/\//g,' ').slice(0,24);
+ try{const r=await fetch((window.MAPS_URL||'https://mote-maps.arntan.workers.dev')+'/map/'+encodeURIComponent(name),{method:'PUT',body:mapPack(M)});if(!r.ok)throw Error(r.status);mapCloudSaid='Saved to Cloudflare'}catch(e){mapCloudSaid='Cloudflare did not answer'}}
 async function mapSend(M,keep){const name=prompt('Name this map',M.name||'');if(!name)return;M.name=name.trim().slice(0,24);keep();
  try{const r=await fetch((window.MAPS_URL||'https://mote-maps.arntan.workers.dev')+'/map/'+encodeURIComponent(M.name),{method:'PUT',body:mapPack(M)});if(!r.ok)throw Error(await r.text());toast(`Sent “${M.name}”. Tell Claude the name.`,1)}catch(e){toast('Could not send it. Use Copy map and paste it in the chat.',1)}}
 
