@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #tut.film{top:auto;bottom:40px;background:none;border-color:transparent}#tut.film p{display:none}
 body.filming #hp,body.filming #wallbox,body.filming #wallbox:not([hidden]){visibility:hidden!important}
 .tlr{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}.tlr .si{width:17px;height:17px;flex:none;margin:0}.tlr .si+.si,b .tlr .si:nth-of-type(2){margin-left:3px}
-</style></head><body>
+.shrow.shp{flex-wrap:wrap!important}.shrow.shp>button{flex:1 0 22%!important}</style></head><body>
 <canvas id="c" aria-label="Game area. Drag to swim."></canvas><div id="vig"></div>
 <div id="tutdark" hidden></div><div id="tut-arrow" hidden><svg viewBox="0 0 40 60" width="44" height="66"><path d="M20 58 L3 34 H13 V4 H27 V34 H37 Z" fill="#ffd166" stroke="#07263a" stroke-width="4" stroke-linejoin="round"/></svg></div><div id="tut" hidden role="status"><p></p><div><button id="tut-skip"><u>Hold to skip</u></button><span id="tut-next">Tap anywhere</span></div></div><div id="intro"><h1>Mote Grow</h1><p>Drag to swim. Drag further to go fast. Tap Grow at home to change your body.</p></div>
 <style>
@@ -1148,7 +1148,7 @@ const sum=(d,f)=>S.limbs.reduce((a,l)=>a+(l.d==d&&!resting(l)?f(l):0),0);
 const pushLen=l=>BN?.sk?.move?2:healthy(l);
 const speedBonus=()=>{/* one paddle only gives so much, however big: speed comes from having several */const soft=(v,at)=>{const m=abs(v);return m>at?Math.sign(v)*(at+(m-at)*.1):v};/* a flipper drives you by how far it points back: nothing from a side, backwards from the front */
  const b=sum('paddle',l=>{const k=-cos(l.a);return soft(pushLen(l)*Math.sign(k)*max(0,abs(k)-.174)/.826*mult(l)*.09,1.4)/* within 10 degrees of a side is a side */});return soft(b,4.5)},drive=()=>speedBonus()<0?-1:1,vel=()=>drive()*speed();/* every paddle counts in full up to about four big ones */
-const BULK={meat:.9,fin:0,shell:1.8,paddle:.2,blade:1,plate:1.2,whip:.6,thorn:1,tentacle:.6,sucker:.7,spring:.5},bulk=()=>armBulk()+S.limbs.reduce((a,l)=>a+(l.d=='tentacle'||l.d=='whip'?.4+.6*(l.ext??1):1)*l.s.length*(1+.04*max(0,l.s.length-NEWSEG))*(BULK[l.d]??.8)*(1+(['shell','plate','thorn','blade'].includes(l.d)?.4:l.d=='tentacle'||l.d=='whip'?.08:.2)*(.15*(l.t||0)+.05*(l.e||0)))+(l.sk?.length||0)*1.5,0)+(BN?.sk?.move?0:nest()?.tune?.nest?.wt||0),waterSpeed=()=>1/(1+.01*max(0,bulk()-4)),waterTurn=side_=>{const F=paddleTurn(),h=nest()?.lab?{tl:BN.lab.tl??BN.lab.turn,tr:BN.lab.tr??BN.lab.turn}:hydroNow(),one=k=>(1+tr('turn'))*(1+.25*sum('fin',l=>(l.k?.5:1)*mult(l)))*(1+F[k])*(h?k?h.tr:h.tl:1)/(1+.035*max(0,bulk()-4));return max(.05,side_?one(side_>0?1:0):(one(0)+one(1))/2)}/* however lopsided or heavy, you turn at least this much */,strokeSpeed=()=>{const b=abs(speedBonus());return max(10,112*min(1,b/.18)+112*b)},/* a bare crawl so you are never stuck: it replaces a smaller push, it is never added to one *//* all of your speed is flipper push: none of it comes free */speed=()=>(BN?.sk?.move?1:TUNE_ME?.spd??1)*(1+tr('speed'))*waterSpeed()*strokeSpeed()*(nest()?.lab?.top??(hydroNow()?.spd||1));
+const BULK={meat:.9,fin:0,shell:1.8,paddle:.2,blade:1,plate:1.2,whip:.6,thorn:1,tentacle:.6,sucker:.7,spring:.5},bulk=()=>armBulk()+S.limbs.reduce((a,l)=>a+(l.d=='tentacle'||l.d=='whip'?.4+.6*(l.ext??1):1)*l.s.length*(1+.04*max(0,l.s.length-NEWSEG))*(BULK[l.d]??.8)*(1+(['shell','plate','thorn','blade'].includes(l.d)?.4:l.d=='tentacle'||l.d=='whip'?.08:.2)*(.15*(l.t||0)+.05*(l.e||0)))+(l.sk?.length||0)*1.5,0)+(BN?.sk?.move?0:nest()?.tune?.nest?.wt||0),waterSpeed=()=>1/(1+.01*max(0,bulk()-4)),waterTurn=side_=>{const F=paddleTurn(),h=nest()?.lab?{tl:BN.lab.tl??BN.lab.turn,tr:BN.lab.tr??BN.lab.turn}:(v=>v?{tl:v.turn,tr:v.turnR}:hydroNow())(liveMv()),one=k=>(1+tr('turn'))*(1+.25*sum('fin',l=>(l.k?.5:1)*mult(l)))*(1+F[k])*(h?k?h.tr:h.tl:1)/(1+.035*max(0,bulk()-4));return max(.05,side_?one(side_>0?1:0):(one(0)+one(1))/2)}/* however lopsided or heavy, you turn at least this much */,strokeSpeed=()=>{const b=abs(speedBonus());return max(10,112*min(1,b/.18)+112*b)},/* a bare crawl so you are never stuck: it replaces a smaller push, it is never added to one *//* all of your speed is flipper push: none of it comes free */speed=()=>(BN?.sk?.move?1:TUNE_ME?.spd??1)*(1+tr('speed'))*waterSpeed()*strokeSpeed()*(nest()?.lab?.top??(liveMv()?.top*MVFULL||hydroNow()?.spd||1));
 /* one spare organ slot: only the organ sitting in it works. The others keep their level for later */
 const ORG={regen:'Regen gland',suck:'Cilia',resist:'Poison resistance',crop:'Pouch'};
 function organ(){if(S.organ===undefined){const k=Object.keys(ORG).sort((a,b)=>(S[b]||0)-(S[a]||0))[0];S.organ=S[k]>0?k:null}
@@ -1877,7 +1877,7 @@ const savedRow=()=>`<div class="shrow mine"><button data-a="keepshape"><u>Save</
  b.addEventListener('pointerdown',e=>{const x=e.target.closest('[data-a^="mine:"]');stop();gone=false;if(!x)return;const i=+x.dataset.a.split(':')[1];t=setTimeout(()=>{const a=myShapes();a.splice(i,1);keepShapes(a);gone=true;navigator.vibrate?.(20);toast('Saved shape deleted.');wsUI()},700)});
  for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,stop);
  b.addEventListener('click',e=>{if(gone){gone=false;e.stopPropagation();e.preventDefault()}},true);b.addEventListener('contextmenu',e=>{if(e.target.closest('.mine'))e.preventDefault()})}
-function setShape(x,sym){const q=Array.isArray(x)?{o:x}:BN&&x.p?{o:x.o,p:x.p,i:x.i,far:x.far}:{o:x.o};S.shape={f:1,b:1,w:1,...q,sym:sym?1:0};S.hp=min(S.hp,hpMax());for(const l of S.limbs)l.w=null;moveLimbs(0);save()}
+function setShape(x,sym){const q=Array.isArray(x)?{o:x}:x.p?{o:x.o,p:x.p,i:x.i,far:x.far}:{o:x.o};S.shape={f:1,b:1,w:1,...q,sym:sym?1:0};S.hp=min(S.hp,hpMax());for(const l of S.limbs)l.w=null;moveLimbs(0);save()}
 /* the drawing pad: nose is up */
 const symOn=()=>shp().sym!==0;
 const padPt=(c,e)=>{const b=c.getBoundingClientRect(),S_=b.width/2/2;return[(b.top+b.height/2-e.clientY)/S_,(e.clientX-b.left-b.width/2)/S_]};
@@ -1889,7 +1889,7 @@ function padDraw(){const c=$('#shpad');if(!c)return;const d=devicePixelRatio||1,
  else{q.strokeStyle='#e8710a';q.lineWidth=4;q.lineCap=q.lineJoin='round';path(ws.stroke);q.stroke();if(symOn()){q.globalAlpha=.45;path(ws.stroke.map(p=>[p[0],-p[1]]));q.stroke();q.globalAlpha=1}}
  q.fillStyle='rgba(7,38,58,.55)';q.font='700 12px Rubik,sans-serif';q.textAlign='center';q.fillText('nose',m,14)}
 function shapeHTML(){const side=round(clamp(ws.ph-282,110,300));return`<div class="shrow top"><p id="w-say"><b>Draw your body.</b></p><button data-a="sym" aria-pressed="${symOn()}">${symOn()?'&#9745;':'&#9744;'} <u>Symmetrical</u></button></div><canvas id="shpad" style="width:${side}px;height:${side}px"></canvas>
-<div class="shrow shp">${Object.entries(BN?{...PRESETS,...BENCHPRE}:PRESETS).map(([k,[n]])=>`<button data-a="preset:${k}"><u>${n}</u></button>`).join('')}</div>${savedRow()}`}
+<div class="shrow shp">${Object.entries(BN?{...PRESETS,...BENCHPRE}:{...PRESETS,...NEWPRE}).map(([k,[n]])=>`<button data-a="preset:${k}"><u>${n}</u></button>`).join('')}</div>${savedRow()}`}
 {const b=$('#w-body');let id=null;const add=e=>{const c=$('#shpad');if(!c)return;const p=padPt(c,e),L=ws.stroke[ws.stroke.length-1];if(!L||hypot(p[0]-L[0],p[1]-L[1])>.04)ws.stroke.push(p)};
  b.addEventListener('pointerdown',e=>{if(e.target.id!='shpad'||!ws||ws.mode!='shape')return;e.preventDefault();id=e.pointerId;ws.stroke=[];try{b.setPointerCapture(id)}catch(_){}add(e);padDraw()});
  b.addEventListener('pointermove',e=>{if(e.pointerId!=id||!ws?.stroke)return;add(e);padDraw()});
@@ -2422,7 +2422,7 @@ function bump(c){const T_=BEAST[c.k].teeth;if(!T_||c.gone||dead||FL||inside()||c
    It is kept apart from your own swimming, so only a throw can slam you into something */
 function shoveMe(a,f){if(flyGhost())return;const c=cos(a),s=sin(a),into=max(0,-(P.vx*c+P.vy*s));P.vx+=c*into;P.vy+=s*into;const v=(f+into*.8)*kb();P.kx=(P.kx||0)+c*v;P.ky=(P.ky||0)+s*v}
 function knockStep(dt){const kx=P.kx||0,ky=P.ky||0,v=hypot(kx,ky);if(!v)return;if(v<8||dead||stuckIn(P.x,P.y)){P.kx=P.ky=0;return}
- const nx=P.x+kx*dt,ny=VOID()?P.y+ky*dt:max(18,P.y+ky*dt);
+ const L=liveMv(),f=L?2*(1-L.stb/100):1,nx=P.x+kx*f*dt,ny=VOID()?P.y+ky*f*dt:max(18,P.y+ky*f*dt);
  if(stuckIn(nx,ny)){P.kx=P.ky=0;slamMe(v,nx+kx/v*rad(),ny+ky/v*rad());return}
  P.x=nx;P.y=ny;const k=Math.exp(-dt*5);P.kx=kx*k;P.ky=ky*k}
 /* thrown into something: the faster, and the harder the thing, the more it hurts */
@@ -3803,7 +3803,7 @@ function tutDrive(){const gx=OUTX(),gy=OUTY(),d=dist(P.x,P.y,gx,gy);
 function steer(){if(tutDriving())return tutDrive();if(tutFlat()){const v=steerAll();return[v[0],v[1]*.2]}/* up and down barely answer */return steerAll()}
 function steerAll(){if(FL||RX&&(RX.ph=='leap'||RX.ph=='thrash'||RX.ph=='grab'))return[0,0];
  let x=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),y=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
- if(stick){const r=BN?.sk?.move?MVREACH:44;x=(stick.x-stick.ox)/r;y=(stick.y-stick.oy)/r}
+ if(stick){const r=MVREACH;x=(stick.x-stick.ox)/r;y=(stick.y-stick.oy)/r}
  if(x||y){idle=0;const d=hypot(x,y);return d<.12?[0,0]:d>1?[x/d,y/d]:[x,y]}
  if(stick)idle=0;
  return autoSnack()}
@@ -4148,8 +4148,8 @@ function tailSwing(R,a,aim){const L=70,N=7,dt=min(.04,max(0,time-(R.tlT??time)))
 /* The areas sit on the body itself. Each is a circle swept along a line, [x0,y0,x1,y1,r,level]: the front that does the striking
    is red (full), the part behind it orange (75%), the rest yellow (50%). Once an attack can hurt, they follow what is drawn;
    while it winds up they show where those parts are going to be. */
-const RINGPOW=[1,.75,.5],RINGCOL=['255,30,50','255,135,0','255,215,0'],LIVE={nip:.6,lunge:.6,kick:.3,flurry:0,tail:.5,stomp:.9,spin:.12,pounce:.85};
-function rapShapes(){const R=RX,k=R.atk,d=R.dir,B=R.parts||{},guard=R.ph=='guard',v=R.ph=='strike'?min(1,R.t/ATK[k].hit):0,live=R.ph=='strike'&&v>=LIVE[k],seen=R.seen||P,
+const RINGPOW=[1,.75,.5],RINGCOL=['255,30,50','255,135,0','255,215,0'],SWIM={nip:.6,lunge:.6,kick:.3,flurry:0,tail:.5,stomp:.9,spin:.12,pounce:.85};
+function rapShapes(){const R=RX,k=R.atk,d=R.dir,B=R.parts||{},guard=R.ph=='guard',v=R.ph=='strike'?min(1,R.t/ATK[k].hit):0,live=R.ph=='strike'&&v>=SWIM[k],seen=R.seen||P,
  seg=(a,b,r,l)=>[a[0],a[1],b[0],b[1],r,l],rings=(x,y,a,b,c)=>[[x,y,x,y,c,2],[x,y,x,y,b,1],[x,y,x,y,a,0]];
  if(guard){const h=B.head;return h?[seg(h[0],h[1],90,0)]:[]}
  if(k=='nip'||k=='lunge'){const s=k=='nip'?.8:1;
@@ -4178,7 +4178,7 @@ function shielded(sx,sy){const R=RX,k=R.atk,guard=R.ph=='guard';if(!guard&&(k=='
  return false}
 /* for now everyone sees the stomp and the spin; test mode shows the rest as well */
 function rapAreaDraw(){const R=RX,k=R.atk,ph=R.ph;if(!(ph=='wind'||ph=='strike'||ph=='guard'))return;const test=S.admin&&!S.noZones;if(!test)return;const A=rapShapes();if(!A.length)return;
- const v=ph=='strike'?min(1,R.t/ATK[k].hit):0,w=ph=='wind'?clamp(R.t/ATK[k].wind,0,1):1,live=ph=='guard'||ph=='strike'&&v>=LIVE[k],flash=!live&&w>.8&&floor(time*16)%2;
+ const v=ph=='strike'?min(1,R.t/ATK[k].hit):0,w=ph=='wind'?clamp(R.t/ATK[k].wind,0,1):1,live=ph=='guard'||ph=='strike'&&v>=SWIM[k],flash=!live&&w>.8&&floor(time*16)%2;
  const path=(x0,y0,x1,y1,r)=>{const q=atan2(y1-y0,x1-x0);g.beginPath();g.arc(x0,y0,r,q+Math.PI/2,q+Math.PI*1.5);g.arc(x1,y1,r,q-Math.PI/2,q+Math.PI/2);g.closePath()};g.save();
  for(let l=2;l>=0;l--)for(const[x0,y0,x1,y1,r,lv]of A){if(lv!=l)continue;path(x0,y0,x1,y1,r);g.fillStyle=`rgba(${RINGCOL[l]},${live?.42:flash?.36:.12+.12*w})`;g.fill();g.setLineDash(live?[]:[46,30]);for(const[lw,c]of[[13,INK],[7,`rgb(${RINGCOL[l]})`]]){g.lineWidth=lw;g.strokeStyle=c;g.stroke()}g.setLineDash([])}
  const red=A.filter(a=>a[5]==0).at(-1)||A[0],name=ph=='guard'?'GRAB':{nip:'NIP',lunge:'BITE',kick:'KICK',flurry:'CLAWS',tail:'TAIL',stomp:'STOMP',spin:'SPIN',pounce:'POUNCE'}[k],dmg=ph=='guard'?RAPDMG.grab:k=='lunge'?RAPBITE:k=='flurry'?RAPDMG.claw+' x10':RAPDMG[k],t=test?name+' '+dmg:name,X=(red[0]+red[2])/2,Y=(red[1]+red[3])/2+red[4]+70;
@@ -4307,17 +4307,13 @@ function tick(dt){if(STAGE())return stageTick(dt);if(S.party&&!GUEST&&!BN)for(co
  if(!BN&&!GUEST&&(foodT-=dt)<0){foodT=.25;mpFood()}
  P.drag=max(0,(P.drag||0)-dt*.3);if(started&&!BN)gardenTick(dt);
  for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=P[k]||0;for(const k of['inv','dash','dcd','stiff','gulp'])P[k]=max(0,P[k]-dt);
- /* drag far to go fast; do it too long and you are winded until you catch your breath */
-  const far=stick&&hypot(stick.x-stick.ox,stick.y-stick.oy)>70;
-  if(STAMINA&&S.st<=1)P.winded=true;else if(!far&&!keys.Shift&&S.st>stMax()*.15)P.winded=false;
-  if(!STAMINA)P.winded=false;
-  const running=!BN?.sk?.move&&(far||keys.Shift)&&!P.winded&&!inside()&&!P.tube&&hypot(P.vx,P.vy)>20;S.st=STAMINA?clamp(S.st+dt*(running?-20:14),0,stMax()):stMax();
+ const live=liveMv();S.st=stMax();P.winded=false;
  
- const[sx,sy]=steer(),spd=(BN?.sk?.move&&mvBuild(dt,sx,sy),vel())*(running||inside()?1.7:1),[ax,ay]=swimAim(sx*spd,sy*spd,abs(spd)),[gx,gy]=eelGrip(dt,sx,sy),/* spare strength holds you level on its own; you only sink by what it can't cover */k=1-Math.exp(-dt*(P.dash>0?1:6));
+ const[sx,sy]=steer(),spd=(BN?.sk?.move&&mvBuild(dt,sx,sy),vel()),[ax,ay]=swimAim(sx*spd,sy*spd,abs(spd)),[gx,gy]=eelGrip(dt,sx,sy),/* spare strength holds you level on its own; you only sink by what it can't cover */k=1-Math.exp(-dt*(P.dash>0?1:6));
  if(!P.air&&!VOID()&&P.y<6&&!FL&&!P.tube&&!P.ride&&!P.entering&&!inside()&&RX?.ph!='thrash'&&RX?.ph!='grab')P.air=true;
  /* one velocity: the water pushes and holds you; in the air there is gravity, and a tenth of your move speed to steer with.
     The stick only tops you up to that tenth, so it never takes away the speed you left the water with */
- if(P.air){const a=sx*spd*.1;if(a>0&&P.vx<a||a<0&&P.vx>a)P.vx+=(a-P.vx)*k;P.vy+=700*dt}else{const L=nest()?.lab,back=L&&(sx||sy)&&sx*P.vx+sy*P.vy<0,q=L?1-Math.exp(-dt*3/(sx||sy?back?min(L.stop*.4,L.acc):L.acc:L.stop)):k;if(!mvMom()){P.vx+=(ax+gx-P.vx)*q;P.vy+=(ay+gy-P.vy)*q}}let nx=P.x+P.vx*dt,ny=P.y+P.vy*dt;
+ if(P.air){const a=sx*spd*.1;if(a>0&&P.vx<a||a<0&&P.vx>a)P.vx+=(a-P.vx)*k;P.vy+=700*dt}else{const L=nest()?.lab,back=L&&(sx||sy)&&sx*P.vx+sy*P.vy<0,q=L?1-Math.exp(-dt*3/(sx||sy?back?min(L.stop*.4,L.acc):L.acc:L.stop)):k;if(live){swimStep(dt,live,abs(spd),ax,ay,gx,gy)}else{P.gx=P.gy=0;if(!mvMom()){P.vx+=(ax+gx-P.vx)*q;P.vy+=(ay+gy-P.vy)*q}}}let nx=P.x+P.vx*dt,ny=P.y+P.vy*dt;
  if((MAP||OV&&L1())&&!inside()){const f=flowAt(P.x,P.y);if(f){nx+=f[0]*dt;ny+=f[1]*dt}}
  nx=max(SHORE,nx);
  /* the surface is not a wall or a launcher: you carry exactly your speed through it, both ways */
@@ -4328,7 +4324,7 @@ function tick(dt){if(STAGE())return stageTick(dt);if(S.party&&!GUEST&&!BN)for(co
  /* the wall opens for you, and only you */
  const held=FL||RX?.ph=='thrash'||RX?.ph=='grab';if(held){P.tube=null;P.entering=null;P.ride=null}
  if(P.tube){tubeStep(dt,sx,sy);const t=P.tube;if(t){t.tr??=[];const q=t.tr[t.tr.length-1];if(!q||dist(P.x,P.y,...q)>6){t.tr.push([P.x,P.y]);if(t.tr.length>140)t.tr.shift()}}}else if(P.entering)climbStep(dt);else if(P.ride)rideStep(dt);else if(FL)tossStep(dt);else if(RX?.ph=='thrash'||RX?.ph=='grab'){}else if(TEST&&FT!='swim'){/* no clip: straight through anything */P.air=false;P.held=0;P.eel=null;P.kx=P.ky=0;P.x=clamp(P.x+sx*700*dt,LX0+60,MX1-60);P.y=clamp(P.y+sy*700*dt,18,LY1-80);P.vx=P.vy=0;P.inv=max(P.inv,.5);if(sx||sy)P.a=atan2(sy,sx)}else{swimTo(nx,ny,dt);knockStep(dt)}const was=P.in;P.in=P.tube?-1:nestAt(P.x,P.y);if(!held)autoTube(was);if(was<0&&P.in>=0)hydroCheck();layTick();
- /* you face where you push. Towing, what drags you around never turns you */const towed=(pouchWt()>0||P.eel)&&!P.air&&!inside(),knocked=P.knocked&&(!!(sx||sy)||hypot(P.vx,P.vy)>12||(P.knocked=0))/* a hit throws you, it does not turn you: only your own push does, until the throw has died away */,push=(towed||knocked||mvMom())&&!!(sx||sy);if(push||!towed&&!knocked&&hypot(P.vx,P.vy)>12){const d=norm((push?atan2(sy,sx):atan2(P.vy,P.vx))+(drive()<0?Math.PI:0)-P.a);/* going backwards, you keep facing the way you came */if(abs(d)>.04)P.spin=Math.sign(d);P.a+=d*min(1,dt*8*waterTurn(Math.sign(d)))*(P.stiff>0?.12:1)*(Math.sign(d)==P.dragDir?1-.92*P.drag:1)}
+ /* you face where you push. Towing, what drags you around never turns you */const towed=(pouchWt()>0||P.eel)&&!P.air&&!inside(),knocked=P.knocked&&(!!(sx||sy)||hypot(P.vx,P.vy)>12||(P.knocked=0))/* a hit throws you, it does not turn you: only your own push does, until the throw has died away */,push=(towed||knocked||mvMom()||live&&!P.air)&&!!(sx||sy);if(push||!towed&&!knocked&&hypot(P.vx,P.vy)>12){const d=norm((push?atan2(sy,sx):atan2(P.vy,P.vx))+(drive()<0?Math.PI:0)-P.a);/* going backwards, you keep facing the way you came */if(abs(d)>.04)P.spin=Math.sign(d);P.a+=d*min(1,dt*8*waterTurn(Math.sign(d)))*(P.stiff>0?.12:1)*(Math.sign(d)==P.dragDir?1-.92*P.drag:1)}
  moveLimbs(dt);propSpikes();shooting(dt);moveSack(dt);
  /* healing is slow; a body burns energy all the time */
  if(started){S.cal=max(0,S.cal-dt*upkeep()*(inside()?.6:1));
@@ -6132,10 +6128,10 @@ function wsSide(){let e=$('#w-side');if(!e){e=document.createElement('div');e.id
  if(e._h!==h){e._h=h;e.innerHTML=h}
  e.onclick=ev=>{const t=ev.target.closest('[data-s]');if(!t)return;const k=t.dataset.s;if(k=='all')return statSheet(null);if(k=='part')return statSheet(L);P.stat=P.stat==k?null:k;wsSide()}}
 /* what you really have, and every part that makes it up, rounded so the list adds up */
-function moveParts(){const h_=hydroNow(),pad=speedBonus(),fin=.25*sum('fin',l=>(l.k?.5:1)*mult(l));
+function moveParts(){const L=liveMv(),R=PACE.round,h_=L?{spd:L.top/R.top,tl:L.turn,tr:L.turnR}:hydroNow(),pad=speedBonus(),fin=.25*sum('fin',l=>(l.k?.5:1)*mult(l));
  const walk=(base,steps,real)=>{let v=base,shown=+base.toFixed(1);const out=[];for(const[name,mul]of steps){v*=mul;const d=+(+v.toFixed(1)-shown).toFixed(1);if(abs(d)>=.1){out.push([name,d]);shown=+(shown+d).toFixed(1)}}return{out,real:shown}};
- const base=strokeSpeed(),a=walk(base,[['Water test',h_?.spd||1],['Trait',1+tr('speed')],['Weight',waterSpeed()],['Full sack',1-pouchLoad()]]),
-  F=paddleTurn(),b=walk(100,[['Flipper places',1+(F[0]+F[1])/2],['Water test',h_?(h_.tl+h_.tr)/2:1],['Fins',1+fin],['Trait',1+tr('turn')],['Weight',1/(1+.035*max(0,bulk()-4))]]);
+ const base=strokeSpeed()*(L?R.top*MVFULL:1),a=walk(base,[[L?'Shape':'Water test',h_?.spd||1],['Trait',1+tr('speed')],['Weight',waterSpeed()],['Full sack',1-pouchLoad()]]),
+  F=paddleTurn(),b=walk(100,[['Flipper places',1+(F[0]+F[1])/2],[L?'Shape':'Water test',h_?(h_.tl+h_.tr)/2:1],['Fins',1+fin],['Trait',1+tr('turn')],['Weight',1/(1+.035*max(0,bulk()-4))]]);
  if(drive()<0){a.out.push(['Backwards',+(-2*a.real).toFixed(1)]);a.real=-a.real}
  return{base:+base.toFixed(1),spd:a.real,turn:b.real,sp:a.out,tp:b.out}}
 function statBreak(key,mv,line){const sign=(v,u='')=>(v>0?'+':'−')+abs(v)+u;
@@ -6260,7 +6256,7 @@ $('#w-body').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;con
  else if(a=='sym'){const on=!symOn();setShape(shp().p?(on?polyShape(shp().p,true)||shp():shp()):shp().o?(on?fitShape(shp().o,true):shp().o):strokeShape(PRESETS.round[1](),true),on);wsUI()}
  else if(a=='keepshape'){saveShape();wsUI()}
  else if(a=='mine'){const q=myShapes()[+k];if(q){setShape(q,!!q.sym);wsUI()}}
- else if(a=='preset'){const B=BENCHPRE[k];if(B)setShape(polyShape(B[1](),!!B[2]),B[2]);else setShape(strokeShape(PRESETS[k][1](),true),symOn());wsUI()}
+ else if(a=='preset'){const B=BENCHPRE[k]||NEWPRE[k];if(B)setShape(polyShape(B[1](),!!B[2]),B[2]);else setShape(strokeShape(PRESETS[k][1](),true),symOn());wsUI()}
  else if(a=='flip'){const l=ws.draft?.l||ws.sel;l.side=-(l.side||1);if((l.at??1)>.95)l.at=.7;l.w=null;moveLimbs(0);save();wsUI()} else if(a=='pose'){if(l.ja&&sure!=id){ws.sure=id;return wsUI()}delete l.ja;l.pose=k;l.aim=0;moveLimbs(0);done()}else if(a=='mood'){l.mood=k;l.wp=null;done()}else if(a=='focus'){l.focus=k=='on'?1:0;l.wp=null;done()}else if(a=='tsp')addTentSpikes(l,k);else if(a=='pm'){l.pm=k;holds.delete(l);done()}
  else if(a=='rest'){if(l.rest&&awake()>=maxLimbs())return toast(`All ${maxLimbs()+1} slots are in use. Rest another first.`,1);if(!l.rest&&lastPaddle(l))return wsSay('Your last flipper cannot rest.'),popup('Your last flipper cannot rest.');if(l.rest&&overCap(limbCal(l)))return wsSay(capSay(limbCal(l)));l.rest=l.rest?0:1;moveLimbs(0);done()}
  else if(a=='adup'){const j=+k;if(l.ad?.[j]&&!(S.plan||[]).some(o=>o.job.t=='adup'&&o.job.id===l.id&&o.job.k===j&&l.id)&&order(`better ${AD_NAME[l.ad[j]].toLowerCase()}`,adCost(l,j),{t:'adup',id:lid(l),k:j}))done()}
@@ -6453,7 +6449,7 @@ function menu(tab){const how=tab==='how',dev=tab==='dev',tabs=`<div class="mtabs
  if(dev)return sheet(`${tabs}<h2>Dev</h2><p>For testing. The bench never changes your save.</p><h3>Sucker grabbing</h3><p>Your weight is ${round(myWt())} (body ${round(sizeWt(rad()))}, parts ${round(bulk())}). A grazer is ${round(sizeWt(11))}, a crab ${round(sizeWt(26))}, a turtle ${round(sizeWt(32))}.</p>${['extra','solo'].map(k=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">${grabSays(k)}</span><button style="width:52px;flex:none" data-a="grab:${k}:-1" aria-label="Less">−</button><button style="width:52px;flex:none" data-a="grab:${k}:1" aria-label="More">+</button></div>`).join('')}<div class="row"><button class="go" data-a="bench">Test bench</button><button class="go" data-a="mapedit">Map builder</button><button data-a="retut">Play the tutorial (your game is kept)</button><button data-a="tut2">Tutorial stage 2 (your game is kept)</button><button data-a="logplay"><u>${logFlag('mmlog-play')=='0'?'Log my normal play: off':'Log my normal play: on'}</u></button><button data-a="logkeep"><u>${LOG.keep?'Play log kept: tap to undo':'Keep this play log'}</u></button><p class="sm">${logArmed()?logSentText():'Logging starts once you open the test bench.'}</p>${localStorage.getItem(KEY+'-beforeTutorial')?'<button data-a="untut">Back to my game from before it</button>':''}${S.admin?'':'<button data-a="testmid">Test creature (no farming)</button><button data-a="testqueen">Test the Berry Prawn fight</button>'}<button data-a="admin">${S.admin?'End test, give me my creature back':'Test fighter (bug testing)'}</button><button data-a="close">Keep swimming</button></div>`);const way=n=>{const dx=n.x-P.x,d=dist(n.x,n.y,P.x,P.y);return d<hr(n)?'you are here':`${spanM(d)} ${dx<0?'toward the shore':'toward the deep'}`};
  if(how)return sheet(`${tabs}<h2>How it works</h2><h3>Moving</h3><p>Drag to swim. Drag further to go fast. There is no tap or button to dash. Let go and you stay put. Inside a nest you always move at full speed, for free.</p><p>Pinch to zoom out and back. Grow eyes to see further.</p><h3>A life</h3><p>A life is about three hours of play. Keep one egg waiting at a nest. When you die, or return to the tide, a grown creature picks three traits and the egg gets two of them. With no egg you come back with none.</p><h3>Eating</h3><p>Food only goes in at your mouth. Your mouths and teeth set what you can bite, and your body turns it into calories. Every part burns them, and at zero you lose life. Each body level can only burn so much a second: that is your calorie cap, and you choose what fits inside it. Resting limbs burn nothing. At a nest you eat by yourself. Diet sets what gets eaten first and how your belly is shared.</p><h3>Growing</h3><p>At a nest, tap Grow. Tap a price for details, press and hold it to buy. Growth takes time and food. Hurt limbs heal faster if you rest them.</p><h3>Fighting</h3><p>Shelled creatures only give way to tough teeth, a spike or a hard knock. Spikes hurt with speed: ram, spin, or let something charge you. Pincers grab: lift your finger to throw, or set them to feed your mouth.</p><h3>Digging</h3><p>Swim into the ground to chew through it. Darker layers and tougher rocks need tougher crushing teeth, and give more calcium.</p><h3>Nests</h3><p>To start another, swim well away and carry the price, then stay still and press and hold your creature. Confirm to build. It comes with an egg if you have none. While laying a tube, a button at the bottom builds the nest at its end. Predators can break sections of the wall, so watch their health and fight what gets in. In the Nest panel, add layers, armour plating and wall spikes, or tap Repair now. Walls do not mend by themselves. Repair costs half what the wall cost to build, for the part that is damaged. Eggs hatch at dawn, and you carry on as one of your babies if you die.</p><h3>Garden</h3><p>At body size 3 you can grow a Brain. Then eating plants turns up seeds. Swim down to open sea bed and tap Plant. Kelp and berry bushes give fibre, coral calcium.</p><h3>Tubes</h3><p>A level 3 nest can build a quick tube: swim it out to lay it, and end it at another nest or a new one. Joined nests share one store. Swim out of a nest through a tube mouth, or tap Enter tube beside one, then steer along it. An unfinished tube is amber and can’t be entered until it joins a second nest. Buy Fast travel at a level 3 nest to jump from there using the map.</p><h3>The sea</h3><p>The shore is to the left. To the right the floor drops away, and it gets more dangerous the further and deeper you go. Nights are worse, and a new moon is the worst.</p><div class="row"><button class="go" data-a="close">Keep swimming</button></div>`);
  sheet(`${tabs}<h2>Life ${S.life}, day ${S.day}</h2><p>Furthest from land: ${landM(max(S.best*10,0))} m. ${S.babies.length?'An egg is waiting':'No egg waiting'}.</p><p>${ageSay()}. Traits: ${traitList()}.</p><h3>Your nests</h3><p>${S.nests.map((n,i)=>`${esc(nestName(i))}: ${way(n)}`).join('<br>')}</p>
- <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="actpos"><u>Action button: ${ACTN[actPref().mode]}</u></button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 2 Jan, 7.17pm</small></div>`)}
+ <div class="row"><button class="go" data-a="close">Keep swimming</button><button data-a="mp"><u>${MP.role?'Multiplayer room '+MP.code:'Start multiplayer'}</u></button>${cloudBtn()}<button data-a="burnw">${S.noBurnWarn?'Turn burn warning on':'Turn burn warning off'}</button><button data-a="actpos"><u>Action button: ${ACTN[actPref().mode]}</u></button><button data-a="mute">${S.mute?'Turn sound on':'Turn sound off'}</button><button data-a="tips">${S.noTips?'Turn tips on':'Turn tips off'}</button><button data-a="show:noCheer"><u>${S.noCheer?'Turn milestone messages on':'Turn milestone messages off'}</u></button><button data-a="show:noGain"><u>${S.noGain?'Turn gain numbers on':'Turn gain numbers off'}</u></button><button data-a="show:noWords"><u>${S.noWords?'Turn pop-up words on':'Turn pop-up words off'}</u></button>${saveRows()}<button data-a="tide">Return to the tide</button><small class="ver">Version: 2 Jan, 9.28pm</small></div>`)}
 $('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a=='mapedit')return mapOpen();if(d.a=='actpos'||d.a?.startsWith('act:')){const m=d.a.slice(4);if(m=='custom'){close();return actEdit(()=>toast('Action button saved.',1))}if(m)actKeep({...actPref(),mode:m});return sheet(`<h2>Action button</h2><p>The Action punch is only in Tuning for now. Your choice is kept for when it reaches your game.</p><div class="row">${Object.entries(ACTN).map(([k,n])=>`<button data-a="act:${k}" class="${actPref().mode==k?'go':''}"><u>${n}</u></button>`).join('')}<button data-a="tabgame"><u>Back</u></button></div>`)}if(d.a?.startsWith('pick:')){const act=d.a.slice(5);close();if(ws){ws.picked=act;$('#w-body').onclick({target:{closest:()=>({dataset:{a:act}})}})}return}if(d.a=='tabdev')return;/* holding opens it: not something to tell players */if(d.a=='tabhow'||d.a=='tabgame')return menu(d.a=='tabhow'?'how':'');if(d.a=='mp'){close();return openMenu()}if(d.a=='bench')return benchOpen();if(d.a=='logplay'){logFlag('mmlog-play',logFlag('mmlog-play')=='0'?'1':'0');return menu('dev')}if(d.a=='logkeep'){logKeep();return menu('dev')}if(d.a=='untut'){const o=JSON.parse(localStorage.getItem(KEY+'-beforeTutorial')||'null');if(!o||MPON)return toast('Leave the room first.',1);localStorage.removeItem(KEY+'-beforeTutorial');TUT=null;tutHide();return useSave(o)}if(d.a=='tut2'){if(GUEST||MPON)return toast('Leave the room first.',1);save();if(!(S.devTut&&S.tut&&S.tut.c!='done')){libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}}S=fresh();S.devTut=1;S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.stomach=1;S.tut={c:'free',s:0};TUT=null;started=false;enter();close();begin();
  P.x=QA.x-160;P.y=QA.y;P.in=-1;P.trail.forEach(q=>{q.x=P.x;q.y=P.y});cam.x=P.x;cam.y=P.y;moveLimbs(0);qnReset();QN={x:QA.x,y:QA.y,by:QA.y,st:"dead",c:null};qnWon();return}if(d.a=='retut'){if(GUEST||MPON)return toast('Leave the room first.',1);save();if(!(S.devTut&&S.tut&&S.tut.c!='done')){libKeep('before');try{localStorage.setItem(KEY+'-beforeTutorial',JSON.stringify(pack()))}catch(e){}}S=fresh();S.devTut=1;S.wid='w'+S.seed.toString(36);if(CL.ready)S.linked=1;S.tut={c:'wake',s:0};TUT=null;started=false;enter();close();return save()}if(d.a?.startsWith('grab:')){const[,k,v]=d.a.split(':');grabSet(k,+v);return menu('dev')}if(d.a=='nsave')return saveName();if(moveAct(d.a))return;if(d.a=='noft'){const t=$('#box .sm');t.innerHTML='<b>Too far to jump.</b> A nest on the way has no fast travel. Buy it there, on a level 3 nest.';note(150,.15,.05,'square',110);return}if(d.a?.startsWith('go:')){close();begin();return ride(+d.a.slice(3))}if(d.baby!=null)become(+d.baby);else if(d.a=='reborn')become(-1);else if(d.a=='traitgo'||d.a?.startsWith('trait:'))traitAct(d.a);else if(d.a=='tide')tideSheet();else if(d.a=='tideyes'){close();die();if(S.pend){S.pend.tide=1;save()}}else if(d.a=='admin')adminSwap();else if(d.a=='testmid'){close();adminSwap(1)}else if(d.a=='testqueen'){close();adminSwap(1);if(S.admin){S.queenDead=0;qnReset();P.in=-1;P.x=QBERRY.x-160;P.y=QBERRY.y-110;P.vx=P.vy=0;for(const q of P.trail){q.x=P.x;q.y=P.y}S.hp=hpMax();S.cal=calMax();save();toast('Test creature. Touch the Royal Berry to wake her.',1)}}else if(d.a=='close')close();else if(d.a=='mute'){S.mute=!S.mute;save();menu()}else if(d.a=='tips'){S.noTips=S.noTips?0:1;save();menu()}else if(d.a?.startsWith('show:')){const k=d.a.slice(5);S[k]=S[k]?0:1;save();menu()}else if(b.dataset.a=='burnw'){S.noBurnWarn=S.noBurnWarn?0:1;save();menu()}
  else if(d.a=='wipe')sheet(`<h2>Start over?</h2><p>This erases your creature, nests and stores. It can't be undone from this menu.</p><div class="row"><button class="go" data-a="keep">Keep playing</button></div><button class="tiny" data-a="reset">Yes, erase and start over</button>`);else if(d.a=='keep')menu();else if(d.a=='reset'){S=fresh();if(CL.ready)S.linked=1;started=false;enter();close();toast('A new line begins.')}};
@@ -6755,8 +6751,8 @@ let cloning=false;/* while the stage is copying the real sea's art, the real gro
 const STAGE=()=>!cloning&&S?.tut?.c=='wake'&&(S.tut.party||!GUEST&&!MPON)&&!BN&&!!S.nests?.[0],realFloor=x=>{const c=cloning;cloning=true;try{return floorY(x)}finally{cloning=c}},stageFloor=x=>{const n=S.nests[0],f=n.y+hr(n)-28;return x==null?f:f+realFloor(x)-realFloor(n.x)};
 function stageTick(dt){time+=dt;idle+=dt;mpTick(dt);const n=S.nests[0];
  for(const k of['inv','dash','dcd','stiff','gulp','drag'])P[k]=max(0,(P[k]||0)-dt);
- const[sx,sy]=started&&!dead&&!tutStep()?.cut&&(stick||Object.values(keys).some(Boolean))?steer():[0,0],spd=vel()*(inside()?1.7:1),[ax,ay]=swimAim(sx*spd,sy*spd,abs(spd)),k=1-Math.exp(-dt*6);
- P.air=false;P.tube=P.ride=P.entering=null;P.vx+=(ax-P.vx)*k;P.vy+=(ay-P.vy)*k;swimTo(P.x+P.vx*dt,P.y+P.vy*dt,dt);knockStep(dt);
+ const[sx,sy]=started&&!dead&&!tutStep()?.cut&&(stick||Object.values(keys).some(Boolean))?steer():[0,0],spd=vel(),[ax,ay]=swimAim(sx*spd,sy*spd,abs(spd));
+ P.air=false;P.tube=P.ride=P.entering=null;swimStep(dt,liveMv(),abs(spd),ax,ay);swimTo(P.x+P.vx*dt,P.y+P.vy*dt,dt);knockStep(dt);
  P.x=clamp(P.x,rockSpot()[0]+56,n.x+(S.tut.s<5?40:hr(n)+260));/* the rock; and no running past home *//* the rock */P.y=max(P.y,n.y-hr(n)-160);P.in=nestAt(P.x,P.y);
  {/* it faces left or right, and keeps facing that way; by the dead fish it turns to it */const f=S.tut.s==3&&TUT?.fish,to=abs(sx)>.12?(sx<0?Math.PI:0):f&&dist(P.x,P.y,...f)<rad()+60?(f[0]<P.x?Math.PI:0):null;if(to!=null)P.a+=norm(to-P.a)*min(1,dt*5)}
  moveLimbs(dt);moveSack(dt);
@@ -6819,7 +6815,7 @@ for(const ev of['pointerdown','click'])addEventListener(ev,e=>{if(!S?.tut)return
 addEventListener('pointerdown',e=>{const st=started&&!dc&&!dead&&(ws||!paused)&&tutStep();if(!st?.tap||!TUT||st.away&&!inside()||e.target.closest?.('#tut-skip,#menu'))return;e.stopImmediatePropagation();e.preventDefault();wake();if(performance.now()-TUT.at>450)tutNext()},true);
 /* ---------- play log: what happened, sent to the log store so Claude can read it afterwards. Nothing personal goes in it.
    Records in the test bench, and (once this device has opened the bench) in normal play too. Held on the phone until the store has it. ---------- */
-const BUILD='582';
+const BUILD='583';
 var LOG={ev:[],ring:[],win:null,seq:1,started:Date.now(),id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),keep:0,sent:0,busy:false,db:null,
  n:{hits:0,hurt:0,err:0},fr:{n:0,sum:0,busy:0,worst:0},last:{},shown:{fps:0,busy:0},pT:0,sT:0,state:'',dirty:false,stress:null,flushAt:Date.now()};
 const logFlag=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
@@ -8214,26 +8210,41 @@ function mvEdit(from){$('#mvg')?.remove();if(!mvGraph())mvSaveGraph(mvSample(fro
 const mvMom=()=>!!BN?.sk?.move&&mvCurve()=='graph'&&!!mvAll().mom;
 function mvAlong(pts,u){if(u<=mvAt(pts,0)/100)return 0;let a=0;for(let i=1;i<=100;i++){const x=i/100;if(mvAt(pts,x)/100>=u){let lo=a,hi=x;for(let k=0;k<12;k++){const m=(lo+hi)/2;mvAt(pts,m)/100>=u?hi=m:lo=m}return hi}a=x}return 1}
 function mvMomentum(dt,sx,sy){const q=BN.sk,G=mvGraph()||{pts:[[0,0],[1,100]]}/* none drawn yet: a straight build */;q.full=1;mvApply();const full=abs(vel()),sign=drive();q.full=0;if(!(full>0))return;
- const v=mvV(),L=BN.lab,T_=v.acc*mvHeavy()/mvPower(),i=min(1,hypot(sx,sy)),share=x=>mvAt(G.pts,x)/100;let vx=P.vx||0,vy=P.vy||0;
- if(i<.01){const k=Math.exp(-dt*3/L.stop);vx*=k;vy*=k;q.build=mvAlong(G.pts,hypot(vx,vy)/full)}
- else{const dx=sign*sx/hypot(sx,sy),dy=sign*sy/hypot(sx,sy);let along=vx*dx+vy*dy,ox=vx-along*dx,oy=vy-along*dy;
-  const grip=Math.exp(-dt/max(.03,L.stop/3*(1-v.stb/100)/max(.2,vx*dy-vy*dx>0?L.tr:L.tl)))/* turning right (clockwise) uses the right-turn number */;ox*=grip;oy*=grip;
-  if(along<-.03*full){along*=Math.exp(-dt*3/(L.stop*.4));q.build=0}
-  else{along=max(0,along);const cap=full*i,u=along/full;if(Math.abs(share(q.build||0)-u)>.004)q.build=mvAlong(G.pts,u);
-   if(along>cap+.5){along=cap+(along-cap)*Math.exp(-dt*3/L.stop);q.build=mvAlong(G.pts,along/full)}
-   else{q.build=min(1,(q.build||0)+dt/T_);along=share(q.build)*full;if(along>cap){along=cap;q.build=mvAlong(G.pts,cap/full)}}}
-  vx=along*dx+ox;vy=along*dy+oy}
- P.vx=vx;P.vy=vy}
+ const v=mvV(),L=BN.lab,m=hypot(sx,sy),i=min(1,m);
+ [P.vx,P.vy]=momentumStep(dt,P.vx||0,P.vy||0,m?sign*sx/m:0,m?sign*sy/m:0,i,full,q,G.pts,v.acc*mvHeavy()/mvPower(),L.stop,v.stb,L.tl,L.tr)}
 function mvBuild(dt,sx,sy){mvKnock(dt);if(mvMom()){mvMomentum(dt,sx,sy);return mvApply()}const q=BN.sk,[,,,t]=MVC[mvCurve()],i=hypot(sx,sy),v=hypot(P.vx,P.vy),way=i>.01&&v>20?(sx*P.vx+sy*P.vy)/(i*v):1;
  /* letting go or turning hard loses it, and turning right round loses all of it. On your graph it counts the seconds along it */if(mvCurve()=='graph'){q.build=way<0?0:clamp((q.build||0)+(i>0&&way>.5?dt*mvPower()/mvHeavy()/mvV().acc:-dt*2),0,1)}else q.build=!t?0:way<0?0:clamp((q.build||0)+(i>0&&way>.5?dt/t:-dt*2),0,1);mvApply()}
 /* how far a full drag is, and what 100% Top speed is worth: the old sprint pace */
 const MVREACH=70,MVFULL=1.7,mvFin=()=>2**((mvBase()+BN.sk.ex.fin-1)/4),MVLV=[['fin','Flipper'],['mus','Muscle'],['wt','Weight']],MVPER=.15,mvK=()=>Math.SQRT2**((BN?.sk?.size||1)-1),
  mvW0=()=>2**(BN.sk.size-1),mvBase=()=>2*BN.sk.size-1,mvPower=()=>(1+MVPER*BN.sk.ex.fin)*(1+MVPER*BN.sk.ex.mus),mvHeavy=()=>(mvW0()+BN.sk.ex.wt*mvW0()/2)/mvW0();
 function mvSize(n){const q=BN.sk;q.size=n;S.size=n-1;const f=flipper()[0];S.limbs=[f];q.t0=q.lap=q.ring=0;P.x=LABROOM.x;P.y=LABROOM.y;P.vx=P.vy=0;mvPick(q.body||mvAll().last||'round');moveLimbs(0);for(const t of P.trail){t.x=P.x;t.y=P.y}cam.x=P.x;cam.y=P.y}
-function mvShape(k){const q=BN.sk;if(k=='mine')S.shape=JSON.parse(q.own),setShape(S.shape.p?S.shape:S.shape.o||S.shape,S.shape.sym!==0);else{const B=k=='tear'?['Teardrop',()=>[[1.1,0],[1.0,0.5],[0.68,0.85],[0.25,0.98],[-0.22,0.9],[-0.56,0.65],[-0.76,0.32],[-0.86,0],[-1.02,-0.24],[-1.3,-0.42],[-1.65,-0.48],[-2.05,-0.4],[-1.86,-0.72],[-1.52,-0.98],[-1.08,-1.1],[-0.55,-1.08],[0,-0.98],[0.55,-0.86],[0.96,-0.52]],0]:k=='hook'?['Crescent',()=>BENCHPRE.crescent[1]().map(([x,y])=>[-x,y]).reverse(),1]:BENCHPRE[k],o=B?polyShape(B[1](),!!B[2]):strokeShape(PRESETS[k][1](),true);setShape(o,B?B[2]:1)}
+const TEARPRE=['Teardrop',()=>[[1.1,0],[1.0,0.5],[0.68,0.85],[0.25,0.98],[-0.22,0.9],[-0.56,0.65],[-0.76,0.32],[-0.86,0],[-1.02,-0.24],[-1.3,-0.42],[-1.65,-0.48],[-2.05,-0.4],[-1.86,-0.72],[-1.52,-0.98],[-1.08,-1.1],[-0.55,-1.08],[0,-0.98],[0.55,-0.86],[0.96,-0.52]],0],CRESPRE=['Crescent',()=>BENCHPRE.crescent[1]().map(([x,y])=>[-x,y]).reverse(),1],NEWPRE={cres:CRESPRE,tear:TEARPRE};
+/* ---------- how you swim in the game: the numbers agreed in Tuning (top, build-up s, stop s, turn, stability %) ---------- */
+const SWIMG=[[0,0],[.119,63],[.578,92],[1,100]],PACE=Object.fromEntries(Object.entries({round:[1.8,2,.9,1,1,50],wide:[1.4,3.5,.7,.5,.5,70],long:[2.3,3,1.7,.8,.8,30],triangle:[1.8,.6,1,.8,.8,30],heart:[1.5,2,.6,1.6,1.6,60],cres:[2,2.5,1.1,.6,.6,50],tear:[1.8,2,.9,.7,1.5,50]}).map(([k,[top,acc,stop,turn,turnR,stb]])=>[k,{top,acc,stop,turn,turnR,stb}]));
+let liveRef=null,liveAt=null,liveK=null,liveObj=null,liveSum=0;
+/* which of the ready shapes you are wearing, or null if you made your own */
+function liveShapeKey(){const q=shp();if(q===liveObj&&q.f+q.b+q.w===liveSum)return liveK;liveObj=q;liveSum=q.f+q.b+q.w;const sig=JSON.stringify([q.p||0,q.o||0,q.f,q.b,q.w]);if(sig===liveAt)return liveK;
+ liveRef??=[...Object.keys(PRESETS).map(k=>[k,strokeShape(PRESETS[k][1](),true)]),...Object.entries(NEWPRE).map(([k,B])=>[k,polyShape(B[1](),!!B[2])])];
+ const near=(a,b)=>a&&b&&a.length==b.length&&a.reduce((t,v,i)=>t+(v.length?hypot(v[0]-b[i][0],v[1]-b[i][1]):abs(v-b[i])),0)/a.length<.03;
+ liveAt=sig;return liveK=!q.p&&!q.o?(q.f==1&&q.b==1&&q.w==1?'round':null):liveRef.find(([,r])=>q.p?near(q.p,r.p):!r.p&&near(q.o,r.o||r))?.[0]??null}
+/* one way of swimming everywhere; Tuning reads the same numbers and lets you try others */
+function liveMv(){if(!S||BN?.sk?.move)return null;const k=liveShapeKey();if(PACE[k])return PACE[k];
+ const R=PACE.round,h=hydroNow();return{...R,top:R.top*(h?.spd||1),turn:R.turn*(h?.tl||1),turnR:R.turn*(h?.tr||1)}}
+/* your own swimming, carried: speed is only built along where you push, the rest dies away */
+function momentumStep(dt,vx,vy,ux,uy,i,full,st,G,T_,stop,stb,tl,tr){const share=x=>mvAt(G,x)/100;
+ if(i<.01){const k=Math.exp(-dt*3/stop);vx*=k;vy*=k;st.build=mvAlong(G,hypot(vx,vy)/full);return[vx,vy]}
+ let along=vx*ux+vy*uy,ox=vx-along*ux,oy=vy-along*uy;const grip=Math.exp(-dt/max(.03,stop/3*(1-stb/100)/max(.2,vx*uy-vy*ux>0?tr:tl)))/* turning right (clockwise) uses the right-turn number */;ox*=grip;oy*=grip;
+ if(along<-.03*full){along*=Math.exp(-dt*3/(stop*.4));st.build=0}
+ else{along=max(0,along);const cap=full*i,u=along/full;if(Math.abs(share(st.build||0)-u)>.004)st.build=mvAlong(G,u);
+  if(along>cap+.5){along=cap+(along-cap)*Math.exp(-dt*3/stop);st.build=mvAlong(G,along/full)}
+  else{st.build=min(1,(st.build||0)+dt/T_);along=share(st.build)*full;if(along>cap){along=cap;st.build=mvAlong(G,cap/full)}}}
+ return[along*ux+ox,along*uy+oy]}
+/* gx,gy is any sinking on top, kept out of the speed you built */
+function swimStep(dt,v,full,ax,ay,gx=0,gy=0){if(!(full>0))return;const m=hypot(ax,ay),[vx,vy]=momentumStep(dt,(P.vx||0)-(P.gx||0),(P.vy||0)-(P.gy||0),m?ax/m:0,m?ay/m:0,min(1,m/full),full,P,SWIMG,v.acc,v.stop,v.stb,v.turn,v.turnR);P.vx=vx+gx;P.vy=vy+gy;P.gx=gx;P.gy=gy}
+function mvShape(k){const q=BN.sk;if(k=='mine')S.shape=JSON.parse(q.own),setShape(S.shape.p?S.shape:S.shape.o||S.shape,S.shape.sym!==0);else{const B=k=='tear'?TEARPRE:k=='hook'?CRESPRE:BENCHPRE[k],o=B?polyShape(B[1](),!!B[2]):strokeShape(PRESETS[k][1](),true);setShape(o,B?B[2]:1)}
  if(k=='mine'){S.shape=JSON.parse(q.own);for(const l of S.limbs)l.w=null;moveLimbs(0)}}
 /* a shape starts with what its outline already gives, until you change it */
-function mvPick(k){const q=BN.sk;q.body=k;mvShape(k);/* a shape starts the same at every size */const sz=S.size;S.size=0;const base=labShape(),d={};S.size=sz;for(const[n,,,lo,hi]of MV)d[n]=n=='stb'?50:+clamp(base[n],lo,hi).toFixed(1);const s_=mvAll()[k];q.def=s_?.from||d;q.vals={...d,...s_};if(q.stat=='turnR'&&!q.vals.turnR)q.stat='turn';/* locked before versions existed: that was v2 */if(q.vals.lock&&!q.vals.hist)mvStamp(),mvKeep();mvApply()}
+function mvPick(k){const q=BN.sk;q.body=k;mvShape(k);/* a shape starts the same at every size */const sz=S.size;S.size=0;const base=labShape(),d={};S.size=sz;for(const[n,,,lo,hi]of MV)d[n]=n=='stb'?50:+clamp(base[n],lo,hi).toFixed(1);const s_=mvAll()[k];const own={...PACE[k=='hook'?'cres':k=='mine'?'round':k]};if(own.turnR==own.turn)delete own.turnR;q.def=s_?.from||{...d,...own};q.vals={...d,...own,...s_};if(q.stat=='turnR'&&!q.vals.turnR)q.stat='turn';/* locked before versions existed: that was v2 */if(q.vals.lock&&!q.vals.hist)mvStamp(),mvKeep();mvApply()}
 /* ---------- Water: the same five numbers read off the water test, as a multiple of your Round ones. A look only; yours are untouched ---------- */
 const mvOutline=()=>shp().p?shp().p.map(v=>[...v]):[...Array(48)].map((_,i)=>{const t=i/48*T,r=edgeK(t);return[cos(t)*r,sin(t)*r]});
 /* the body alone, nose-on and side-on, plus the water that travels with it (what sits in its hollows) */
@@ -8255,38 +8266,18 @@ function mvV(){const q=BN.sk;if(!q.water)return q.vals;const key=q.body+'|'+hydr
 const mvLine=v=>`Top ${round(v.top*100)}% · Build ${v.acc.toFixed(1)} s · Stop ${v.stop.toFixed(1)} s · Turn ${round(v.turn*100)}/${round((v.turnR??v.turn)*100)} · Stab ${round(v.stb)}%`;
 function mvApply(){const v=mvV(),f=mvPower()/mvHeavy();BN.lab={top:v.top*MVFULL*mvK()*sqrt(f)*mvShare(),acc:mvCurve()=='graph'?.1/f:v.acc*MVC[mvCurve()][4]/f,stop:v.stop/f,turn:v.turn*sqrt(f),tl:v.turn*sqrt(f),tr:(v.turnR??v.turn)*sqrt(f)}}
 function mvKeep(){const q=BN.sk,A=mvAll();A[q.body]={...q.vals};try{localStorage.setItem(MVKEY,JSON.stringify(A))}catch(e){}mvApply()}
-function mvFromRound(){const q=BN.sk,A=mvAll(),R=A.round;if(!R?.hist||A.fromRound)return;const sz=S.size,mine={top:1,acc:.5,stop:.5,turn:1};
- for(const k of MVB){if(k=='round'||A[k])continue;mvShape(k);S.size=0;const o=labShape();S.size=sz;const was={},d={};
-  for(const[n,,,lo,hi]of MV){was[n]=n=='stb'?50:+clamp(o[n],lo,hi).toFixed(1);d[n]=n=='stb'?R.stb:+clamp(o[n]*R[n]/mine[n],lo,hi).toFixed(1)}
-  A[k]={...d,from:d,hist:[{v:1,...was},{v:2,at:Date.now(),...d}]}}
- mvShape('mine');A.fromRound=1;try{localStorage.setItem(MVKEY,JSON.stringify(A))}catch(e){}}
-function mvFromRound6(){const q=BN.sk,A=mvAll(),R=A.round;if(!R?.hist||!(R.hist.at(-1).v>=6)||A.fromRound6)return;const sz=S.size,mine={top:1,acc:.5,stop:.5,turn:1},G=A.graph?.pts;
- for(const k of MVB){if(k=='round'||!A[k]||A[k].lock)continue;mvShape(k);S.size=0;const o=labShape();S.size=sz;const d={};
-  for(const[n,,,lo,hi]of MV){const was=n=='stb'?50:+clamp(o[n],lo,hi).toFixed(1);d[n]=n=='stb'?R.stb:+clamp(was*R[n]/mine[n],lo,hi).toFixed(1)}
-  const H=A[k].hist||[{v:1,...d}];A[k]={...d,from:d,hist:[...H,{v:H.at(-1).v+1,at:Date.now(),curve:'graph',graph:G,...d}]}}
- mvShape('mine');A.fromRound6=1;try{localStorage.setItem(MVKEY,JSON.stringify(A))}catch(e){}}
-/* what each shape is meant to do, and the numbers it starts from (top, build-up s, stop s, turn, stability %) */
+/* what each shape is meant to do */
 const MVROLE={round:['All-rounder: nothing great, nothing weak.'],
- triangle:['Sprinter: off the mark fast, easy to knock about.',2,.8,.9,.9,30],
- long:['Cruiser: fastest once going, slow to get there.',2.3,3,1.4,.9,40],
- heart:['Turner: whips round and stops short.',1.6,2.5,.6,1.6,40],
- hook:['Stable: holds its line, slow to turn.',1.5,1.6,.7,.7,80],
- wide:['Broad front: a weaker swimmer, kept for gun space.',1.4,2.5,.7,.8,40],
+ triangle:['Sprinter: off the mark fast, easy to knock about.'],
+ long:['Cruiser: fastest once going, slow to get there.'],
+ heart:['Turner: whips round and stops short.'],
+ hook:['Stable: holds its line, slow to turn.'],
+ wide:['Broad front: a weaker swimmer, kept for gun space.'],
  tear:['Lopsided: whips right, lazy to the left.'],
  mine:['Your own shape.']};
-/* Flat is the weak swimmer on purpose (its wide front is for guns later), but never more than about a quarter behind Round */
-function mvFlat(){const A=mvAll(),F=A.wide,[,top,acc,stop,turn,stb]=MVROLE.wide;if(A.flat2||!F||F.lock)return;const d={top,acc,stop,turn,stb},H=F.hist||[{v:1,...d}];A.wide={...d,from:d,hist:[...H,{v:H.at(-1).v+1,at:Date.now(),curve:'graph',graph:A.graph?.pts,...d}]};A.flat2=1;try{localStorage.setItem(MVKEY,JSON.stringify(A))}catch(e){}}
 /* a lopsided shape has a number for each way */
 const mvStat=(k,v)=>k=='turnR'?['turnR','Turn right',.1,.3,5]:k=='turn'&&v.turnR?['turn','Turn left',.1,.3,5]:MV.find(m=>m[0]==k);
-/* once: the turned-round crescent gets the numbers real water would give it, and the Teardrop is set up */
-function mvRoster(){const A=mvAll(),G=A.graph?.pts;if(A.roster)return;const put=(k,d)=>{const H=A[k]?.hist||[{v:0,...d}];A[k]={...d,from:d,hist:[...H,{v:H.at(-1).v+1,at:Date.now(),curve:'graph',graph:G,...d}]}};
- put('hook',{top:1.7,acc:2.5,stop:1.2,turn:.7,stb:80});put('tear',{top:1.8,acc:2,stop:.9,turn:.7,turnR:1.4,stb:50});
- if(A.last=='crescent')A.last='hook';A.roster=1;try{localStorage.setItem(MVKEY,JSON.stringify(A))}catch(e){}}
-/* once: set those as a new version of each. Old versions stay; locked shapes are left alone. */
-function mvRoles(){const A=mvAll(),G=A.graph?.pts;if(A.roles)return;
- for(const k of MVB){const[,top,acc,stop,turn,stb]=MVROLE[k];if(!top||A[k]?.lock)continue;const d={top,acc,stop,turn,stb},H=A[k]?.hist||[{v:1,...d}];A[k]={...d,from:d,hist:[...H,{v:H.at(-1).v+1,at:Date.now(),curve:'graph',graph:G,...d}]}}
- A.roles=1;try{localStorage.setItem(MVKEY,JSON.stringify(A))}catch(e){}}
-function mvOn(){const q=BN.sk;if(q.move)return;skDrop();organ();q.had={limbs:S.limbs,size:S.size,armor:S.armor,traits:S.traits,organ:S.organ,organ2:S.organ2,pouch:S.pouch,prk:S.prk};q.ptest=PTEST;PTEST=0;S.organ=S.organ2=null;S.pouch=zero();S.prk=0;P.sm=null;S.limbs=flipper();S.size=0;S.armor=undefined;S.traits={};q.go=null;q.grab=null;q.move=1;q.own=JSON.stringify(shp());q.stat='top';BN.log=[];bnLog('Swim the rings in order, then change the numbers.');q.ring=0;q.t0=0;q.lap=0;P.x=LABROOM.x;P.y=LABROOM.y;P.vx=P.vy=0;$('#skspot')?.remove();q.ex={fin:0,mus:0,wt:0};q.body=null;q.curve=mvAll().curve;q.build=0;q.ball=null;q.wait=0;q.kx=q.ky=0;mvFromRound();mvFromRound6();mvRoles();mvFlat();mvRoster();mvSize(1)}
+function mvOn(){const q=BN.sk;if(q.move)return;skDrop();organ();q.had={limbs:S.limbs,size:S.size,armor:S.armor,traits:S.traits,organ:S.organ,organ2:S.organ2,pouch:S.pouch,prk:S.prk};q.ptest=PTEST;PTEST=0;S.organ=S.organ2=null;S.pouch=zero();S.prk=0;P.sm=null;S.limbs=flipper();S.size=0;S.armor=undefined;S.traits={};q.go=null;q.grab=null;q.move=1;q.own=JSON.stringify(shp());q.stat='top';BN.log=[];bnLog('Swim the rings in order, then change the numbers.');q.ring=0;q.t0=0;q.lap=0;P.x=LABROOM.x;P.y=LABROOM.y;P.vx=P.vy=0;$('#skspot')?.remove();q.ex={fin:0,mus:0,wt:0};q.body=null;q.curve=mvAll().curve;q.build=0;q.ball=null;q.wait=0;q.kx=q.ky=0;mvSize(1)}
 function mvOff(){const q=BN?.sk;if(!q?.move)return;$('#mvg')?.remove();Object.assign(S,q.had);PTEST=q.ptest;P.sm=null;mvShape('mine');q.move=0;q.px=null;labCalc();skReset();P.x=LABROOM.x;P.y=LABROOM.y;P.vx=P.vy=0}
 
 /* Lock in: these are the numbers you want for this shape. They are sent straight away, and cannot be changed by accident */
